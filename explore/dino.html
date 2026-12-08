@@ -273,7 +273,11 @@ function startQuiz() {
     quizTier = -1; pool = QUIZ.filter(q => load().read[q.card]);
     if (pool.length < 6) pool = QUIZ.filter(q => tierOf(q.card) === 0);
   }
-  quiz = shuffle(pool).slice(0, 6); qIdx = 0; qRight = 0; renderQ();
+  // 勋章测验：随机 10 题；本辑题目不够 10 道时，从前面几辑补题
+  quiz = shuffle(pool).slice(0, 10);
+  if (quiz.length < 10) { const have = new Set(quiz.map(q => q.id));
+    quiz = quiz.concat(shuffle(QUIZ.filter(q => !have.has(q.id) && (quizTier < 0 ? true : tierOf(q.card) < quizTier))).slice(0, 10 - quiz.length)); }
+  quiz = shuffle(quiz); qIdx = 0; qRight = 0; renderQ();
 }
 function renderQ() {
   lock = false;

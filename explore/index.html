@@ -36,10 +36,29 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
          padding:12px 26px; border-radius:999px; font-weight:700; opacity:0; pointer-events:none;
          transition:opacity .3s; z-index:99; }
 .toast.show { opacity:.92; }
-.trav { display:flex; align-items:center; gap:16px; background:linear-gradient(135deg,#2E8BD8,#5BB8F0); color:#fff; border-radius:22px; padding:20px;
-        margin-bottom:16px; box-shadow:0 6px 0 #1F6AAE; text-decoration:none; }
-.trav .ci { font-size:2.8rem; } .trav .ct { font-size:1.25rem; font-weight:900; } .trav .cd { font-size:.9rem; margin-top:4px; font-weight:600; opacity:.95; }
-.trav .nw { background:#FFB020; color:#fff; font-size:.72rem; font-weight:900; padding:3px 10px; border-radius:999px; margin-left:6px; vertical-align:middle; }
+.sect { font-weight:900; font-size:1.1rem; margin:20px 4px 10px; } .sect small { display:block; font-weight:600; font-size:.8rem; color:var(--muted); margin-top:3px; }
+.lvcard { background:linear-gradient(135deg,#6C4BD8,#9C7BF0); color:#fff; border-radius:22px; padding:18px 20px; box-shadow:0 6px 0 #4E33A8; cursor:pointer; }
+.lvtop { display:flex; align-items:center; gap:16px; }
+.lvn { width:68px; height:68px; border-radius:50%; background:#FFD34D; color:#6B3F00; font-size:2.1rem; font-weight:900; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 0 #D9A400; flex:none; }
+.lvn small { font-size:.85rem; margin-left:1px; }
+.lvt { font-size:1.2rem; font-weight:900; } .lvs { font-size:.86rem; margin-top:4px; opacity:.95; font-weight:600; }
+.lvbar { height:12px; background:rgba(255,255,255,.28); border-radius:999px; overflow:hidden; margin-top:14px; } .lvbar i { display:block; height:100%; background:#FFD34D; border-radius:999px; }
+.lvdots { display:flex; justify-content:space-between; margin-top:12px; } .lvdots span { width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,.22); font-size:.78rem; font-weight:900; display:flex; align-items:center; justify-content:center; }
+.lvdots span.ok { background:#FFD34D; color:#6B3F00; } .lvdots span.now { background:#fff; color:#6C4BD8; transform:scale(1.2); }
+.lvmore { font-size:.8rem; opacity:.85; margin-top:10px; text-align:center; } .lvroad { display:none; margin-top:10px; background:rgba(255,255,255,.14); border-radius:16px; padding:6px 12px; }
+.lvcard.open .lvroad { display:block; } .lvcard.open .lvmore { display:none; }
+.lvroad div { padding:8px 0; border-bottom:1px solid rgba(255,255,255,.18); opacity:.75; } .lvroad div:last-child { border:none; }
+.lvroad div.ok, .lvroad div.now { opacity:1; } .lvroad div.now b { color:#FFD34D; } .lvroad small { margin-left:8px; font-size:.75rem; opacity:.85; } .lvroad span { display:block; font-size:.78rem; margin-top:3px; opacity:.9; }
+.wall { display:flex; flex-direction:column; gap:12px; } .wl { background:#fff; border-radius:20px; padding:12px 14px; box-shadow:0 4px 0 rgba(0,0,0,.04); }
+.wlh { font-weight:800; color:#8A6A00; margin-bottom:8px; font-size:.95rem; }
+.wg { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } @media (max-width:460px) { .wg { grid-template-columns:repeat(3,1fr); } }
+.wi { text-decoration:none; color:var(--ink); text-align:center; border-radius:14px; padding:8px 2px; background:#FBF7EA; border-bottom:4px solid var(--accent); }
+.wi .wic { font-size:1.9rem; display:block; } .wi b { display:block; font-size:.78rem; margin-top:2px; } .wi small { font-size:.62rem; }
+.lvup { position:fixed; inset:0; background:rgba(20,16,50,.55); display:flex; align-items:center; justify-content:center; z-index:120; padding:20px; }
+.lvbox { background:#fff; border-radius:26px; padding:26px 22px; text-align:center; max-width:380px; animation:lvpop .5s; }
+.lvbox .lvbig { font-size:4.5rem; } .lvbox h2 { font-size:1.7rem; margin:6px 0; color:#6C4BD8; } .lvbox p { color:var(--muted); margin:8px 0; line-height:1.6; }
+.lvn2 { font-size:1.3rem; font-weight:900; margin-top:10px; } .lvn2 b { font-size:2.2rem; color:#E8A400; } .lvbox .cbtn { margin-top:16px; }
+@keyframes lvpop { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
 .chal { display:flex; align-items:center; gap:16px; background:linear-gradient(135deg,#F5A623,#FFC860); color:#fff; border-radius:22px; padding:20px;
         margin-bottom:16px; box-shadow:0 6px 0 #C98410; cursor:pointer; }
 .chal.done { background:linear-gradient(135deg,#3FB27F,#79D9A8); box-shadow:0 6px 0 #2A8A5F; }
@@ -64,7 +83,7 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
   </div>
   <div class="hero">
     <div class="m">🔭</div>
-    <div><h1>探索博物馆</h1><p id="sub">生物 · 历史 · 地理 · 科学 · 太空 · 海洋 · 恐龙 · 节日</p></div>
+    <div><h1>探索博物馆</h1><p id="sub">百科小能手</p></div>
   </div>
   <div id="stage"></div>
 </div>
@@ -96,24 +115,62 @@ function hallLabel(h) { const s = hallState(h);
   if (s.all) return ['on', '🏅'.repeat(s.earned) + ' 已获勋章'];
   return ['on', s.n >= h.cards.length ? '已读完' : '开放中']; }
 
+// ---------- 百科小能手等级 ----------
+const LV = window.MUSEUM_LEVELS || [], HALLS = {}; B.forEach(h => HALLS[h.file] = h);
+const levelDone = L => L.halls.length > 0 && !L.plan.length && L.halls.every(f => HALLS[f] && hallState(HALLS[f]).all);
+function curLevel() { for (const L of LV) if (!levelDone(L)) return L; return LV[LV.length - 1]; }
+function travelInfo() { const t = read('travel_v2'), lit = Object.keys(t.done || {}).length;
+  return { lit, today: t.last === ymd(new Date()) }; }
+
 function home() {
   const rc = readCards(), wk = read('museum_week_v1'), doneWk = wk.week === weekId() && wk.done;
+  const L = curLevel(), halls = L.halls.map(f => HALLS[f]).filter(Boolean), done = halls.filter(h => hallState(h).all).length;
+  const total = halls.length + L.plan.length, past = LV.filter(x => x.lv < L.lv);
   const left = h => h.cards.length - hallState(h).n;
-  const next = B.find(h => left(h) && hallState(h).n && !(h.tiers && h.tiers.some(n => n === hallState(h).n))) || B.find(left);   // 先读完读了一半的展厅
-  try { localStorage.setItem('plan_hint_explore', next ? `${next.icon} ${next.name} · 还剩 ${left(next)} 张卡` : '🎯 每周知识大挑战'); } catch (e) {}
-  $('#sub').textContent = `${B.length} 个展厅 · ${B.reduce((a, h) => a + h.cards.length, 0)} 张知识卡`;
-  const tv = read('travel_v1'), tdone = Object.keys(tv.done || {}).length, tToday = tv.last === ymd(new Date());
+  const next = halls.find(h => !hallState(h).all && hallState(h).n) || halls.find(h => !hallState(h).all);
+  try { localStorage.setItem('plan_hint_explore', next ? `${next.icon} ${next.name} · ${left(next) ? '还剩 ' + left(next) + ' 张卡' : '去拿勋章'}` : '✈️ 中国环游记'); } catch (e) {}
+  const tv = travelInfo();
+  $('#sub').textContent = `百科小能手 · ${L.lv} 级`;
+  const tile = h => { const s = hallState(h), [cls, lab] = hallLabel(h);
+    return `<a class="mod" href="${h.file}" style="--accent:${h.color}"><span class="badge ${cls}">${lab}</span>
+      <div class="icon">${h.icon}</div><h2>${h.name}</h2><p>已读 ${s.n} / ${h.cards.length}</p>
+      <div class="pbar"><i style="width:${s.n / h.cards.length * 100}%"></i></div></a>`; };
+  const soon = p => `<div class="mod soon" style="--accent:#C5CBD8"><span class="badge soon">即将开放</span><div class="icon">${p[0]}</div><h2>${p[1]}</h2><p>正在准备中</p></div>`;
+  const travel = `<a class="mod" href="travel.html" style="--accent:#2E8BD8"><span class="badge ${tv.today ? 'on' : 'new'}">${tv.today ? '今天飞过啦' : '✈️ 今日可飞'}</span>
+      <div class="icon">🗺️</div><h2>中国环游记</h2><p>已点亮 ${tv.lit} / 34</p><div class="pbar"><i style="width:${tv.lit / 34 * 100}%"></i></div></a>`;
+  const wall = past.map(x => `<div class="wl"><div class="wlh">⭐ ${x.lv} 级 · ${x.title}</div><div class="wg">${x.halls.map(f => { const h = HALLS[f], e = h.tiers ? h.tiers.length : 1;
+      return `<a class="wi" href="${h.file}" style="--accent:${h.color}"><span class="wic">${h.icon}</span><b>${h.name}</b><small>${'🏅'.repeat(e)}</small></a>`; }).join('')}</div></div>`).reverse().join('');
   stage().innerHTML = `
-    <a class="trav" href="travel.html"><div class="ci">✈️</div>
-      <div><div class="ct">中国环游记${tToday ? '' : '<span class="nw">今日可飞</span>'}</div><div class="cd">坐小飞机从上海出发，每天点亮一个地方 · 已点亮 ${tdone} 个</div></div></a>
-    <div class="chal ${doneWk ? 'done' : ''}" id="chal"><div class="ci">${doneWk ? '🏆' : '🎯'}</div>
+    <div class="lvcard" id="lvcard">
+      <div class="lvtop"><div class="lvn">${L.lv}<small>级</small></div><div><div class="lvt">百科小能手 · ${L.title}</div>
+        <div class="lvs">本级展厅已完成 ${done} / ${total}${L.plan.length ? ' · 还有 ' + L.plan.length + ' 个新展厅在准备中' : ''}</div></div></div>
+      <div class="lvbar"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
+      <div class="lvdots">${LV.map(x => `<span class="${x.lv < L.lv ? 'ok' : x.lv === L.lv ? 'now' : ''}">${x.lv < L.lv ? '★' : x.lv}</span>`).join('')}</div>
+      <div class="lvmore">点这里查看 1–10 级路线 ▸</div>
+      <div class="lvroad" id="lvroad">${LV.map(x => `<div class="${x.lv < L.lv ? 'ok' : x.lv === L.lv ? 'now' : ''}"><b>${x.lv} 级 ${x.title}</b><small>${x.stage}</small>
+        <span>${x.halls.map(f => HALLS[f].icon + HALLS[f].name).concat(x.plan.map(p => p[0] + p[1])).join('　')}</span></div>`).join('')}</div>
+    </div>
+    <div class="sect">📚 本级展厅 <small>每个展厅读完知识卡，再通过 10 道题的勋章测验</small></div>
+    <div class="grid">${travel}${halls.map(tile).join('')}${L.plan.map(soon).join('')}</div>
+    <div class="chal ${doneWk ? 'done' : ''}" id="chal" style="margin-top:18px"><div class="ci">${doneWk ? '🏆' : '🎯'}</div>
       <div><div class="ct">每周知识大挑战</div><div class="cd">${rc.size < 5 ? `再读 ${5 - rc.size} 张知识卡就能挑战啦` : doneWk ? `本周已完成，答对 ${wk.best} / 10 · 可以再挑战` : `从你读过的 ${rc.size} 张卡里出 10 道题，看看还记得吗？`}</div></div></div>
-    <div class="grid">${B.map(h => { const n = hallState(h).n, [cls, lab] = hallLabel(h);
-      return `<a class="mod" href="${h.file}" style="--accent:${h.color}">
-        <span class="badge ${cls}">${lab}</span>
-        <div class="icon">${h.icon}</div><h2>${h.name}</h2><p>已读 ${n} / ${h.cards.length}</p>
-        <div class="pbar"><i style="width:${n / h.cards.length * 100}%"></i></div></a>`; }).join('')}</div>`;
+    ${wall ? `<div class="sect">🏅 我的勋章收藏 <small>学完的展厅都在这里，点进去可以复习</small></div><div class="wall">${wall}</div>` : ''}`;
   $('#chal').onclick = () => rc.size < 5 ? toast('先去展厅读几张知识卡吧～') : challenge(rc);
+  $('#lvcard').onclick = () => $('#lvcard').classList.toggle('open');
+  document.querySelectorAll('.mod.soon').forEach(el => el.onclick = () => toast('这个展厅正在准备中，很快就开放啦～'));
+  levelUpCheck(L);
+}
+
+// 升级庆祝：第一次看到新等级时弹出
+function levelUpCheck(L) {
+  const m = read('museum_level_v1'), seen = m.lv || 1;
+  if (L.lv <= seen) { if (!m.lv) localStorage.setItem('museum_level_v1', JSON.stringify({ lv: L.lv })); return; }
+  localStorage.setItem('museum_level_v1', JSON.stringify({ lv: L.lv }));
+  const ov = document.createElement('div'); ov.className = 'lvup';
+  ov.innerHTML = `<div class="lvbox"><div class="lvbig">🎓</div><h2>升级啦！</h2><p>${LV.filter(x => x.lv < L.lv && x.lv >= seen).map(x => `${x.lv} 级「${x.title}」`).join('、')}的展厅全部拿到勋章，已经收进勋章墙！</p>
+    <div class="lvn2">百科小能手 <b>${L.lv}</b> 级</div><p>${L.title} · 新的展厅已经打开</p><button class="cbtn" id="lvok">去探索新展厅 🚀</button></div>`;
+  document.body.appendChild(ov); say('lv_up');
+  $('#lvok').onclick = () => ov.remove();
 }
 
 function challenge(rc) {

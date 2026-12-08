@@ -36,6 +36,10 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
          padding:12px 26px; border-radius:999px; font-weight:700; opacity:0; pointer-events:none;
          transition:opacity .3s; z-index:99; }
 .toast.show { opacity:.92; }
+.trav { display:flex; align-items:center; gap:16px; background:linear-gradient(135deg,#2E8BD8,#5BB8F0); color:#fff; border-radius:22px; padding:20px;
+        margin-bottom:16px; box-shadow:0 6px 0 #1F6AAE; text-decoration:none; }
+.trav .ci { font-size:2.8rem; } .trav .ct { font-size:1.25rem; font-weight:900; } .trav .cd { font-size:.9rem; margin-top:4px; font-weight:600; opacity:.95; }
+.trav .nw { background:#FFB020; color:#fff; font-size:.72rem; font-weight:900; padding:3px 10px; border-radius:999px; margin-left:6px; vertical-align:middle; }
 .chal { display:flex; align-items:center; gap:16px; background:linear-gradient(135deg,#F5A623,#FFC860); color:#fff; border-radius:22px; padding:20px;
         margin-bottom:16px; box-shadow:0 6px 0 #C98410; cursor:pointer; }
 .chal.done { background:linear-gradient(135deg,#3FB27F,#79D9A8); box-shadow:0 6px 0 #2A8A5F; }
@@ -98,7 +102,10 @@ function home() {
   const next = B.find(h => left(h) && hallState(h).n && !(h.tiers && h.tiers.some(n => n === hallState(h).n))) || B.find(left);   // 先读完读了一半的展厅
   try { localStorage.setItem('plan_hint_explore', next ? `${next.icon} ${next.name} · 还剩 ${left(next)} 张卡` : '🎯 每周知识大挑战'); } catch (e) {}
   $('#sub').textContent = `${B.length} 个展厅 · ${B.reduce((a, h) => a + h.cards.length, 0)} 张知识卡`;
+  const tv = read('travel_v1'), tdone = Object.keys(tv.done || {}).length, tToday = tv.last === ymd(new Date());
   stage().innerHTML = `
+    <a class="trav" href="travel.html"><div class="ci">✈️</div>
+      <div><div class="ct">中国环游记${tToday ? '' : '<span class="nw">今日可飞</span>'}</div><div class="cd">坐小飞机从上海出发，每天点亮一个地方 · 已点亮 ${tdone} 个</div></div></a>
     <div class="chal ${doneWk ? 'done' : ''}" id="chal"><div class="ci">${doneWk ? '🏆' : '🎯'}</div>
       <div><div class="ct">每周知识大挑战</div><div class="cd">${rc.size < 5 ? `再读 ${5 - rc.size} 张知识卡就能挑战啦` : doneWk ? `本周已完成，答对 ${wk.best} / 10 · 可以再挑战` : `从你读过的 ${rc.size} 张卡里出 10 道题，看看还记得吗？`}</div></div></div>
     <div class="grid">${B.map(h => { const n = hallState(h).n, [cls, lab] = hallLabel(h);

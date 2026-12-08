@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>动物百科 · 探索博物馆</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#EEF3FB; --ink:#232B3D; --muted:#6B7690; --green:#D98A1F; --green-d:#A86813;
+        --blue:#3E6FE0; --gold:#D9A93A; --red:#E05555; --radius:22px; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--ink); min-height:100vh; user-select:none; }
+.wrap { max-width:560px; margin:0 auto; padding:16px 16px 40px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.back { text-decoration:none; color:var(--muted); font-weight:700; font-size:1.1rem;
+        background:#fff; border-radius:999px; padding:10px 20px; box-shadow:0 3px 0 rgba(0,0,0,.06); }
+.title { font-weight:900; font-size:1.15rem; }
+.stars-chip { background:#fff; border-radius:999px; padding:8px 14px; font-weight:800;
+              box-shadow:0 2px 0 rgba(0,0,0,.05); color:#E8A100; }
+.stars-chip.pop { animation:chippop .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes chippop { 50% { transform:scale(1.35); } }
+.card { background:#fff; border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 4px 0 rgba(0,0,0,.05); }
+.btn { display:block; width:100%; border:none; cursor:pointer; border-radius:18px; padding:16px;
+       font-size:1.15rem; font-weight:800; color:#fff; background:var(--green);
+       box-shadow:0 5px 0 var(--green-d); transition:transform .06s; font-family:inherit; }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--green-d); }
+.btn.ghost { background:#FCF0DD; color:var(--green-d); box-shadow:0 5px 0 #F1D6A8; }
+.btn.blue { background:var(--blue); box-shadow:0 5px 0 #2C52B3; }
+.btn + .btn { margin-top:12px; }
+.btn-hero { display:flex; align-items:center; gap:18px; background:linear-gradient(135deg,#D98A1F,#F2B45A);
+            border-radius:var(--radius); padding:24px 22px; margin-bottom:14px; color:#fff;
+            box-shadow:0 6px 0 var(--green-d); transition:transform .08s; cursor:pointer; text-decoration:none; display:flex; }
+.btn-hero:active { transform:translateY(4px); box-shadow:0 2px 0 var(--green-d); }
+.btn-hero .icon { font-size:3.2rem; line-height:1; }
+.btn-hero .t { font-size:1.35rem; font-weight:900; }
+.btn-hero .d { opacity:.95; font-size:.94rem; margin-top:5px; font-weight:600; }
+.btn-hero.gold { background:linear-gradient(135deg,#D9A93A,#F0C563); box-shadow:0 6px 0 #B3862A; }
+.emoji-big { text-align:center; font-size:5.6rem; line-height:1.1; margin-bottom:4px; }
+.card-title { text-align:center; font-weight:900; font-size:1.35rem; margin-bottom:10px; }
+.narr-box { font-size:1.12rem; line-height:1.85; color:var(--ink); background:#F5F8FC; border-radius:16px;
+            padding:16px; cursor:pointer; }
+.fact-box { margin-top:12px; background:#FFF7E3; border-radius:16px; padding:14px 16px; font-size:1.02rem;
+            line-height:1.7; cursor:pointer; border:2px dashed #E9CE85; }
+.fact-box b { color:var(--gold); }
+.speaker { display:block; margin:14px auto 4px; border:none; cursor:pointer; width:78px; height:78px;
+           border-radius:50%; background:var(--blue); color:#fff; font-size:2rem; box-shadow:0 5px 0 #2C52B3; }
+.speaker:active { transform:translateY(3px); box-shadow:0 2px 0 #2C52B3; }
+.dots { display:flex; gap:7px; justify-content:center; margin:0 0 10px; flex-wrap:wrap; }
+.dot { width:11px; height:11px; border-radius:50%; background:#DCE3F0; }
+.dot.on { background:var(--green); } .dot.now { background:var(--blue); transform:scale(1.3); }
+.q-title { text-align:center; font-weight:800; font-size:1.2rem; margin-bottom:4px; }
+.opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+.opt { background:#fff; border:3px solid #E3E8F2; border-radius:18px; font-size:1.2rem; font-weight:800;
+       padding:16px 8px; text-align:center; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.04); }
+.opt .oe { font-size:1.7rem; display:block; margin-bottom:2px; }
+.opt:active { transform:scale(.97); }
+.opt.right { background:#E7F6EC; border-color:var(--green); animation:pop .35s; }
+.opt.wrong { background:#FCEAEA; border-color:var(--red); animation:shake .4s; }
+.opt.wait { opacity:.35; pointer-events:none; }
+.opt.reading { opacity:1; border-color:#FFB020; background:#FFF6DF; transform:scale(1.04); transition:transform .2s; }
+@keyframes pop { 50% { transform:scale(1.08); } }
+@keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+.pbar { height:12px; background:#E3E8F2; border-radius:999px; overflow:hidden; margin-bottom:14px; }
+.pbar > i { display:block; height:100%; background:linear-gradient(90deg,#D98A1F,#F2B45A); border-radius:999px; transition:width .4s; }
+.celebrate { text-align:center; padding:34px 10px; }
+.celebrate .big { font-size:4.6rem; animation:bounce 1s infinite alternate; }
+@keyframes bounce { to { transform:translateY(-12px); } }
+.celebrate h2 { margin:12px 0 6px; } .celebrate p { color:var(--muted); margin-bottom:20px; }
+.badge-wall { display:flex; gap:10px; justify-content:center; margin-top:10px; font-size:2.4rem; }
+.badge-wall span.locked { filter:grayscale(1); opacity:.3; }
+.topic-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.topic-row { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; background:#F5F8FC; cursor:pointer; }
+.topic-row .e { font-size:1.6rem; } .topic-row .t { flex:1; font-size:.95rem; font-weight:700; }
+.topic-row .st { font-size:1.1rem; }
+.coin-fly { position:fixed; width:48px; height:48px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFE566,#F5A623 55%,#B45309);
+  box-shadow:0 0 0 3px #F5A623,0 6px 18px rgba(245,166,35,.6);
+  display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:250;
+  animation:coinfly .85s cubic-bezier(.4,0,.2,1) forwards; }
+.coin-fly::after { content:'★'; font-size:22px; color:#92400E; font-weight:900; }
+@keyframes coinfly { 0%{transform:translate(0,0) scale(1.3) rotate(-15deg);opacity:1}
+  40%{transform:translate(calc(var(--tx)*.4),calc(var(--ty)*.3)) scale(1.6) rotate(25deg);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(.3) rotate(360deg);opacity:0} }
+.muted { color:var(--muted); font-size:.9rem; }
+.series { font-weight:900; color:var(--green-d); font-size:.95rem; margin:12px 2px 2px; }
+.series:first-child { margin-top:2px; }
+.series .new { background:#FFE7D6; color:#D9480F; border-radius:999px; padding:2px 10px; font-size:.75rem; margin-left:6px; }
+.bw { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:84px; }
+.bw small { font-size:.78rem; font-weight:800; color:var(--muted); }
+.bw.locked span { filter:grayscale(1); opacity:.3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="index.html">⬅️ 博物馆</a>
+    <div class="title">🐾 动物百科</div>
+    <div class="stars-chip">⭐ <span id="stars">0</span></div>
+  </div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const CARDS = [{"id": "a01", "emoji": "🐅", "title": "东北虎", "narr": "东北虎生活在中国东北寒冷的森林里，是世界上最大的猫科动物之一。它的额头上有几道黑色的花纹，像一个“王”字，所以人们叫它“森林之王”。每只老虎身上的条纹都不一样。", "fact": "老虎的条纹不只长在毛上，连皮肤上也有条纹呢！"}, {"id": "a02", "emoji": "🐒", "title": "金丝猴", "narr": "金丝猴身上披着金灿灿的长毛，脸是蓝色的，鼻孔朝天，样子特别可爱。它们一大家子住在高山的森林里，在树上跳来跳去，吃树叶、果子和嫩芽。金丝猴是中国特有的珍贵动物。", "fact": "天冷的时候，金丝猴会一只挨一只抱在一起取暖，叫做“抱团”！"}, {"id": "a03", "emoji": "🐿️", "title": "松鼠", "narr": "松鼠有一条毛茸茸的大尾巴，跳跃的时候用它保持平衡，睡觉的时候还能当被子盖。秋天，松鼠会把松果和坚果埋在地下，留着冬天吃。", "fact": "松鼠常常忘了自己把坚果埋在哪里，第二年春天，这些坚果就长成了小树苗！"}, {"id": "a04", "emoji": "🐦", "title": "啄木鸟", "narr": "啄木鸟是“森林医生”。它用又尖又硬的嘴，笃笃笃地敲开树皮，再伸出长长的舌头，把躲在树干里的害虫勾出来吃掉，大树就不会生病了。", "fact": "啄木鸟的舌头特别长，不用的时候，会绕着脑袋盘在头骨里面！"}, {"id": "a05", "emoji": "🦉", "title": "猫头鹰", "narr": "猫头鹰白天睡觉，晚上出来捉老鼠。它的大眼睛在黑夜里也看得很清楚。猫头鹰的眼珠不能转动，可是它的脖子特别灵活，脑袋几乎能转到背后去。", "fact": "猫头鹰的羽毛特别柔软，飞起来一点声音都没有，老鼠根本听不见它来了！"}, {"id": "a06", "emoji": "🦔", "title": "刺猬", "narr": "刺猬的背上长满了尖尖的刺，有好几千根。遇到危险的时候，它就把身体缩成一个刺球，敌人根本没办法下嘴。刺猬晚上出来找虫子吃，冬天会躲起来冬眠。", "fact": "刺猬宝宝刚出生的时候，刺是软软的白色的，过几个小时才慢慢变硬！"}, {"id": "a07", "emoji": "🐻", "title": "黑熊冬眠", "narr": "秋天，黑熊拼命地吃东西，把自己吃得胖胖的。冬天下雪了，它就躲进树洞或者山洞里，美美地睡一个冬天，不吃也不喝，靠身上的脂肪过冬。", "fact": "熊妈妈常常在冬眠的时候生下熊宝宝，宝宝在洞里一边吃奶一边长大！"}, {"id": "a08", "emoji": "🦌", "title": "梅花鹿", "narr": "梅花鹿身上有一个个白色的斑点，像一朵朵梅花，所以叫梅花鹿。雄鹿头上长着漂亮的鹿角，每年春天鹿角会掉下来，然后再长出新的。", "fact": "新长出来的鹿角外面包着一层毛茸茸的皮，像穿了一件绒毛外套！"}, {"id": "a09", "emoji": "✨", "title": "萤火虫", "narr": "夏天的夜晚，草丛里一闪一闪的小灯笼，就是萤火虫。它的肚子尾巴上会发光，用来和同伴打招呼、交朋友。萤火虫的光一点都不烫。", "fact": "萤火虫只住在干净的地方，看到萤火虫，说明那里的环境很好！"}, {"id": "a10", "emoji": "🦝", "title": "小熊猫", "narr": "小熊猫的毛是红棕色的，尾巴上有一圈一圈的花纹，脸上还有白色的“眉毛”。它和大熊猫一样爱吃竹子，住在四川、云南的山林里，但它们其实不是一家。", "fact": "小熊猫比大熊猫更早被叫做“熊猫”，它才是熊猫这个名字的第一个主人！"}, {"id": "a11", "emoji": "🦁", "title": "狮子", "narr": "狮子生活在非洲大草原上，是唯一一种成群生活的大猫。雄狮脖子上有一圈威风的鬃毛，负责保卫家园；打猎的工作，主要是母狮子们一起合作完成的。", "fact": "狮子的吼声非常响，在好几公里外都能听到！"}, {"id": "a12", "emoji": "🦓", "title": "斑马", "narr": "斑马身上是黑白相间的条纹，每匹斑马的条纹都不一样，就像我们的指纹。一大群斑马站在一起，条纹晃来晃去，让狮子看得眼花，不知道该追哪一只。", "fact": "科学家发现，斑马的条纹还能让讨厌的苍蝇晕头转向，不容易落到它身上！"}, {"id": "a13", "emoji": "🐆", "title": "猎豹", "narr": "猎豹是陆地上跑得最快的动物，像小汽车在高速公路上那么快。不过它只能快跑一小会儿，跑累了就要停下来喘气。猎豹的眼角下有两道黑色的“泪痕”。", "fact": "那两道黑色的“泪痕”，能帮猎豹挡住刺眼的阳光，看清楚猎物！"}, {"id": "a14", "emoji": "🦛", "title": "河马", "narr": "河马白天泡在河里，晚上上岸吃草。它的皮肤会流出一种红色的汗，像给自己涂了一层防晒霜，所以人们以为河马会流“血汗”。", "fact": "河马其实不太会游泳，它在水里是踩着河底走来走去的！"}, {"id": "a15", "emoji": "🦏", "title": "犀牛", "narr": "犀牛的皮又厚又硬，像穿了一身铠甲。它的角是由和我们指甲一样的东西长成的。犀牛很爱在泥巴里打滚，泥巴能防晒，还能赶走小虫子。", "fact": "犀牛的背上常常站着小鸟，小鸟帮它吃身上的小虫子，它们是好朋友！"}, {"id": "a16", "emoji": "🪶", "title": "鸵鸟", "narr": "鸵鸟是世界上最大的鸟，个子比大人还高。它的翅膀太小，飞不起来，可是两条长腿跑得飞快。鸵鸟下的蛋，也是世界上最大的鸟蛋。", "fact": "一个鸵鸟蛋差不多有二十个鸡蛋那么重，煮熟它要一个多小时！"}, {"id": "a17", "emoji": "🦌", "title": "藏羚羊", "narr": "藏羚羊生活在青藏高原上，那里又高又冷，空气也很稀薄。藏羚羊的毛又细又暖和，跑起来像一阵风。为了保护它们，人们在可可西里建立了自然保护区。", "fact": "二零零八年北京奥运会的吉祥物“迎迎”，就是一只小藏羚羊！"}, {"id": "a18", "emoji": "🐺", "title": "狼", "narr": "狼是群居动物，一群狼由狼爸爸和狼妈妈带领，大家分工合作去打猎。狼会对着天空长长地嚎叫，那是在和远处的伙伴联系。", "fact": "很久很久以前，人们把小狼养在身边，慢慢地，它们就变成了今天的狗狗！"}, {"id": "a19", "emoji": "🦊", "title": "耳廓狐", "narr": "耳廓狐住在非洲的大沙漠里，是世界上最小的狐狸。它有一对大大的耳朵，能把身上的热气散出去，还能听到藏在沙子底下的小虫子在爬。", "fact": "耳廓狐的脚底长着厚厚的毛，走在滚烫的沙子上也不怕烫脚！"}, {"id": "a20", "emoji": "🪲", "title": "屎壳郎", "narr": "屎壳郎的大名叫蜣螂。它把动物的便便滚成一个圆球，推回家当食物，还在里面产卵。屎壳郎是草原上的清洁工，没有它们，地上到处都是便便。", "fact": "科学家发现，屎壳郎晚上推粪球的时候，会看着天上的银河认路！"}, {"id": "a21", "emoji": "🐻‍❄️", "title": "北极熊", "narr": "北极熊生活在冰天雪地的北极，是游泳高手。它的毛看起来是白色的，其实每一根都是透明的、中间是空的；毛下面的皮肤，竟然是黑色的，能吸收太阳的热量。", "fact": "北极熊住在北极，企鹅住在南极，所以北极熊从来没有见过企鹅！"}, {"id": "a22", "emoji": "🦌", "title": "驯鹿", "narr": "驯鹿生活在很冷很冷的北方，不管是雄鹿还是雌鹿，头上都长着大大的鹿角。传说中，圣诞老人的雪橇就是驯鹿拉的。", "fact": "在中国内蒙古的大兴安岭，鄂温克族人到现在还养着驯鹿呢！"}, {"id": "a23", "emoji": "🦊", "title": "北极狐", "narr": "北极狐会换衣服：冬天，它的毛变成雪白色，藏在雪地里谁也看不见；夏天雪化了，它又换上灰褐色的毛，和石头、泥土的颜色一样。", "fact": "北极狐能听到雪地下面旅鼠跑动的声音，然后高高跳起，一头扎进雪里抓住它！"}, {"id": "a24", "emoji": "🐧", "title": "帝企鹅爸爸", "narr": "南极的冬天特别冷。帝企鹅妈妈下了蛋，就去大海里找吃的，企鹅爸爸把蛋放在脚背上，用肚子上的皮毛盖住，一站就是两个多月，什么都不吃，直到小企鹅出壳。", "fact": "为了取暖，几千只企鹅爸爸会挤成一大团，轮流站到最外面挡风！"}, {"id": "a25", "emoji": "🐆", "title": "雪豹", "narr": "雪豹住在青藏高原的雪山上，被叫做“雪山之王”。它灰白色的毛上有黑色的圆环，在岩石和雪地里很难被发现。雪豹的尾巴又粗又长，睡觉时可以绕在身上当围巾。", "fact": "雪豹一跳能跳十几米远，是高山上的跳远冠军！"}, {"id": "a26", "emoji": "🦥", "title": "树懒", "narr": "树懒住在南美洲的热带雨林里，是世界上动作最慢的动物之一。它整天倒挂在树上，吃饭、睡觉都挂着。因为太慢了，它的毛上甚至会长出绿色的小藻类。", "fact": "树懒差不多一个星期才从树上下来一次，就为了上一次厕所！"}, {"id": "a27", "emoji": "🦧", "title": "红毛猩猩", "narr": "红毛猩猩住在热带雨林里，长着长长的红棕色毛和长长的手臂。它非常聪明，会用树枝当工具。下大雨的时候，它会摘一片大叶子顶在头上当雨伞。", "fact": "红毛猩猩每天晚上都会在树上用树枝和叶子搭一张新床！"}, {"id": "a28", "emoji": "🦜", "title": "巨嘴鸟", "narr": "巨嘴鸟住在南美洲的雨林里，有一张五颜六色的大嘴巴，差不多有身体的三分之一那么长。别看它的嘴那么大，里面像海绵一样有很多小孔，其实很轻。", "fact": "天热的时候，巨嘴鸟的大嘴巴还能帮身体散热，像一台小空调！"}, {"id": "a29", "emoji": "🐸", "title": "箭毒蛙", "narr": "箭毒蛙只有手指头那么大，身上却是红、蓝、黄这样鲜艳的颜色。这些颜色是在警告别的动物：“我有毒，别吃我！”", "fact": "雨林里的人们，以前会把箭毒蛙的毒涂在箭头上打猎，所以它叫“箭毒蛙”。"}, {"id": "a30", "emoji": "🐦", "title": "蜂鸟", "narr": "蜂鸟是世界上最小的鸟，最小的蜂鸟只有一枚硬币那么重。它的翅膀扇得飞快，能停在空中不动，用细长的嘴巴吸花蜜，还会倒着飞呢！", "fact": "蜂鸟的翅膀一秒钟能扇五十多下，快得只能看到一片模糊的影子！"}, {"id": "a31", "emoji": "🐄", "title": "奶牛", "narr": "奶牛吃草的时候，先把草大口吞进肚子里，休息的时候再把草送回嘴里，慢慢地嚼，这叫“反刍”。奶牛的胃分成四个部分，能把青草变成营养，还能产出牛奶。", "fact": "奶牛差不多一整天都在吃草和嚼草，一天要吃掉好几十斤草！"}, {"id": "a32", "emoji": "🐓", "title": "公鸡打鸣", "narr": "公鸡头上有红红的鸡冠，天刚蒙蒙亮，它就喔喔喔地打鸣。公鸡身体里有一个小小的“生物钟”，到了早上它就知道该叫了。", "fact": "我们今天养的鸡，祖先是生活在森林里的红原鸡，在云南还能找到它们！"}, {"id": "a33", "emoji": "🐖", "title": "小猪", "narr": "很多人以为猪又懒又笨，其实猪非常聪明，能记住自己的名字，还能学会小把戏。猪很少出汗，天热的时候就在泥巴里打滚，给自己降温。", "fact": "猪的鼻子特别灵，有的地方用猪来找藏在地下的松露蘑菇！"}, {"id": "a34", "emoji": "🐐", "title": "山羊", "narr": "山羊是攀爬高手，在陡峭的山崖上也能稳稳地走。它的眼睛中间是长方形的，能看到周围很大的地方，及时发现危险。", "fact": "在非洲的摩洛哥，山羊会爬到树上去吃果子，一棵树上站着好多只羊！"}, {"id": "a35", "emoji": "🐕", "title": "狗狗的鼻子", "narr": "狗的鼻子比人的鼻子灵敏几万倍，能闻出藏起来的东西。所以警察会训练警犬，帮忙找东西、救人。狗狗湿湿的鼻子，能帮它更好地闻气味。", "fact": "每只狗的鼻子上都有独一无二的纹路，就像我们的指纹一样！"}, {"id": "a36", "emoji": "🐈", "title": "猫咪的胡子", "narr": "猫咪的胡子可不是用来装饰的，它像一把尺子。猫要钻过一个洞之前，先用胡子量一量，胡子碰不到两边，身体就能钻过去。", "fact": "猫咪尝不出甜味，所以它对糖果一点兴趣也没有！"}, {"id": "a37", "emoji": "🦆", "title": "鸭子为什么不怕水？", "narr": "鸭子的尾巴根上有一个小油包，它经常用嘴巴把油抹到羽毛上，羽毛就不怕水了。鸭子的脚趾之间连着一层蹼，像小船桨一样，划起水来又快又稳。", "fact": "水从鸭子的羽毛上会滚下去，所以人们说“像水从鸭背上流过”，意思是一点也不在意！"}, {"id": "a38", "emoji": "🐜", "title": "蚂蚁王国", "narr": "蚂蚁住在地下的大家庭里，有蚁后、工蚁和兵蚁，大家分工合作。蚂蚁力气特别大，能搬动比自己重好几十倍的东西。它们边走边留下气味，后面的伙伴闻着气味就能找到路。", "fact": "看到蚂蚁排着队走路，就是它们在闻着同伴留下的“气味路标”呢！"}, {"id": "a39", "emoji": "🕷️", "title": "蜘蛛是昆虫吗？", "narr": "蜘蛛有八条腿，可昆虫只有六条腿，所以蜘蛛不是昆虫。蜘蛛会从肚子里吐丝织网，等小虫子撞上来被粘住，就能饱餐一顿。", "fact": "蜘蛛的网上有不粘的丝，蜘蛛就走在这些丝上，所以自己不会被粘住！"}, {"id": "a40", "emoji": "🪱", "title": "蚯蚓", "narr": "蚯蚓没有眼睛，也没有脚，它靠身体一伸一缩在土里钻来钻去。蚯蚓钻过的地方，泥土变得松松软软，植物就长得更好，所以它是“土壤的小犁”。", "fact": "蚯蚓是用皮肤呼吸的，下大雨的时候土里灌满了水，它们就会爬到地面上来透气！"}];
+const QUIZ = [{"id": "aq01", "card": "a01", "q": "东北虎的额头上的花纹像哪个字？", "opts": [["王", "", 1], ["大", "", 0], ["小", "", 0], ["口", "", 0]]}, {"id": "aq02", "card": "a02", "q": "金丝猴的脸是什么颜色？", "opts": [["蓝色", "", 1], ["绿色", "", 0], ["红色", "", 0], ["黑色", "", 0]]}, {"id": "aq03", "card": "a03", "q": "松鼠忘了埋在地下的坚果，后来会怎么样？", "opts": [["长成小树苗", "", 1], ["变成石头", "", 0], ["飞走了", "", 0], ["变成糖果", "", 0]]}, {"id": "aq04", "card": "a04", "q": "谁被叫做“森林医生”？", "opts": [["啄木鸟", "", 1], ["猫头鹰", "", 0], ["松鼠", "", 0], ["老虎", "", 0]]}, {"id": "aq05", "card": "a05", "q": "猫头鹰什么时候出来捉老鼠？", "opts": [["晚上", "", 1], ["中午", "", 0], ["只在下雨天", "", 0], ["从来不捉", "", 0]]}, {"id": "aq06", "card": "a06", "q": "刺猬遇到危险会怎么做？", "opts": [["缩成一个刺球", "", 1], ["飞上天", "", 0], ["跳进河里", "", 0], ["大声唱歌", "", 0]]}, {"id": "aq07", "card": "a07", "q": "黑熊冬天怎么过？", "opts": [["躲进洞里冬眠", "", 1], ["去海边游泳", "", 0], ["飞到南方", "", 0], ["去上学", "", 0]]}, {"id": "aq08", "card": "a08", "q": "梅花鹿身上的白斑像什么花？", "opts": [["梅花", "", 1], ["向日葵", "", 0], ["玫瑰", "", 0], ["荷花", "", 0]]}, {"id": "aq09", "card": "a09", "q": "萤火虫哪里会发光？", "opts": [["肚子尾巴上", "", 1], ["眼睛", "", 0], ["翅膀", "", 0], ["脚", "", 0]]}, {"id": "aq10", "card": "a10", "q": "小熊猫爱吃什么？", "opts": [["竹子", "", 1], ["鱼", "", 0], ["冰淇淋", "", 0], ["石头", "", 0]]}, {"id": "aq11", "card": "a11", "q": "狮子家族里，主要是谁去打猎？", "opts": [["母狮子", "", 1], ["狮子宝宝", "", 0], ["斑马", "", 0], ["雄狮自己", "", 0]]}, {"id": "aq12", "card": "a12", "q": "斑马的条纹能让谁晕头转向？", "opts": [["苍蝇和狮子", "", 1], ["小朋友", "", 0], ["大树", "", 0], ["星星", "", 0]]}, {"id": "aq13", "card": "a13", "q": "陆地上跑得最快的动物是谁？", "opts": [["猎豹", "", 1], ["乌龟", "", 0], ["河马", "", 0], ["蜗牛", "", 0]]}, {"id": "aq14", "card": "a14", "q": "河马流出的红色汗有什么用？", "opts": [["像防晒霜", "", 1], ["变魔术", "", 0], ["喂宝宝", "", 0], ["没有用", "", 0]]}, {"id": "aq15", "card": "a15", "q": "犀牛为什么爱在泥巴里打滚？", "opts": [["防晒和赶虫子", "", 1], ["想变成黑色", "", 0], ["找宝藏", "", 0], ["在睡觉", "", 0]]}, {"id": "aq16", "card": "a16", "q": "世界上最大的鸟是谁？", "opts": [["鸵鸟", "", 1], ["蜂鸟", "", 0], ["麻雀", "", 0], ["鸽子", "", 0]]}, {"id": "aq17", "card": "a17", "q": "北京奥运会吉祥物“迎迎”是什么动物？", "opts": [["藏羚羊", "", 1], ["大熊猫", "", 0], ["老虎", "", 0], ["小狗", "", 0]]}, {"id": "aq18", "card": "a18", "q": "今天的狗狗，祖先是什么动物？", "opts": [["狼", "", 1], ["猫", "", 0], ["兔子", "", 0], ["狐狸", "", 0]]}, {"id": "aq19", "card": "a19", "q": "耳廓狐的大耳朵有什么用？", "opts": [["散热和听小虫子", "", 1], ["当扇子玩", "", 0], ["装食物", "", 0], ["飞起来", "", 0]]}, {"id": "aq20", "card": "a20", "q": "屎壳郎晚上推粪球，看着什么认路？", "opts": [["银河", "", 1], ["路灯", "", 0], ["地图", "", 0], ["小鸟", "", 0]]}, {"id": "aq21", "card": "a21", "q": "北极熊毛下面的皮肤是什么颜色？", "opts": [["黑色", "", 1], ["白色", "", 0], ["粉红色", "", 0], ["绿色", "", 0]]}, {"id": "aq22", "card": "a22", "q": "传说中，谁给圣诞老人拉雪橇？", "opts": [["驯鹿", "", 1], ["小猪", "", 0], ["鸭子", "", 0], ["大象", "", 0]]}, {"id": "aq23", "card": "a23", "q": "北极狐冬天的毛是什么颜色？", "opts": [["雪白色", "", 1], ["红色", "", 0], ["黑色", "", 0], ["蓝色", "", 0]]}, {"id": "aq24", "card": "a24", "q": "帝企鹅爸爸把蛋放在哪里孵？", "opts": [["脚背上", "", 1], ["树上", "", 0], ["水里", "", 0], ["沙子里", "", 0]]}, {"id": "aq25", "card": "a25", "q": "雪豹睡觉时把什么绕在身上当围巾？", "opts": [["尾巴", "", 1], ["树叶", "", 0], ["雪球", "", 0], ["耳朵", "", 0]]}, {"id": "aq26", "card": "a26", "q": "树懒大约多久下树一次？", "opts": [["一个星期", "", 1], ["每分钟", "", 0], ["每小时", "", 0], ["从来不下来", "", 0]]}, {"id": "aq27", "card": "a27", "q": "下大雨时，红毛猩猩用什么当雨伞？", "opts": [["大叶子", "", 1], ["石头", "", 0], ["小鸟", "", 0], ["水桶", "", 0]]}, {"id": "aq28", "card": "a28", "q": "巨嘴鸟的大嘴巴为什么不重？", "opts": [["里面有很多小孔", "", 1], ["是纸做的", "", 0], ["是空气做的", "", 0], ["是棉花做的", "", 0]]}, {"id": "aq29", "card": "a29", "q": "箭毒蛙鲜艳的颜色是在说什么？", "opts": [["我有毒，别吃我", "", 1], ["快来吃我", "", 0], ["我很饿", "", 0], ["我要睡觉", "", 0]]}, {"id": "aq30", "card": "a30", "q": "世界上最小的鸟是谁？", "opts": [["蜂鸟", "", 1], ["鸵鸟", "", 0], ["老鹰", "", 0], ["天鹅", "", 0]]}, {"id": "aq31", "card": "a31", "q": "奶牛把草送回嘴里慢慢嚼，叫什么？", "opts": [["反刍", "", 1], ["打嗝", "", 0], ["刷牙", "", 0], ["唱歌", "", 0]]}, {"id": "aq32", "card": "a32", "q": "公鸡早上为什么知道该叫了？", "opts": [["身体里有生物钟", "", 1], ["看了手表", "", 0], ["妈妈叫它", "", 0], ["听了闹钟", "", 0]]}, {"id": "aq33", "card": "a33", "q": "天热的时候，猪怎么给自己降温？", "opts": [["在泥巴里打滚", "", 1], ["吹空调", "", 0], ["吃冰棍", "", 0], ["扇扇子", "", 0]]}, {"id": "aq34", "card": "a34", "q": "在摩洛哥，山羊会爬到哪里吃果子？", "opts": [["树上", "", 1], ["屋顶上", "", 0], ["云上", "", 0], ["船上", "", 0]]}, {"id": "aq35", "card": "a35", "q": "警察为什么训练警犬帮忙找东西？", "opts": [["狗的鼻子特别灵", "", 1], ["狗会说话", "", 0], ["狗会开车", "", 0], ["狗跑得慢", "", 0]]}, {"id": "aq36", "card": "a36", "q": "猫咪的胡子像什么？", "opts": [["一把尺子", "", 1], ["一把梳子", "", 0], ["一根面条", "", 0], ["一支笔", "", 0]]}, {"id": "aq37", "card": "a37", "q": "鸭子的羽毛为什么不怕水？", "opts": [["抹了油", "", 1], ["穿了雨衣", "", 0], ["天天晒太阳", "", 0], ["是塑料的", "", 0]]}, {"id": "aq38", "card": "a38", "q": "蚂蚁怎么找到同伴走过的路？", "opts": [["闻气味", "", 1], ["看地图", "", 0], ["问路人", "", 0], ["听音乐", "", 0]]}, {"id": "aq39", "card": "a39", "q": "蜘蛛有几条腿？", "opts": [["八条", "", 1], ["六条", "", 0], ["四条", "", 0], ["两条", "", 0]]}, {"id": "aq40", "card": "a40", "q": "蚯蚓是用什么呼吸的？", "opts": [["皮肤", "", 1], ["鼻子", "", 0], ["嘴巴", "", 0], ["尾巴", "", 0]]}];
+const HALL = {"badges": [{"n": 10, "name": "森林探险家", "icon": "🌲🏅"}, {"n": 20, "name": "草原探险家", "icon": "🦁🏅"}, {"n": 30, "name": "冰雪雨林探险家", "icon": "🐧🏅"}, {"n": 40, "name": "动物小博士", "icon": "🐾🎓"}]};
+const CMAP = {}; CARDS.forEach(c => CMAP[c.id] = c);
+const SERIES = ['第一辑', '第二辑', '第三辑', '第四辑'];
+const MULTI = HALL.badges.length > 1;
+
+/* ============ 存储 ============ */
+const KEY = 'museum_animal_v1';
+let S = null;
+function load() { if (S) return S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!S) S = {};
+  S.read = S.read || {};           // cardId -> true
+  S.stars = S.stars || 0;
+  S.badge = S.badge || false;      // 第一辑勋章（第二辑勋章存 badge2）
+  S.bestQuiz = S.bestQuiz || 0;
+  return S; }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ============ 分辑与勋章 ============ */
+const has = t => t === 0 ? !!load().badge : !!load()['badge' + (t + 1)];
+function give(t) { if (t === 0) S.badge = true; else S['badge' + (t + 1)] = true; }
+const tierCards = t => CARDS.slice(t ? HALL.badges[t - 1].n : 0, HALL.badges[t].n);
+const tierRead = t => tierCards(t).every(c => load().read[c.id]);
+const tierOf = id => { const i = CARDS.findIndex(c => c.id === id); return HALL.badges.findIndex(b => i < b.n); };
+function curTier() { for (let t = 0; t < HALL.badges.length; t++) if (!has(t)) return t; return -1; }
+const readNum = () => CARDS.filter(c => load().read[c.id]).length;
+
+/* ============ 语音（预录音频） ============ */
+let _audio = null;
+function speak(id, onEnd) {
+  if (_audio) { try { _audio.pause(); } catch(e) {} _audio = null; }
+  const a = new Audio('audio/' + encodeURIComponent(id) + '.m4a');
+  _audio = a; let fired = false;
+  const end = () => { if (fired || _audio !== a) return; fired = true; if (onEnd) onEnd(); };
+  a.onended = end; a.onerror = end; a.play().catch(end);
+  if (onEnd) setTimeout(end, 15000);     // 个别设备不回调"播完"，兜底继续
+}
+
+/* ============ 特效 ============ */
+function shuffle(a) { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function sfx(ok) { try { const ctx = sfx._c || (sfx._c = new (window.AudioContext||window.webkitAudioContext)());
+  (ok ? [[523,0],[659,.12],[784,.24]] : [[300,0],[240,.16]]).forEach(([f,d]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination);
+    o.type = ok ? 'sine' : 'sawtooth'; o.frequency.value = f; const t = ctx.currentTime + d;
+    g.gain.setValueAtTime(ok ? .25 : .15, t); g.gain.exponentialRampToValueAtTime(.001, t+.25); o.start(t); o.stop(t+.3); });
+  } catch(e) {} }
+function coinBurst(anchor, n) { n = n||3; const dst = document.querySelector('.stars-chip'); if (!anchor || !dst) return;
+  const s = anchor.getBoundingClientRect(), d = dst.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => { sfx(true);
+    const el = document.createElement('div'); el.className = 'coin-fly';
+    const sx = s.left+s.width/2-24+(Math.random()*70-35), sy = s.top+s.height/2-24;
+    el.style.left = sx+'px'; el.style.top = sy+'px';
+    el.style.setProperty('--tx',(d.left+d.width/2-sx-24)+'px'); el.style.setProperty('--ty',(d.top+d.height/2-sy-24)+'px');
+    document.body.appendChild(el);
+    setTimeout(() => { el.remove(); dst.classList.remove('pop'); void dst.offsetWidth; dst.classList.add('pop'); }, 830);
+  }, i*170); }
+function confetti() { const cols = ['#D98A1F','#3E6FE0','#D9A93A','#E05555','#F2B45A'];
+  for (let i = 0; i < 30; i++) { const d = document.createElement('div');
+    d.style.cssText = `position:fixed;top:-12px;left:${Math.random()*100}vw;width:10px;height:10px;z-index:98;pointer-events:none;
+      background:${cols[i%cols.length]};border-radius:${Math.random()>.5?'50%':'2px'};transition:transform ${1.6+Math.random()}s ease-in,opacity 2.2s;`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = `translateY(${100+Math.random()*15}vh) rotate(${Math.random()*720}deg)`; d.style.opacity = '0'; });
+    setTimeout(() => d.remove(), 2600); } }
+
+/* ============ 界面 ============ */
+const stage = () => document.getElementById('stage');
+let readIdx = 0, readQueue = [];
+
+function home() {
+  load();
+  document.getElementById('stars').textContent = S.stars;
+  const readCount = readNum(), t = curTier();
+  const unread = CARDS.filter(c => !S.read[c.id]);
+
+  let hero;
+  if (t >= 0 && tierRead(t)) {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🎯</div><div><div class="t">去挑战测验</div><div class="d">${MULTI ? SERIES[t] : ''}全部读完啦，来赢「${HALL.badges[t].name}」勋章吧！</div></div></div>`;
+  } else if (unread.length) {
+    const ut = tierOf(unread[0].id), fresh = ut > 0 && !tierCards(ut).some(c => S.read[c.id]);
+    hero = fresh
+      ? `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">🆕</div><div><div class="t">${SERIES[ut]}开放啦</div><div class="d">有 ${tierCards(ut).length} 张新知识卡，快来探索吧！</div></div></div>`
+      : `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">▶️</div><div><div class="t">${readCount ? '继续探索' : '开始探索'}</div><div class="d">已读 ${readCount} / ${CARDS.length} 个知识卡</div></div></div>`;
+  } else {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🏆</div><div><div class="t">${HALL.badges[HALL.badges.length - 1].name}</div><div class="d">再测一次，挑战满分！</div></div></div>`;
+  }
+
+  const row = c => `
+    <div class="topic-row" onclick="openCard('${c.id}')">
+      <span class="e">${c.emoji}</span><span class="t">${c.title}</span>
+      <span class="st">${S.read[c.id] ? '✅' : '⬜'}</span>
+    </div>`;
+  const rows = HALL.badges.map((b, k) => (MULTI ? `<div class="series">${SERIES[k]}${k && !tierCards(k).some(c => S.read[c.id]) ? '<span class="new">新</span>' : ''}</div>` : '')
+    + tierCards(k).map(row).join('')).join('');
+  const wall = HALL.badges.map((b, k) => `<div class="bw ${has(k) ? '' : 'locked'}"><span>${b.icon}</span><small>${b.name}</small></div>`).join('');
+
+  stage().innerHTML = `${hero}
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px">📚 知识卡片（点击可单独复习）</div>
+      <div class="topic-list">${rows}</div>
+    </div>
+    ${S.badge || MULTI ? `<div class="card" style="text-align:center"><div style="font-weight:800;margin-bottom:8px">🎖️ 我的勋章</div><div class="badge-wall">${wall}</div></div>` : ''}`;
+}
+
+/* —— 阅读流程 —— */
+function startReading() {
+  const unread = CARDS.filter(c => !load().read[c.id]);
+  const t = unread.length ? tierOf(unread[0].id) : 0;
+  readQueue = unread.filter(c => tierOf(c.id) === t); readIdx = 0; renderCard();
+}
+function openCard(id) { readQueue = [CMAP[id]]; readIdx = 0; renderCard(true); }
+
+function dots() { return `<div class="dots">${readQueue.map((_, i) =>
+  `<span class="dot${i < readIdx ? ' on' : i === readIdx ? ' now' : ''}"></span>`).join('')}</div>`; }
+
+function renderCard(single) {
+  if (readIdx >= readQueue.length) return single ? home() : readingDone();
+  const c = readQueue[readIdx];
+  stage().innerHTML = `
+    ${!single ? dots() : ''}
+    <div class="card">
+      <div class="emoji-big">${c.emoji}</div>
+      <div class="card-title">${c.title}</div>
+      <button class="speaker" onclick="speak('${c.id}-narr')">🔊</button>
+      <div class="narr-box" onclick="speak('${c.id}-narr')">${c.narr}</div>
+      <div class="fact-box" onclick="speak('${c.id}-fact')"><b>💡 你知道吗？</b>${c.fact} 🔊</div>
+    </div>
+    <button class="btn" onclick="nextCard('${c.id}', ${!!single})">${single ? '回到列表' : (readIdx < readQueue.length - 1 ? '下一个知识 ➡️' : '读完啦，去下一步 ➡️')}</button>`;
+  setTimeout(() => speak(c.id + '-narr'), 300);
+}
+function museumDay(kind) { try { const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let m = JSON.parse(localStorage.getItem('museum_day_v1')) || {}; if (m.date !== t) m = { date: t, cards: 0, quiz: false };
+  if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
+function nextCard(id, single) {
+  museumDay('card');
+  load(); S.read[id] = true; save();
+  if (single) return home();
+  readIdx++;
+  renderCard();
+}
+function readingDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  confetti();
+  const t = curTier(), ready = t >= 0 && tierRead(t);
+  const all = readNum() >= CARDS.length;
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">🌟</div><h2>今天的探索完成啦！</h2>
+      <p>${ready ? `${MULTI ? SERIES[t] + '的' : ''}知识卡都读完了，快去挑战测验吧！` : all ? '这个展厅的知识卡全读完啦，真了不起！' : '明天再来读更多知识卡～'}</p>
+      ${ready ? `<button class="btn" onclick="startQuiz()">去挑战测验 🎯</button>` : ''}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+/* —— 测验流程 —— */
+let quiz = [], qIdx = 0, qRight = 0, lock = false, quizTier = -1;
+function startQuiz() {
+  const t = curTier();
+  let pool;
+  if (t >= 0 && tierRead(t)) {           // 冲刺本辑勋章：只考这一辑
+    quizTier = t; const ids = new Set(tierCards(t).map(c => c.id));
+    pool = QUIZ.filter(q => ids.has(q.card));
+  } else {                                // 复测：从读过的卡里出题
+    quizTier = -1; pool = QUIZ.filter(q => load().read[q.card]);
+    if (pool.length < 6) pool = QUIZ.filter(q => tierOf(q.card) === 0);
+  }
+  quiz = shuffle(pool).slice(0, 6); qIdx = 0; qRight = 0; renderQ();
+}
+function renderQ() {
+  lock = false;
+  if (qIdx >= quiz.length) return quizDone();
+  const q = quiz[qIdx];
+  const opts = shuffle(q.opts.slice());
+  const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
+  stage().innerHTML = `
+    <div class="pbar"><i style="width:${(qIdx/quiz.length*100)}%"></i></div>
+    <div class="card">
+      <div class="q-title">${q.q}</div>
+      <button class="speaker" onclick="readQ()">🔊</button>
+      <div class="opt-grid">
+        ${opts.map(([label, emoji, ok]) => `<div class="opt wait" onclick="pickQ(this,${ok},'${label}')">${showIcon ? `<span class="oe">${emoji}</span>` : ''}${label}</div>`).join('')}
+      </div>
+    </div>`;
+  curQ = q; curOpts = opts;
+  setTimeout(readQ, 300);
+}
+// 先读题，再逐个读选项（读到哪个亮哪个），全部读完才能作答 → 必须听完题目
+let curQ = null, curOpts = [], reading = false;
+function readQ() {
+  const idx = qIdx, els = [...document.querySelectorAll('.opt')];
+  if (!curQ || !els.length) return;
+  reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+  speak(curQ.id, () => {
+    let k = 0;
+    const next = () => {
+      if (idx !== qIdx || !reading) return;
+      els.forEach(e => e.classList.remove('reading'));
+      if (k >= curOpts.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+      const el = els[k]; el.classList.remove('wait'); el.classList.add('reading');
+      speak(curOpts[k][0], () => setTimeout(next, 250)); k++;
+    };
+    setTimeout(next, 350);
+  });
+}
+function pickQ(el, ok, label) {
+  if (lock || reading) return;
+  lock = true;
+  if (ok) { el.classList.add('right'); sfx(true); qRight++; speak(label); }
+  else { el.classList.add('wrong'); sfx(false); }
+  setTimeout(() => { qIdx++; renderQ(); }, ok ? 1100 : 1300);
+}
+function quizDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  museumDay('quiz');
+  load();
+  const pct = Math.round(qRight / quiz.length * 100);
+  const passed = pct >= 80;
+  const b = quizTier >= 0 ? HALL.badges[quizTier] : null;
+  let starMsg = '';
+  if (passed) {
+    if (b && !has(quizTier)) { give(quizTier); S.stars += 2; starMsg = `获得「${b.name}」勋章 + 2颗星星！`; }
+    else { S.stars += 1; starMsg = '得到一颗星星！'; }
+  }
+  S.bestQuiz = Math.max(S.bestQuiz, pct);
+  save();
+  document.getElementById('stars').textContent = S.stars;
+  if (passed) { coinBurst(stage(), 3); confetti(); }
+  const more = passed && b && CARDS.some(c => !S.read[c.id]);
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">${passed ? '🏆' : '💪'}</div>
+      <h2>答对 ${qRight} / ${quiz.length} 题！${starMsg}</h2>
+      <p>${passed ? (b ? `你是真正的${b.name}！` : '知识记得真牢，太棒啦！') : '再读一读知识卡，下次一定能拿到勋章～'}</p>
+      ${more ? `<button class="btn" onclick="startReading()">去读新的知识卡 🆕</button>` : `<button class="btn" onclick="startQuiz()">再测一次 🔁</button>`}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+home();
+</script>
+<script src="../common/plan.js" data-module="explore"></script>
+</body>
+</html>

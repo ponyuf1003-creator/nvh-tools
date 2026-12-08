@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>中国环游记</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#EAF4FB; --ink:#232B3D; --muted:#6B7690; --sky:#2E8BD8; --sky-d:#1F6AAE; --sun:#FFB020; --radius:24px; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--ink); min-height:100vh; user-select:none; }
+.wrap { max-width:640px; margin:0 auto; padding:16px 16px 40px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.back { text-decoration:none; color:var(--muted); font-weight:700; font-size:1.05rem; background:#fff; border-radius:999px;
+        padding:10px 20px; box-shadow:0 3px 0 rgba(0,0,0,.06); cursor:pointer; border:none; font-family:inherit; }
+.hero { background:linear-gradient(135deg,#2E8BD8,#5BB8F0); border-radius:var(--radius); color:#fff; padding:18px 22px;
+        display:flex; align-items:center; gap:16px; margin-bottom:14px; box-shadow:0 8px 24px rgba(46,139,216,.3); }
+.hero .m { font-size:3rem; } .hero h1 { font-size:1.45rem; font-weight:900; } .hero p { margin-top:4px; opacity:.95; font-size:.95rem; font-weight:600; }
+.mapbox { background:#fff; border-radius:var(--radius); padding:10px; box-shadow:0 5px 0 rgba(0,0,0,.05); position:relative; }
+svg.map { width:100%; height:auto; display:block; }
+.map path.pv { fill:#DDE4EE; stroke:#fff; stroke-width:.6; stroke-linejoin:round; transition:fill .8s; }
+.map path.pv.lit { stroke:#fff; }
+.map path.pv.next { fill:#FFD36B; animation:pulse 1.4s infinite; }
+.map path.pv.cur { fill:#FFB020; }
+.map path.pv.hint { animation:blink .6s infinite; }
+.map path.pv.found { fill:#3FB27F !important; }
+.map .tap path.pv, .map .tap circle.hit { cursor:pointer; }
+.map circle.hit { fill:transparent; }
+.map text.lab { font-size:7px; font-weight:800; fill:#fff; text-anchor:middle; dominant-baseline:central; pointer-events:none;
+                paint-order:stroke; stroke:rgba(0,0,0,.25); stroke-width:1.4px; }
+.map .inset rect { fill:#F6FAFE; stroke:#9AA6BD; stroke-width:.6; }
+.map .inset .ref { fill:none; stroke:#B9C3D4; stroke-width:.5; }
+.map .inset .isl { fill:#DDE4EE; stroke:#9AA6BD; stroke-width:.3; }
+.map .inset .dash { fill:none; stroke:#E05555; stroke-width:.7; }
+.map .plane { font-size:16px; dominant-baseline:central; text-anchor:middle; pointer-events:none; }
+@keyframes pulse { 50% { fill:#FFB020; } }
+@keyframes blink { 50% { fill:#FFE38A; } }
+.panel { background:#fff; border-radius:var(--radius); padding:18px; margin-top:14px; box-shadow:0 5px 0 rgba(0,0,0,.05); text-align:center; }
+.panel .msg { font-weight:800; font-size:1.12rem; } .panel .sub { color:var(--muted); font-size:.92rem; margin-top:6px; }
+.btn { display:block; width:100%; border:none; border-radius:18px; padding:16px; font-size:1.18rem; font-weight:900; color:#fff;
+       background:var(--sky); box-shadow:0 5px 0 var(--sky-d); cursor:pointer; font-family:inherit; margin-top:14px; }
+.btn:active { transform:translateY(3px); box-shadow:0 2px 0 var(--sky-d); }
+.btn.sun { background:var(--sun); box-shadow:0 5px 0 #C98410; }
+.btn.ghost { background:#E6F0FA; color:var(--sky-d); box-shadow:0 5px 0 #C9DDF0; }
+.btn:disabled { opacity:.35; pointer-events:none; }
+.stamps { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:12px; }
+.stamp { width:62px; height:62px; border-radius:50%; border:3px solid #D9480F; color:#D9480F; display:flex; flex-direction:column;
+         align-items:center; justify-content:center; font-weight:900; transform:rotate(-8deg); cursor:pointer; background:#FFF8F2; }
+.stamp b { font-size:1.4rem; line-height:1; } .stamp small { font-size:.62rem; margin-top:2px; }
+.stamp.big { width:120px; height:120px; border-width:5px; margin:8px auto; animation:pop .6s; } .stamp.big b { font-size:3rem; } .stamp.big small { font-size:.9rem; }
+@keyframes pop { 0% { transform:scale(2.4) rotate(-20deg); opacity:0; } 70% { transform:scale(.92) rotate(-8deg); opacity:1; } 100% { transform:scale(1) rotate(-8deg); } }
+.card { background:#fff; border-radius:var(--radius); padding:24px 20px; box-shadow:0 5px 0 rgba(0,0,0,.05); text-align:center; }
+.card .e { font-size:5rem; line-height:1.1; } .card h2 { font-size:1.6rem; font-weight:900; margin:10px 0 12px; }
+.card .x { font-size:1.18rem; line-height:1.8; text-align:left; }
+.dots { display:flex; justify-content:center; gap:6px; margin:4px 0 12px; } .dots i { width:10px; height:10px; border-radius:50%; background:#CFDBEA; }
+.dots i.on { background:var(--sky); } .dots i.now { background:var(--sun); transform:scale(1.3); }
+.where { text-align:center; color:var(--muted); font-weight:800; margin-bottom:8px; }
+.spk { border:none; width:58px; height:58px; border-radius:50%; background:var(--sky); color:#fff; font-size:1.5rem; box-shadow:0 4px 0 var(--sky-d); cursor:pointer; margin-top:14px; }
+.qgrid { display:grid; gap:12px; margin-top:14px; }
+.qo { border:3px solid #E3E8F2; border-radius:18px; padding:16px 10px; text-align:center; font-weight:800; font-size:1.15rem; cursor:pointer; background:#fff; }
+.qo.right { background:#E7F6EC; border-color:#3E9A62; } .qo.wrong { background:#FCEAEA; border-color:#E05555; animation:shake .4s; }
+.qo.wait { opacity:.35; pointer-events:none; } .qo.reading { opacity:1; border-color:var(--sun); background:#FFF6DF; }
+@keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+.toast { position:fixed; left:50%; bottom:34px; transform:translateX(-50%); background:#232B3D; color:#fff; padding:12px 26px; border-radius:999px;
+         font-weight:700; opacity:0; pointer-events:none; transition:opacity .3s; z-index:99; }
+.toast.show { opacity:.92; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><a class="back" href="index.html">🔭 博物馆</a><button class="back" id="mapBtn" style="display:none">🗺️ 地图</button></div>
+  <div id="stage"></div>
+</div>
+<script src="china_map.js"></script>
+<script src="travel_data.js"></script>
+<script>
+const M = window.CHINA_MAP, T = window.TRAVEL, $ = s => document.querySelector(s), stage = () => $('#stage');
+const KEY = 'travel_v1';
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const today = () => ymd(new Date());
+const load = () => { let s; try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; } s.done = s.done || {}; return s; };
+const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const PV = {}; M.provinces.forEach(p => PV[p.code] = p);
+const shortName = c => (T.provinces[c] && T.provinces[c].name) || PV[c].name.replace(/(壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区|省|市)$/, '');
+const COLORS = ['#F2994A', '#EB5757', '#9B51E0', '#2F80ED', '#27AE60', '#F2C94C', '#56CCF2', '#BB6BD9', '#6FCF97', '#E26D5C', '#3D9CE0', '#E8A33D'];
+const colorOf = c => COLORS[T.route.indexOf(c) % COLORS.length];
+const SMALL = [310000, 110000, 120000, 810000, 820000];   // 地图上太小的地方，加一圈隐形点击区
+
+// ---------- 声音：先放录音，失败时用系统语音 ----------
+const AUD = new Audio(); let sayN = 0;
+const TEXT = {};   // id -> 文字（兜底朗读用）
+function say(k, onEnd) {
+  const n = ++sayN; let fired = false;
+  const end = () => { if (fired || n !== sayN) return; fired = true; if (onEnd) onEnd(); };
+  const tts = () => { const t = TEXT[k]; if (!t || !window.speechSynthesis) return end();
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = .9; u.onend = end; u.onerror = end; speechSynthesis.speak(u); } catch (e) { end(); } };
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  try { AUD.onended = end; AUD.onerror = () => { if (n === sayN) tts(); }; AUD.src = 'audio/tr/' + k + '.m4a';
+        const p = AUD.play(); if (p && p.catch) p.catch(() => { if (n === sayN) tts(); }); } catch (e) { tts(); }
+  if (onEnd) setTimeout(end, 30000);
+}
+const hush = () => { sayN++; try { AUD.pause(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} };
+Object.entries(T.provinces).forEach(([c, p]) => {
+  p.cards.forEach(x => TEXT[x.id] = x.t + '。' + x.x);
+  p.quiz.forEach(q => { TEXT[q.id] = q.q; q.opts.forEach(o => TEXT[o[1]] = o[0]); });
+  TEXT['n' + c] = `今天我们要坐小飞机，飞往${p.name}。准备好了吗？`;
+  TEXT['f' + c] = `在地图上找一找，${p.name}在哪里？用手指点一点它吧。`;
+  TEXT['d' + c] = `太棒了！你点亮了${p.name}！`;
+});
+Object.assign(TEXT, { ui_fly: '小飞机起飞啦！', ui_land: '小飞机降落啦！', ui_find_ok: '找到啦，真厉害！', ui_find_no: '不是这里哦，再找一找。',
+  ui_find_help: '看，闪闪发光的地方就是它，点一点吧。', ui_quiz: '旅行小问答开始啦！', ui_right: '答对啦！', ui_wrong: '再想一想。',
+  ui_tomorrow: '今天已经点亮一个新地方啦，明天再飞下一站吧！', ui_soon: '下一站正在准备中，很快就开放啦。',
+  ui_hello: '欢迎来到中国环游记！我们坐上小飞机，从上海出发，每天飞去一个新的地方。' });
+
+// ---------- 地图 ----------
+function mapSVG(o) {
+  o = o || {}; const lit = o.lit || {};
+  const vb = o.box ? o.box.join(' ') : M.viewBox;
+  const paths = M.provinces.map(p => {
+    const cls = ['pv']; let fill = '';
+    if (lit[p.code]) { cls.push('lit'); fill = ` style="fill:${colorOf(p.code)}"`; }
+    if (o.next === p.code) cls.push('next');
+    if (o.cur === p.code) cls.push('cur');
+    return `<path class="${cls.join(' ')}" data-c="${p.code}" d="${p.d}"${fill}/>`;
+  }).join('');
+  const hits = o.tap ? SMALL.map(c => `<circle class="hit" data-c="${c}" cx="${PV[c].cx}" cy="${PV[c].cy}" r="${o.box ? 4.5 : 6}"/>`).join('') : '';
+  const labs = o.labels ? Object.keys(lit).map(c => PV[c] ? `<text class="lab" x="${PV[c].cx}" y="${PV[c].cy}">${shortName(+c)}</text>` : '').join('') : '';
+  const b = M.inset.box, inset = o.box ? '' : `<g class="inset"><rect x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" rx="2"/>
+    <path class="ref" d="${M.inset.ref}"/><path class="isl" d="${M.inset.islands}"/><path class="dash" d="${M.inset.dash}"/></g>`;
+  return `<svg class="map" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><g class="${o.tap ? 'tap' : ''}">${paths}${hits}</g>${labs}${inset}<g id="fx"></g></svg>`;
+}
+
+// ---------- 状态 ----------
+function status() {
+  const s = load(), next = T.route.find(c => !s.done[c]);
+  const has = next && !!T.provinces[next];
+  const ready = has && s.last !== today();
+  return { s, next, has, ready, cur: s.cur && T.provinces[s.cur.code] ? s.cur : null };
+}
+
+function home(first) {
+  hush(); $('#mapBtn').style.display = 'none'; window.scrollTo(0, 0);
+  const st = status(), s = st.s, n = Object.keys(s.done).length;
+  const goCode = st.cur && !s.done[st.cur.code] ? st.cur.code : st.next;
+  let panel;
+  if (st.cur && !s.done[st.cur.code]) panel = `<div class="msg">✈️ ${shortName(st.cur.code)}之旅还没走完</div><div class="sub">接着上次看到的地方继续吧</div><button class="btn sun" id="go">继续 ${shortName(st.cur.code)} 之旅</button>`;
+  else if (st.ready) panel = `<div class="msg">今天的目的地：${shortName(st.next)}</div><div class="sub">看 9 张旅行卡片、在地图上找一找、答 5 道小问答，就能点亮它！</div><button class="btn sun" id="go">✈️ 出发去${shortName(st.next)}</button>`;
+  else if (st.has) panel = `<div class="msg">🌙 今天已经点亮新地方啦</div><div class="sub">小飞机要休息一下，明天再飞往 <b>${shortName(st.next)}</b> 吧！<br>可以点下面的印章，回顾去过的地方。</div>`;
+  else if (st.next) panel = `<div class="msg">🛠️ 下一站 ${shortName(st.next)} 正在准备中</div><div class="sub">很快就开放啦，先回顾去过的地方吧。</div>`;
+  else panel = `<div class="msg">🏆 你已经环游了整个中国！</div>`;
+  const stamps = T.route.filter(c => s.done[c]).map(c => `<div class="stamp" data-c="${c}"><b>${T.provinces[c].abbr}</b><small>${shortName(c)}</small></div>`).join('');
+  stage().innerHTML = `
+    <div class="hero" id="hero"><div class="m">✈️</div><div><h1>中国环游记</h1><p>已点亮 ${n} / ${T.route.length} 个地方 · 每天飞一站</p></div></div>
+    <div class="mapbox">${mapSVG({ lit: s.done, next: st.ready || (st.cur && goCode === st.cur.code) ? goCode : null, labels: true })}</div>
+    <div class="panel">${panel}${stamps ? `<div class="sub" style="margin-top:16px">🛂 我的旅行护照（点印章可以回顾）</div><div class="stamps">${stamps}</div>` : ''}</div>`;
+  const go = $('#go'); if (go) go.onclick = () => trip(goCode, false);
+  document.querySelectorAll('.stamp').forEach(el => el.onclick = () => trip(+el.dataset.c, true));
+  parentHold($('#hero'));
+  if (go) { const k = 'n' + goCode; if (first && !n && !st.cur) say('ui_hello', () => setTimeout(() => say(k), 300)); else say(k); }
+  else if (st.has) say('ui_tomorrow'); else if (st.next) say('ui_soon');
+}
+
+// 家长：按住顶部横幅 2 秒，今天可以再飞一站
+function parentHold(el) {
+  let t; const start = () => { t = setTimeout(() => { const s = load(); s.last = ''; save(s); toast('👨‍👩‍👧 家长已开放：今天可以再飞一站'); home(); }, 2000); };
+  const stop = () => clearTimeout(t);
+  el.addEventListener('pointerdown', start); ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => el.addEventListener(e, stop));
+}
+
+// ---------- 一次旅行 ----------
+function trip(code, review) {
+  hush(); const P = T.provinces[code]; if (!P) return;
+  const s = load();
+  if (!review) { if (!s.cur || s.cur.code !== code) s.cur = { code, i: 0 }; save(s); }
+  $('#mapBtn').style.display = ''; $('#mapBtn').onclick = () => home();
+  const startAt = review ? 0 : s.cur.i;
+  if (startAt > 0) return cards(code, review, startAt);
+  fly(code, review);
+}
+
+function fly(code, review) {
+  const s = load(), idx = T.route.indexOf(code);
+  const from = idx > 0 ? PV[T.route[idx - 1]] : { cx: 470, cy: 200 }, to = PV[code];
+  stage().innerHTML = `<div class="where">✈️ 飞往 ${shortName(code)}</div><div class="mapbox">${mapSVG({ lit: s.done, cur: code })}</div>
+    <div class="panel"><div class="msg" id="flyMsg">系好安全带，小飞机起飞啦！</div></div>`;
+  const fx = $('#fx'), NS = 'http://www.w3.org/2000/svg';
+  const plane = document.createElementNS(NS, 'text'); plane.setAttribute('class', 'plane'); plane.textContent = '✈️'; fx.appendChild(plane);
+  const mx = (from.cx + to.cx) / 2, my = Math.min(from.cy, to.cy) - 40;
+  const pt = t => [(1 - t) * (1 - t) * from.cx + 2 * (1 - t) * t * mx + t * t * to.cx, (1 - t) * (1 - t) * from.cy + 2 * (1 - t) * t * my + t * t * to.cy];
+  const DUR = 3200, t0 = Date.now(); let landed = false;
+  const land = () => { if (landed) return; landed = true; const m = $('#flyMsg'); if (m) m.textContent = `降落在 ${shortName(code)}！`;
+    say('ui_land', () => setTimeout(() => cards(code, review, 0), 300)); };
+  const frame = () => {
+    if (!document.body.contains(plane)) return;
+    const t = Math.min(1, (Date.now() - t0) / DUR), [x, y] = pt(t), [x2, y2] = pt(Math.min(1, t + .02));
+    const ang = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI + 45;   // ✈️ 默认朝右上
+    plane.setAttribute('x', x); plane.setAttribute('y', y); plane.setAttribute('transform', `rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`);
+    if (t < 1) requestAnimationFrame(frame); else land();
+  };
+  say('ui_fly'); requestAnimationFrame(frame); setTimeout(land, DUR + 1500);   // 兜底：动画被浏览器暂停时也能继续
+}
+
+function cards(code, review, i) {
+  hush(); window.scrollTo(0, 0);
+  const P = T.provinces[code], N = P.cards.length;
+  if (i >= N) return find(code, review);
+  if (!review) { const s = load(); if (s.cur && s.cur.code === code) { s.cur.i = i; save(s); } }
+  const c = P.cards[i];
+  stage().innerHTML = `<div class="where">📍 ${P.name} · 第 ${i + 1} / ${N} 张旅行卡片</div>
+    <div class="dots">${P.cards.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</div>
+    <div class="card"><div class="e">${c.e}</div><h2>${c.t}</h2><div class="x">${c.x}</div><button class="spk" id="spk">🔊</button></div>
+    <button class="btn" id="nx" disabled>${i + 1 < N ? '下一张 ➜' : '去地图上找一找 🗺️'}</button>
+    ${i > 0 ? '<button class="btn ghost" id="pv">⬅ 上一张</button>' : ''}`;
+  const nx = $('#nx'), open = () => { nx.disabled = false; };
+  $('#spk').onclick = () => say(c.id, open);
+  nx.onclick = () => cards(code, review, i + 1);
+  if ($('#pv')) $('#pv').onclick = () => cards(code, review, i - 1);
+  setTimeout(() => say(c.id, open), 250);
+  setTimeout(open, review ? 1500 : 20000);   // 读完才能翻页；声音出问题时 20 秒后也能翻
+}
+
+function find(code, review) {
+  hush(); window.scrollTo(0, 0);
+  const s = load(), p = PV[code], W = 110, H = 81;
+  const [vx, vy, vw, vh] = M.viewBox.split(' ').map(Number);
+  const box = [Math.max(vx, Math.min(vw - W, p.cx - W / 2)), Math.max(vy, Math.min(vh - H, p.cy - H / 2)), W, H];
+  stage().innerHTML = `<div class="where">🗺️ 在地图上找一找：<b>${shortName(code)}</b> 在哪里？</div>
+    <div class="mapbox">${mapSVG({ lit: s.done, tap: true, box, labels: true })}</div>
+    <div class="panel"><div class="sub" id="fmsg">用手指点一点地图上的${shortName(code)}吧</div><button class="spk" id="spk">🔊</button></div>`;
+  let miss = 0, done = false;
+  $('#spk').onclick = () => say('f' + code);
+  const target = document.querySelector(`path.pv[data-c="${code}"]`);
+  document.querySelectorAll('.tap [data-c]').forEach(el => el.onclick = () => {
+    if (done) return;
+    if (+el.dataset.c === code) {
+      done = true; target.classList.remove('hint'); target.classList.add('found'); $('#fmsg').textContent = `找到啦！这里就是${shortName(code)}。`;
+      say('ui_find_ok', () => setTimeout(() => quiz(code, review), 500));
+    } else {
+      miss++; $('#fmsg').textContent = `那是${shortName(+el.dataset.c)}，再找一找～`;
+      if (miss >= 2) { target.classList.add('hint'); say('ui_find_help'); } else say('ui_find_no');
+    }
+  });
+  setTimeout(() => say('f' + code), 250);
+}
+
+function quiz(code, review) {
+  const P = T.provinces[code], qs = P.quiz; let i = 0, right = 0;
+  say('ui_quiz', () => setTimeout(step, 300));
+  function step() {
+    hush(); window.scrollTo(0, 0);
+    if (i >= qs.length) return finish(code, review, right);
+    const q = qs[i], order = shuffle(q.opts.map((o, k) => k)); let lock = false, first = true, reading = false;
+    stage().innerHTML = `<div class="where">🎒 旅行小问答 · 第 ${i + 1} / ${qs.length} 题</div>
+      <div class="dots">${qs.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</div>
+      <div class="card"><h2 style="font-size:1.3rem;margin-top:0">${q.q}</h2><button class="spk" id="spk" style="margin-top:4px">🔊</button>
+      <div class="qgrid">${order.map(k => `<div class="qo wait" data-k="${k}">${q.opts[k][0]}</div>`).join('')}</div></div>`;
+    const els = [...document.querySelectorAll('.qo')], me = i;
+    const readAll = () => {   // 先读题，再逐个读选项，读完才能作答
+      reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+      say(q.id, () => { let k = 0;
+        const nx = () => { if (me !== i || !reading) return; els.forEach(e => e.classList.remove('reading'));
+          if (k >= els.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+          els[k].classList.remove('wait'); els[k].classList.add('reading'); say(q.opts[+els[k].dataset.k][1], () => setTimeout(nx, 250)); k++; };
+        setTimeout(nx, 350); });
+    };
+    $('#spk').onclick = readAll; setTimeout(readAll, 300);
+    els.forEach(el => el.onclick = () => {
+      if (lock || reading) return;
+      if (+el.dataset.k === q.a) { lock = true; if (first) right++; el.classList.add('right'); i++; say('ui_right'); setTimeout(step, 1200); }
+      else { first = false; el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 450); say('ui_wrong'); }
+    });
+  }
+}
+
+function finish(code, review, right) {
+  hush(); window.scrollTo(0, 0);
+  const s = load(), P = T.provinces[code], isNew = !s.done[code];
+  if (isNew) { s.done[code] = today(); s.last = today(); }
+  if (s.cur && s.cur.code === code) delete s.cur;
+  save(s);
+  const lit = Object.assign({}, s.done); if (isNew) delete lit[code];
+  stage().innerHTML = `<div class="where">🎉 ${P.name}之旅完成！小问答答对 ${right} / ${P.quiz.length} 题</div>
+    <div class="mapbox">${mapSVG({ lit, labels: true })}</div>
+    <div class="panel"><div class="stamp big"><b>${P.abbr}</b><small>${P.name}</small></div>
+    <div class="msg">${isNew ? `你点亮了${P.name}！` : `又去了一次${P.name}，记得更牢啦！`}</div>
+    <div class="sub">${isNew ? '明天再坐小飞机，飞往下一站吧！' : ''}</div>
+    <button class="btn" id="bk">回到旅行地图 🗺️</button></div>`;
+  const el = document.querySelector(`path.pv[data-c="${code}"]`);
+  setTimeout(() => { if (el) { el.classList.add('lit'); el.style.fill = colorOf(code); } }, 600);   // 点亮！
+  $('#bk').onclick = () => home();
+  if (isNew) setTimeout(() => say('d' + code), 1800);
+}
+
+function toast(msg) { let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
+home(true);
+</script>
+<script src="../common/plan.js" data-module="explore"></script>
+</body>
+</html>

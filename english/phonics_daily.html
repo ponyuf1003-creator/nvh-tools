@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>拼读每日一课 · 英语乐园</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#FFF8F0; --ink:#1A1A2E; --muted:#6B7280; --purple:#7C3AED; --purple-d:#5B21B6;
+        --green:#16A34A; --green-l:#DCFCE7; --red:#DC2626; --red-l:#FEE2E2; --gold:#D97706; --hl:#E8590C; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--ink); min-height:100vh; user-select:none; -webkit-user-select:none; }
+.wrap { max-width:560px; margin:0 auto; padding:16px 16px 80px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.back { text-decoration:none; color:var(--muted); font-weight:700; font-size:1.05rem; }
+.title { font-weight:900; font-size:1.1rem; }
+.chip { background:#fff; border-radius:999px; padding:7px 12px; font-weight:800; font-size:.85rem; color:var(--purple); box-shadow:0 3px 0 rgba(0,0,0,.05); }
+.dots { display:flex; gap:6px; justify-content:center; margin:4px 0 14px; }
+.dots span { font-size:.78rem; font-weight:800; color:var(--muted); background:#F1ECE4; border-radius:999px; padding:4px 10px; }
+.dots span.on { background:var(--purple); color:#fff; } .dots span.ok { background:var(--green-l); color:var(--green); }
+.card { background:#fff; border-radius:26px; padding:22px 18px; box-shadow:0 6px 24px rgba(0,0,0,.07); text-align:center; }
+.card h2 { font-size:1.35rem; font-weight:900; margin-bottom:6px; }
+.muted { color:var(--muted); font-size:.92rem; line-height:1.6; }
+.btn { display:block; width:100%; border:none; border-radius:18px; padding:16px; margin-top:16px; cursor:pointer;
+       font-size:1.15rem; font-weight:800; color:#fff; background:var(--purple); box-shadow:0 5px 0 var(--purple-d); font-family:inherit; text-decoration:none; }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--purple-d); }
+.btn.ghost { background:#EFEAF9; color:var(--purple); box-shadow:0 5px 0 #D9CCF4; }
+.btn.green { background:var(--green); box-shadow:0 5px 0 #0F7A35; }
+.btn[disabled] { opacity:.4; pointer-events:none; }
+.word { font-size:4.2rem; font-weight:900; letter-spacing:.03em; margin:14px 0 4px; cursor:pointer;
+        font-family:'Comic Sans MS','Chalkboard SE',-apple-system,sans-serif; }
+.word b, .sent b { color:var(--hl); }
+.pats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:16px 0 6px; }
+.pats span { font-size:2.4rem; font-weight:900; color:var(--hl); background:#FFF1E6; border-radius:18px; padding:6px 18px;
+             font-family:'Comic Sans MS','Chalkboard SE',-apple-system,sans-serif; }
+.ex { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+.ex button { border:2px solid #E9E3F7; background:#FAF8FF; border-radius:14px; padding:8px 12px; font-size:1.3rem; font-weight:800; cursor:pointer;
+             font-family:'Comic Sans MS','Chalkboard SE',-apple-system,sans-serif; color:var(--ink); }
+.ex button b { color:var(--hl); }
+.meaning { min-height:96px; margin-top:6px; transition:opacity .3s; }
+.meaning .e { font-size:3.4rem; line-height:1.2; } .meaning .z { font-size:1.3rem; font-weight:800; color:var(--muted); }
+.speaker { width:72px; height:72px; border:none; border-radius:50%; background:var(--purple); color:#fff; font-size:2rem; cursor:pointer;
+           box-shadow:0 5px 0 var(--purple-d); margin-top:8px; }
+.speaker:active { transform:translateY(3px); box-shadow:0 2px 0 var(--purple-d); }
+.opts { display:grid; grid-template-columns:1fr; gap:12px; margin-top:18px; }
+.opt { background:#fff; border:3px solid #E5E7EB; border-radius:20px; font-size:2.1rem; font-weight:900; padding:14px 8px; cursor:pointer;
+       font-family:'Comic Sans MS','Chalkboard SE',-apple-system,sans-serif; transition:opacity .25s; }
+.opt.wait { opacity:.3; pointer-events:none; }
+.opt.right { background:var(--green-l); border-color:var(--green); animation:pop .35s; }
+.opt.wrong { background:var(--red-l); border-color:var(--red); animation:shake .4s; }
+.sent { font-size:1.9rem; font-weight:800; line-height:1.6; margin:18px 0 6px; font-family:'Comic Sans MS','Chalkboard SE',-apple-system,sans-serif; }
+.sent span { cursor:pointer; border-radius:8px; padding:0 3px; }
+.sent span.on { background:#FFF1B8; }
+.pbar { height:8px; background:#EFE8DD; border-radius:999px; overflow:hidden; margin-bottom:12px; }
+.pbar i { display:block; height:100%; background:var(--purple); border-radius:999px; transition:width .3s; }
+.big { font-size:4.4rem; }
+.parent { text-align:center; margin-top:26px; }
+.parent button { background:none; border:none; color:#C4BBAE; font-size:.85rem; cursor:pointer; font-family:inherit; }
+.list button { display:block; width:100%; text-align:left; border:2px solid #EEE7DA; background:#fff; border-radius:14px; padding:10px 14px; margin-top:8px;
+               font-weight:800; font-size:.95rem; cursor:pointer; font-family:inherit; color:var(--ink); }
+.list button.cur { border-color:var(--purple); background:#F5F0FF; }
+@keyframes pop { 50% { transform:scale(1.06); } }
+@keyframes shake { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><a class="back" href="index.html">← 英语乐园</a><div class="title">🔤 拼读每日一课</div><div class="chip" id="prog"></div></div>
+  <div class="dots" id="dots"></div>
+  <div id="stage"></div>
+  <div class="parent"><button id="parentBtn">家长：按住 2 秒调整课程进度</button></div>
+</div>
+<script src="phonics_course.js"></script>
+<script>
+/* 每天一课：热身复习（第 1、2 册短元音 + 学过的词，按遗忘曲线）→ 新音 → 拼读新词 → 听音选词 → 读句子
+ * 听音选词首次答对 ≥ 4/6 才进入下一课，否则第二天再练同一课 */
+const C = window.PHONICS_COURSE, KEY = 'phonics_daily_v1', $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ymd(new Date());
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const GAPS = [1, 2, 4, 7, 15, 30];
+
+let S;
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+  S.cur = S.cur || 0; S.words = S.words || {}; S.done = S.done || {}; S.stars = S.stars || 0; return S; }
+function save() { S.label = lesson() ? lesson().title : '复习课'; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const lesson = () => C.lessons[S.cur] || null;
+
+/* ---------- 发音：预录音频优先，没有就用系统语音 ---------- */
+const AUD = new Audio(); let seq = 0;
+function tts(text, lang, cb) {
+  if (!('speechSynthesis' in window)) { if (cb) cb(); return; }
+  try { speechSynthesis.cancel(); } catch (e) {}
+  const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = lang === 'en-US' ? .7 : .9;
+  let f = false; const done = () => { if (!f) { f = true; if (cb) cb(); } };
+  u.onend = done; u.onerror = done; setTimeout(done, 1500 + text.length * 300); speechSynthesis.speak(u);
+}
+function play(src, cb, fallbackText, lang) {
+  const n = ++seq; let f = false;
+  const end = () => { if (f || n !== seq) return; f = true; if (cb) cb(); };
+  const fb = () => { if (f || n !== seq) return; f = true; if (fallbackText) tts(fallbackText, lang || 'en-US', () => { if (n === seq && cb) cb(); }); else if (cb) cb(); };
+  try { speechSynthesis.cancel(); } catch (e) {}
+  try { AUD.onended = end; AUD.onerror = fb; AUD.src = src; const p = AUD.play(); if (p && p.catch) p.catch(fb); } catch (e) { fb(); }
+  setTimeout(end, 20000);
+}
+const sayW = (w, cb) => play('audio/' + encodeURIComponent(w.toLowerCase()) + '.m4a', cb, w);
+const sayZh = (t, cb) => play('audio/zh/' + encodeURIComponent(t) + '.m4a', cb, t, 'zh-CN');
+const sayPc = (k, cb) => play('audio/pc/' + k + '.m4a', cb);
+function chain(list, done) { let i = 0; const next = () => { if (i >= list.length) { if (done) done(); return; } const f = list[i++]; f(() => setTimeout(next, 250)); }; next(); }
+
+let AC = null;
+function tone(f, d, t, v) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain();
+  o.connect(g); g.connect(AC.destination); o.type = t || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(v || .25, AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.start(); o.stop(AC.currentTime + d); } catch (e) {} }
+const sfxOk = () => { tone(523, .12); setTimeout(() => tone(659, .12), 110); setTimeout(() => tone(784, .22), 220); };
+const sfxBad = () => { tone(300, .15, 'sawtooth', .15); setTimeout(() => tone(240, .2, 'sawtooth', .15), 150); };
+
+/* ---------- 高亮字母组合 ---------- */
+function mark(word, pats) {
+  for (const p of pats || []) {
+    if (p.includes('_')) { const [v, e] = p.split('_'), re = new RegExp('^(.*?)(' + v + ')([^aeiou]{1,2})(' + e + ')$', 'i'), m = word.match(re);
+      if (m) return m[1] + '<b>' + m[2] + '</b>' + m[3] + '<b>' + m[4] + '</b>'; }
+    else if (p === 'y') { if (/y$/.test(word)) return word.slice(0, -1) + '<b>y</b>'; }
+    else { const i = word.toLowerCase().indexOf(p); if (i >= 0) return word.slice(0, i) + '<b>' + word.slice(i, i + p.length) + '</b>' + word.slice(i + p.length); }
+  }
+  return word;
+}
+const patLabel = p => p.replace('_', ' _ ');
+
+/* ---------- 干扰项：拼写最接近的词 ---------- */
+function similar(a, b) { a = a.toLowerCase(); b = b.toLowerCase(); let s = -Math.abs(a.length - b.length) * 1.5;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] === b[i]) s += 1;
+  for (let i = 1; i <= Math.min(a.length, b.length); i++) if (a[a.length - i] === b[b.length - i]) s += .8; return s; }
+function distractors(target, pool, n) {
+  const cand = [...new Set(pool.filter(w => w.toLowerCase() !== target.toLowerCase()))];
+  const top = cand.map(w => [w, similar(target, w) + Math.random() * 1.2]).sort((x, y) => y[1] - x[1]).slice(0, n + 3).map(x => x[0]);
+  return shuffle(top).slice(0, n);
+}
+const allLearned = () => C.lessons.slice(0, S.cur).flatMap(l => l.words.map(w => w[0]));
+
+/* ---------- 流程 ---------- */
+const STEPS = ['热身', '新音', '拼读', '听音选词', '读句子'];
+let step = 0, firstRight = 0, quizN = 0, review = false;
+function dots() { $('#dots').innerHTML = (review ? ['复习'] : STEPS).map((t, i) => `<span class="${i < step ? 'ok' : i === step ? 'on' : ''}">${i < step ? '✓ ' : ''}${t}</span>`).join(''); }
+function header() { const l = lesson(); $('#prog').textContent = l ? `第 ${S.cur + 1} / ${C.lessons.length} 课` : '复习课'; }
+
+function home() {
+  load(); header(); const l = lesson(), doneToday = S.done[today()];
+  step = -1; $('#dots').innerHTML = '';
+  $('#stage').innerHTML = `<div class="card">
+    <div class="big">${doneToday ? '🏅' : '🔤'}</div>
+    <h2>${doneToday ? '今天的拼读课完成啦！' : l ? `第 ${S.cur + 1} 课 · ${l.title}` : '新课都学完啦，今天是复习课'}</h2>
+    <p class="muted">${doneToday ? '可以再练一次，或者去学今天的高频词。' : l ? `第 ${l.book} 册 · 大约 7 分钟：热身复习 → 学新音 → 拼读新词 → 听音选词 → 读句子` : '从学过的所有单词里抽题复习'}</p>
+    ${doneToday ? `<a class="btn green" href="sightwords.html">🌟 去学今天的高频词 →</a><button class="btn ghost" id="again">再练一次</button>`
+      : `<button class="btn" id="startBtn">▶ 开始</button>`}</div>`;
+  const go = () => { review = !l; step = 0; firstRight = 0; quizN = 0; warmUp(); };
+  if ($('#startBtn')) $('#startBtn').onclick = go;
+  if ($('#again')) $('#again').onclick = go;
+}
+
+// 热身：到期的词优先，不够从第 1、2 册短元音词里补
+function warmUp() {
+  dots(); const t = today(), N = review ? 10 : 5;
+  const due = Object.keys(S.words).filter(w => S.words[w].due <= t);
+  const base = C.review.map(r => r[0]);
+  const pickFrom = shuffle(due).concat(shuffle(base.concat(allLearned()).filter(w => !due.includes(w))));
+  const targets = [...new Set(pickFrom)].slice(0, N);
+  const pool = base.concat(allLearned(), C.lessons.flatMap(l => l.contrast));
+  sayPc('ui_warm');
+  quiz(targets, w => distractors(w, pool, 2), (w, ok) => {
+    const e = S.words[w] || { b: 0 };
+    if (ok) e.b = Math.min((e.b || 0) + 1, GAPS.length - 1); else e.b = 0;
+    e.due = addDays(GAPS[e.b]); S.words[w] = e;
+  }, () => { if (review) finish(true); else { step = 1; intro(); } }, true);
+}
+
+function intro() {
+  dots(); const l = lesson(), ex = l.words.slice(0, 3);
+  $('#stage').innerHTML = `<div class="card"><h2>${l.title}</h2>
+    <div class="pats">${l.pat.map(p => `<span>${patLabel(p)}</span>`).join('')}</div>
+    <div class="ex">${ex.map(w => `<button data-w="${w[0]}">${mark(w[0], l.pat)}</button>`).join('')}</div>
+    <button class="speaker" id="spk">🔊</button>
+    <button class="btn" id="next" disabled>开始读单词 →</button></div>`;
+  const run = () => { $('#next').disabled = true; chain([cb => sayPc(l.id + '_intro', cb), cb => sayPc(l.id + '_pat', cb)], () => { if ($('#next')) $('#next').disabled = false; }); };
+  document.querySelectorAll('.ex button').forEach(b => b.onclick = () => sayW(b.dataset.w));
+  $('#spk').onclick = run; $('#next').onclick = () => { step = 2; blend(0); }; run();
+}
+
+function blend(i) {
+  dots(); const l = lesson();
+  if (i >= l.words.length) { step = 3; return lessonQuiz(); }
+  const [w, e, z] = l.words[i];
+  $('#stage').innerHTML = `<div class="card"><div class="pbar"><i style="width:${i / l.words.length * 100}%"></i></div>
+    <p class="muted">${i === 0 ? '先自己试着读一读，再听一听对不对' : `第 ${i + 1} / ${l.words.length} 个`}</p>
+    <div class="word" id="w">${mark(w, l.pat)}</div>
+    <div class="meaning" id="mn" style="opacity:0"><div class="e">${e}</div><div class="z">${z}</div></div>
+    <button class="speaker" id="spk">🔊</button>
+    <button class="btn" id="next" disabled>${i + 1 < l.words.length ? '下一个 →' : '去做题 →'}</button></div>`;
+  const reveal = () => { $('#mn').style.opacity = 1; sayZh(z, () => { if ($('#next')) $('#next').disabled = false; }); };
+  const hear = () => sayW(w, () => setTimeout(reveal, 300));
+  $('#spk').onclick = hear; $('#w').onclick = hear;
+  $('#next').onclick = () => blend(i + 1);
+  if (i === 0) sayPc('ui_blend', () => setTimeout(hear, 1500)); else setTimeout(hear, 1500);   // 先留一点时间让孩子自己读
+}
+
+function lessonQuiz() {
+  const l = lesson(), lw = l.words.map(w => w[0]);
+  const targets = shuffle(lw).slice(0, 6);
+  sayPc('ui_quiz');
+  quiz(targets, w => { const other = distractors(w, lw, 1), con = distractors(w, l.contrast, 1); return other.concat(con); },
+    (w, ok) => { quizN++; if (ok) firstRight++; }, () => { step = 4; sentence(); }, false);   // 选项不高亮字母组合，避免提示长短音
+}
+
+// 通用听音选词：先读单词，读完才能点；选项只有文字，必须真的会拼读
+function quiz(targets, makeOpts, onAnswer, done, isWarm, pats) {
+  let i = 0;
+  const one = () => {
+    dots();
+    if (i >= targets.length) return done();
+    const w = targets[i], opts = shuffle([w].concat(makeOpts(w)));
+    let first = true, lock = false;
+    $('#stage').innerHTML = `<div class="card"><div class="pbar"><i style="width:${i / targets.length * 100}%"></i></div>
+      <p class="muted">${isWarm ? '热身' : '听音选词'} · 第 ${i + 1} / ${targets.length} 题</p>
+      <button class="speaker" id="spk">🔊</button>
+      <div class="opts">${opts.map(o => `<div class="opt wait" data-w="${o}">${pats ? mark(o, pats) : o}</div>`).join('')}</div></div>`;
+    const els = [...document.querySelectorAll('.opt')];
+    const hear = () => { els.forEach(e => e.classList.add('wait')); sayW(w, () => els.forEach(e => e.classList.remove('wait'))); };
+    $('#spk').onclick = hear; setTimeout(hear, i === 0 ? 2200 : 400);
+    els.forEach(el => el.onclick = () => {
+      if (lock) return; const o = el.dataset.w;
+      if (o === w) { lock = true; el.classList.add('right'); sfxOk(); onAnswer(w, first); i++; sayW(w, () => setTimeout(one, 400)); }
+      else { first = false; el.classList.add('wrong'); sfxBad(); setTimeout(() => el.classList.remove('wrong'), 450); setTimeout(hear, 600); }
+    });
+  };
+  one();
+}
+
+function sentence() {
+  dots(); const l = lesson(), lw = l.words.map(w => w[0].toLowerCase());
+  const words = l.sent.split(' ');
+  $('#stage').innerHTML = `<div class="card"><h2>读一读这句话</h2>
+    <div class="sent">${words.map((t, k) => { const bare = t.replace(/[^A-Za-z]/g, ''); return `<span data-k="${k}" data-w="${bare}">${lw.includes(bare.toLowerCase()) ? mark(t, l.pat) : t}</span>`; }).join(' ')}</div>
+    <p class="muted">点单词可以单独听</p>
+    <button class="speaker" id="spk">🔊</button>
+    <button class="btn green" id="next">我读完了 ✓</button></div>`;
+  document.querySelectorAll('.sent span').forEach(s => s.onclick = () => { document.querySelectorAll('.sent span').forEach(x => x.classList.remove('on')); s.classList.add('on'); sayW(s.dataset.w); });
+  $('#spk').onclick = () => sayPc(l.id + '_sent');
+  $('#next').onclick = () => { step = 5; finish(firstRight >= 4); };
+  sayPc('ui_sent', () => setTimeout(() => sayPc(l.id + '_sent'), 300));
+}
+
+function finish(pass) {
+  const t = today(), l = lesson(), firstTime = !S.done[t];
+  if (!review && l) {
+    l.words.forEach(([w]) => { if (!S.words[w]) S.words[w] = { b: 0, due: addDays(1) }; });
+    if (pass && firstTime) S.cur++;
+  }
+  if (firstTime) { S.done[t] = true; S.stars++; }
+  save(); header(); $('#dots').innerHTML = '';
+  const nl = lesson();
+  $('#stage').innerHTML = `<div class="card"><div class="big">${pass ? '🏆' : '💪'}</div>
+    <h2>${review ? '复习完成！' : pass ? '这一课学会啦！' : '今天的练习完成啦'}</h2>
+    <p class="muted">${review ? '学过的单词又巩固了一遍。' : `听音选词答对 ${firstRight} / ${quizN}。` + (pass ? (nl ? `明天学：${nl.title}` : '第 3、4 册全部学完啦！') : '这一课还不太熟，明天再练一次。')}</p>
+    <a class="btn green" href="sightwords.html">🌟 接下来：学 3 个高频词 →</a>
+    <a class="btn ghost" href="../">回到学习乐园</a></div>`;
+  sayPc(pass || review ? 'ui_done' : 'ui_again');
+  if (window.StudyPlan) StudyPlan.cheer(2600);
+}
+
+/* ---------- 家长：调整课程进度（比如外教课进度变了） ---------- */
+(function () {
+  const b = $('#parentBtn'), label = b.textContent; let t = null;
+  const start = e => { e.preventDefault(); b.textContent = '继续按住…'; t = setTimeout(pick, 2000); };
+  const stop = () => { clearTimeout(t); b.textContent = label; };
+  b.addEventListener('mousedown', start); b.addEventListener('touchstart', start, { passive: false });
+  ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => b.addEventListener(ev, stop));
+  function pick() {
+    stop(); load();
+    $('#stage').innerHTML = `<div class="card" style="text-align:left"><h2>选择从哪一课开始</h2>
+      <p class="muted">选中的课会作为下一次的新课；之前的课算作已学过，会进入热身复习。</p>
+      <div class="list">${C.lessons.map((l, i) => `<button data-i="${i}" class="${i === S.cur ? 'cur' : ''}">第 ${i + 1} 课 · ${l.title}（第 ${l.book} 册）</button>`).join('')}
+      <button data-i="${C.lessons.length}" class="${S.cur >= C.lessons.length ? 'cur' : ''}">全部学完，只做复习</button></div>
+      <button class="btn ghost" id="cancel">取消</button></div>`;
+    document.querySelectorAll('.list button').forEach(x => x.onclick = () => { S.cur = +x.dataset.i; save(); home(); });
+    $('#cancel').onclick = home;
+  }
+})();
+
+load(); save(); home();
+</script>
+<script src="../common/plan.js" data-module="english"></script>
+</body>
+</html>

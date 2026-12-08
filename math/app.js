@@ -1,4 +1,5 @@
-/* 数学王国：10 以内 → 20 以内（凑十法 / 破十法），对标人教版一年级 */
+/* 数学王国：10 以内 → 20 以内（凑十法 / 想加算减），对标人教版一年级
+ * 每天一课：凑十热身 → 动手凑十（点圆点填满十格框）→ 练习题；每道题都有语音提示 */
 const EMOJIS = ['🐱', '🐶', '🐰', '🐸', '🐥', '🐟', '🦋', '🍎', '🎈', '⭐'];
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const emo = () => EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
@@ -36,7 +37,7 @@ const SKILLS = [
   { id: 's20n', ic: '➖', name: '十几减几', sub: '不退位减法', need: 12, gen: genS20n, st: 2 },
   { id: 'mk10', ic: '🤝', name: '凑十朋友', sub: '几和几凑成 10', need: 12, gen: genMk10, st: 2, method: 'mk10' },
   { id: 'a20c', ic: '🧩', name: '凑十法', sub: '20以内进位加法', need: 24, gen: genA20c, st: 2, method: 'add' },
-  { id: 's20b', ic: '🔨', name: '破十法', sub: '20以内退位减法', need: 24, gen: genS20b, st: 2, method: 'sub' },
+  { id: 's20b', ic: '🤔', name: '想加算减', sub: '20以内退位减法', need: 24, gen: genS20b, st: 2, method: 'think' },
   { id: 'mix20', ic: '⚡', name: '口算小达人', sub: '20以内加减混合', need: 20, gen: genMix20, st: 2 },
   { id: 'word20', ic: '📝', name: '看图列式', sub: '解决生活小问题', need: 12, gen: genWord20, st: 2 },
 ];
@@ -123,7 +124,16 @@ function subQ(direct) {
 // 熟练度越高，直接口算题越多（先分步、后直接）
 const directRate = id => Math.min(.85, (load().mastery[id] || 0) / 30 + .2);
 function genA20c() { return addQ(Math.random() < directRate('a20c')); }
-function genS20b() { return subQ(Math.random() < directRate('s20b')); }
+// 退位减法先用"想加算减"（13 − 9：想 9 + ? = 13），比破十法更适合这个年龄；破十法等加法熟练后再学
+const thinkHint = (a, b) => `🤔 想加算减：${a} − ${b} = ?<br>想：${b} + ( ? ) = ${a}<br>${b} 加 ${10 - b} 是 10，再加 ${a - 10} 是 ${a}`;
+function thinkQ(direct) {
+  const a = rnd(11, 18), u = a - 10, b = rnd(u + 1, 9), t = direct ? 2 : rnd(0, 1);
+  const base = { sk: 's20b', hint: thinkHint(a, b) };
+  if (t === 0) return { ...base, title: `${a} − ${b} = ?<br>想一想：${b} 再加几个是 ${a}？`, visual: vis(frame(b) + dots(a - b)) + formula(`${b} + ? = ${a}`), opts: numOpts(a - b, 10), ans: a - b };
+  if (t === 1) return { ...base, title: `${a} − ${b} = ?　想：${b} + ? = ${a}`, visual: formula(`${b} + ? = ${a}`), opts: numOpts(a - b, 10), ans: a - b };
+  return { ...base, title: '算一算', visual: formula(`${a} − ${b} = ?`), opts: numOpts(a - b, 20), ans: a - b };
+}
+function genS20b() { return thinkQ(Math.random() < directRate('s20b')); }
 function genMix20() {
   const q = pick([() => addQ(true), () => subQ(true), genA20n, genS20n])();
   return { ...q, sk: 'mix20', title: '算一算', visual: q.visual.includes('q-formula') ? q.visual.slice(q.visual.lastIndexOf('<div class="q-formula">')) : q.visual };
@@ -166,8 +176,17 @@ const METHODS = {
     { v: vis(frame(10, { cross: 9 }) + frame(3)), t: '剩下的 1 和 3 合起来<br>1 + 3 = <b>4</b>', a: 'm_sub4' },
     { v: formula('13 − 9 = 4') + '<div class="rhyme">破十法：先拆数，<br>十减去，再相加<br><span style="color:#7C8B7F">也可以想：9 + ( 4 ) = 13</span></div>', t: '这就是<b>破十法</b>！', a: 'm_sub5' }] },
 };
+METHODS.think = { name: '想加算减', steps: [
+  { v: formula('13 − 9 = ?'), t: '<b>13 − 9 = ?</b><br>减法可以想成加法', a: 'm_think1' },
+  { v: vis(frame(9) + dots(4)) + formula('9 + ? = 13'), t: '想一想：<b>9</b> 再加几个是 <b>13</b>？<br>9 加 1 是 10，再加 3 是 13，一共加了 <b>4</b>', a: 'm_think2' },
+  { v: formula('13 − 9 = 4') + '<div class="rhyme">想加算减：<br>减法想加法，<br>加几就是几</div>', t: '所以 13 − 9 = <b>4</b><br>这就是<b>想加算减</b>！', a: 'm_think3' }] };
 const AUD = new Audio();
-function say(k) { try { AUD.src = 'audio/' + k + '.m4a'; const p = AUD.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function say(k, cb) { let f = false; const end = () => { if (!f) { f = true; if (cb) cb(); } };
+  try { AUD.onended = end; AUD.onerror = end; AUD.src = 'audio/' + k + '.m4a'; const p = AUD.play(); if (p && p.catch) p.catch(end); } catch (e) { end(); } }
+// 每类题目的语音提示（数字都显示在屏幕上，语音负责告诉孩子要做什么）
+const QA = { c5: 'q_count', c10: 'q_count', d5: 'q_split', d10: 'q_split', a5: 'q_add', a10: 'q_add', a20n: 'q_add', s5: 'q_sub', s10: 'q_sub', s20n: 'q_sub',
+  n20: 'q_n20', mk10: 'q_mk10', a20c: 'q_a20c', s20b: 'q_think', mix20: 'q_calc', word20: 'q_word' };
+const qAudio = q => q.sk === 'cmp' ? (q.title.includes('多') ? 'q_more' : 'q_less') : QA[q.sk];
 
 function showMethod(id, then) {
   const M = METHODS[id]; let i = 0;
@@ -227,18 +246,18 @@ function confetti() { const cols = ['#3FA25C', '#FF9F43', '#4D96FF', '#FF6B9D', 
 
 /* ============ 界面 ============ */
 const stage = () => document.getElementById('stage');
-const N_PER_DAY = 10;
+const N_PER_DAY = 8;   // 练习题数；加上热身和动手凑十，每天大约 10 分钟
 let session = [], qIdx = 0, right = 0, lock = false, curQ = null, nav = 0;
 
 function home() {
   load(); nav++;
   document.getElementById('stars').textContent = S.stars;
   const ci = curSkillIdx(), cur = SKILLS[ci], doneToday = S.done[today()];
-  try { localStorage.setItem('plan_hint_math', `${cur.ic} ${cur.name}（${cur.sub}）· ${N_PER_DAY} 道题`); } catch (e) {}
+  try { localStorage.setItem('plan_hint_math', `今日一课：${cur.name} · 热身 + ${curSkillIdx() >= SIDX('mk10') ? '动手凑十 + ' : ''}${N_PER_DAY} 道练习`); } catch (e) {}
   const hero = doneToday
     ? `<div class="btn-hero" style="background:linear-gradient(135deg,#6FCB88,#A8E6B8);box-shadow:0 6px 0 #4CA866" id="hero">
         <div class="icon">🎉</div><div><div class="t">今天练完啦！</div><div class="d">还想玩？点我再来一轮</div></div></div>`
-    : `<div class="btn-hero" id="hero"><div class="icon">▶️</div><div><div class="t">开始今天的练习</div><div class="d">${cur.ic} ${cur.name}（${cur.sub}）· ${N_PER_DAY} 道题</div></div></div>`;
+    : `<div class="btn-hero" id="hero"><div class="icon">▶️</div><div><div class="t">开始今日一课</div><div class="d">${cur.ic} ${cur.name}（${cur.sub}）· 热身 + ${curSkillIdx() >= SIDX('mk10') ? '动手凑十 + ' : ''}${N_PER_DAY} 道练习</div></div></div>`;
   const methods = SKILLS.filter((s, i) => s.method && i <= ci);
   const rows = st => SKILLS.map((sk, i) => {
     if (sk.st !== st) return '';
@@ -286,19 +305,35 @@ function buildSession() {
   while (qs.length < N_PER_DAY) { const pool = near.length && Math.random() < .7 ? near : mastered; qs.push((pool.length ? pick(pool) : SKILLS[ci]).gen()); }
   return shuffle(qs);
 }
+// 今日一课 = 凑十热身 + 动手凑十 + 练习
+const SIDX = id => SKILLS.findIndex(s => s.id === id);
+function buildDay() {
+  const ci = curSkillIdx(), warm = [], build = [];
+  for (let i = 0; i < 4; i++) warm.push({ ...(ci >= SIDX('n20') ? genMk10() : genComp(ci >= SIDX('d10') ? 10 : 5)), stage: '热身' });
+  if (ci >= SIDX('mk10')) {
+    const n = ci <= SIDX('a20c') ? 3 : 2;
+    for (let i = 0; i < n; i++) { const a = pick([9, 9, 8, 8, 7, 6]), b = rnd(Math.max(2, 11 - a), 9); build.push({ type: 'build', sk: 'build', a, b, stage: '动手凑十' }); }
+  }
+  return warm.concat(build, buildSession().map(q => ({ ...q, stage: '练习' })));
+}
 function startSession() {
   const cur = SKILLS[curSkillIdx()];
-  const go = () => { session = buildSession(); qIdx = 0; right = 0; renderQ(); };
+  const go = () => { session = buildDay(); qIdx = 0; right = 0; renderQ(); };
   if (cur.method && !load().seen[cur.method]) showMethod(cur.method, go); else go();
 }
 
+const STAGE_AUDIO = { '热身': 'd_warm', '动手凑十': 'b_intro', '练习': 'd_practice' };
 function renderQ() {
   lock = false;
   if (qIdx >= session.length) return sessionDone();
   curQ = session[qIdx];
+  const prev = session[qIdx - 1], newStage = !prev || prev.stage !== curQ.stage;
+  if (curQ.type === 'build') return renderBuild(newStage);
+  const my = nav, prompt = () => { if (my === nav && qAudio(curQ)) say(qAudio(curQ)); };
+  setTimeout(() => { if (newStage && STAGE_AUDIO[curQ.stage]) say(STAGE_AUDIO[curQ.stage], () => setTimeout(prompt, 200)); else prompt(); }, 250);
   const isRows = !!curQ.rows;
   stage().innerHTML = `<div class="pbar"><i style="width:${qIdx / session.length * 100}%"></i></div>
-    <div class="card"><div class="q-title">${curQ.title}</div>${curQ.visual}
+    <div class="card"><div class="stage-tag">${curQ.stage || ''} · ${session.filter(q => q.stage === curQ.stage).indexOf(curQ) + 1} / ${session.filter(q => q.stage === curQ.stage).length}</div><div class="q-title">${curQ.title}</div>${curQ.visual}
       <div class="opt-grid${isRows ? ' rows' : ''}">${curQ.opts.map((o, i) => `<div class="opt${isRows ? ' row-opt' : ''}" data-i="${i}" style="${curQ.small ? 'font-size:1.6rem' : ''}">${o}</div>`).join('')}</div>
       ${curQ.hint ? `<button class="hintbtn" id="hb">💡 提示</button><div id="hbox"></div>` : ''}
       <div class="fb" id="fb"></div></div>`;
@@ -310,17 +345,40 @@ function pickOpt(el, i) {
   const ok = curQ.rows ? i === curQ.ans : curQ.opts[i] === curQ.ans;
   if (ok) {
     lock = true; el.classList.add('right'); sfx(true); right++;
-    load(); if (!curQ.marked) S.mastery[curQ.sk] = (S.mastery[curQ.sk] || 0) + 1; save();
+    load(); if (!curQ.marked && SMAP[curQ.sk]) S.mastery[curQ.sk] = (S.mastery[curQ.sk] || 0) + 1; save();
     document.getElementById('fb').innerHTML = `<span style="color:var(--green-d)">${curQ.marked ? '改对啦！👍' : '答对啦！🎉'}</span>`;
     qIdx++; const my = nav; setTimeout(() => { if (my === nav) renderQ(); }, 900);
   } else {
     el.classList.add('wrong'); sfx(false); load();
-    if (!curQ.marked) { curQ.marked = true; S.wrongQ.push({ sk: curQ.sk, due: tomorrow() }); save(); }
+    if (!curQ.marked) { curQ.marked = true; if (SMAP[curQ.sk]) S.wrongQ.push({ sk: curQ.sk, due: tomorrow() }); save(); }
     document.getElementById('fb').innerHTML = `<span style="color:var(--red)">再想想～${curQ.hint ? '可以点"提示"看看方法' : '数一数再点'} 👆</span>`;
     if (curQ.hint && !curQ.usedHint) { const hb = document.getElementById('hbox'); if (hb) hb.innerHTML = `<div class="hintbox">${curQ.hint}</div>`; curQ.usedHint = true; }
     setTimeout(() => el.classList.remove('wrong'), 500);
   }
 }
+// 动手凑十：点蓝色圆点，一个一个放进十格框；填满 10 个后，再算"10 + 剩下的"
+function renderBuild(newStage) {
+  const { a, b } = curQ, need = 10 - a; let moved = 0;
+  const draw = () => {
+    const cells = []; for (let i = 0; i < 10; i++) cells.push(i < a ? 'f' : i < a + moved ? 'b hl' : '');
+    const full = moved >= need, rest = b - moved;
+    stage().innerHTML = `<div class="pbar"><i style="width:${qIdx / session.length * 100}%"></i></div>
+      <div class="card"><div class="stage-tag">动手凑十 · ${session.filter(q => q.type === 'build').indexOf(curQ) + 1} / ${session.filter(q => q.type === 'build').length}</div>
+        <div class="q-title">${a} + ${b} = ?<br><span style="font-size:1rem;color:#7C8B7F">${full ? `凑成 10 啦！还剩 ${rest} 个，一共是几？` : `点蓝色圆点，放进框里，还差 ${need - moved} 个凑满 10`}</span></div>
+        <div class="q-visual tfw">${tf(cells)}<span class="dots tap">${'<i></i>'.repeat(rest)}</span></div>
+        ${full ? formula(`10 + ${rest} = ?`) + `<div class="opt-grid">${curQ.opts.map((o, i) => `<div class="opt" data-i="${i}">${o}</div>`).join('')}</div>` : ''}
+        <div class="fb" id="fb"></div></div>`;
+    document.querySelectorAll('.dots.tap i').forEach(el => el.onclick = () => {
+      if (moved >= need) return; moved++; sfxTick(); draw();
+      if (moved >= need) say('b_full');
+    });
+    document.querySelectorAll('.opt').forEach(el => el.onclick = () => pickOpt(el, +el.dataset.i));
+  };
+  curQ.opts = curQ.opts || numOpts(a + b, 20); curQ.ans = a + b;
+  draw(); if (newStage) setTimeout(() => say('b_intro'), 250);
+}
+function sfxTick() { try { const ctx = sfx._c || (sfx._c = new (window.AudioContext || window.webkitAudioContext)()); const o = ctx.createOscillator(), g = ctx.createGain();
+  o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; g.gain.setValueAtTime(.15, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .12); o.start(); o.stop(ctx.currentTime + .12); } catch (e) {} }
 function sessionDone() {
   if (window.StudyPlan) StudyPlan.cheer();
   load(); let starMsg = '';
@@ -329,7 +387,7 @@ function sessionDone() {
   coinBurst(stage(), 3); confetti();
   const pct = Math.round(right / session.length * 100);
   stage().innerHTML = `<div class="card celebrate"><div class="big">${pct >= 90 ? '🏆' : '💪'}</div>
-    <h2>完成 ${session.length} 道题！${starMsg}</h2><p>${pct >= 90 ? '你是数学小天才！' : '做错的题明天会再考你哦'}</p>
+    <h2>今日一课完成！${starMsg}</h2><p>${pct >= 90 ? '你是数学小天才！' : '做错的题明天会再考你哦'}</p>
     <button class="btn" id="again">再来一轮 🔁</button><button class="btn ghost" id="toHome">回到王国 🏰</button></div>`;
   document.getElementById('again').onclick = startSession; document.getElementById('toHome').onclick = home;
 }

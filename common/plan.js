@@ -154,6 +154,7 @@
     const flags = P.flags[d] || {}, capS = P.settings.exploreCap * 60, used = seconds('explore');
     return { unlocked: !left.length || !!flags.exploreOpen, todo: left, used, cap: capS, remain: Math.max(0, capS - used) };
   }
+  function resetExploreToday() { load(); const d = today(); if (P.time[d]) P.time[d].explore = 0; save(); }   // 家长：今天的博物馆时间清零
   function openExploreToday() { load(); const d = today(); P.flags[d] = P.flags[d] || {}; P.flags[d].exploreOpen = true; save(); }
 
   /* ---------- 语音：爸爸妈妈的鼓励 + 环节衔接提示 ---------- */
@@ -186,7 +187,7 @@
 
   window.StudyPlan = { MODS, ORDER, PLAN, DEFAULT, load, save, today, shift, parse, planFor, isCustom, setDay, isDone, seconds, hint,
                        steps, syncToday, dayState, streak, setManual, setHint, addSeconds, cheer, voice, CHEER_N,
-                       exploreState, openExploreToday, reload: () => load(true), get data() { return load(); } };
+                       exploreState, openExploreToday, resetExploreToday, reload: () => load(true), get data() { return load(); } };
 
   /* ================= 模块页：计时小标签 + 休息提醒 + 环节衔接 ================= */
   const me = document.currentScript && document.currentScript.dataset.module;

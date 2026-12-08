@@ -47,6 +47,7 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .qgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
 .qo { border:3px solid #E3E8F2; border-radius:18px; padding:14px 6px; text-align:center; font-weight:800; font-size:1.1rem; cursor:pointer; }
 .qo span { display:block; font-size:1.7rem; } .qo.right { background:#E7F6EC; border-color:#3E9A62; } .qo.wrong { background:#FCEAEA; border-color:#E05555; animation:shake .4s; }
+.qo.wait { opacity:.35; pointer-events:none; } .qo.reading { opacity:1; border-color:#FFB020; background:#FFF6DF; transform:scale(1.04); transition:transform .2s; }
 @keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
 .cbtn { display:block; width:100%; border:none; border-radius:18px; padding:15px; font-size:1.1rem; font-weight:800; color:#fff; background:#3E6FE0; box-shadow:0 5px 0 #2C52B3; cursor:pointer; font-family:inherit; }
 .cbtn.ghost { background:#E6ECFA; color:#2C52B3; box-shadow:0 5px 0 #CCD7F2; margin-top:12px; }
@@ -70,7 +71,11 @@ const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } ca
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function weekId() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); }   // 本周一
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const AUD = new Audio(); const say = k => { try { AUD.src = 'audio/' + encodeURIComponent(k) + '.m4a'; const p = AUD.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+const AUD = new Audio(); let sayN = 0;
+const say = (k, onEnd) => { const n = ++sayN; let fired = false;
+  const end = () => { if (fired || n !== sayN) return; fired = true; if (onEnd) onEnd(); };
+  try { AUD.onended = end; AUD.onerror = end; AUD.src = 'audio/' + encodeURIComponent(k) + '.m4a'; const p = AUD.play(); if (p && p.catch) p.catch(end); } catch (e) { end(); }
+  if (onEnd) setTimeout(end, 15000); };
 function museumDay(kind) { try { const t = ymd(new Date()); let m = read('museum_day_v1'); if (m.date !== t) m = { date: t, cards: 0, quiz: false };
   if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
 
@@ -109,14 +114,25 @@ function challenge(rc) {
   const qs = shuffle(pool).slice(0, 10); let i = 0, right = 0;
   const step = () => {
     if (i >= qs.length) return finish();
-    const q = qs[i], opts = shuffle(q.opts); let lock = false, first = true;
+    const q = qs[i], opts = shuffle(q.opts); let lock = false, first = true, reading = false;
+    const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
     stage().innerHTML = `<div class="qbar"><i style="width:${i / qs.length * 100}%"></i></div>
       <div class="qcard"><div class="qh">${q.hall.icon} ${q.hall.name} · 第 ${i + 1} / ${qs.length} 题</div><div class="qt">${q.q}</div>
       <button class="spk" id="spk">🔊</button>
-      <div class="qgrid">${opts.map((o, k) => `<div class="qo" data-k="${k}">${o[1] ? `<span>${o[1]}</span>` : ''}${o[0]}</div>`).join('')}</div></div>`;
-    $('#spk').onclick = () => say(q.id); setTimeout(() => say(q.id), 300);
-    document.querySelectorAll('.qo').forEach(el => el.onclick = () => {
-      if (lock) return; const o = opts[+el.dataset.k];
+      <div class="qgrid">${opts.map((o, k) => `<div class="qo wait" data-k="${k}">${showIcon ? `<span>${o[1]}</span>` : ''}${o[0]}</div>`).join('')}</div></div>`;
+    // 先读题，再逐个读选项，全部读完才能作答
+    const els = [...document.querySelectorAll('.qo')], me = i;
+    const readAll = () => {
+      reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+      say(q.id, () => { let k = 0;
+        const next = () => { if (me !== i || !reading) return; els.forEach(e => e.classList.remove('reading'));
+          if (k >= opts.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+          els[k].classList.remove('wait'); els[k].classList.add('reading'); say(opts[k][0], () => setTimeout(next, 250)); k++; };
+        setTimeout(next, 350); });
+    };
+    $('#spk').onclick = readAll; setTimeout(readAll, 300);
+    els.forEach(el => el.onclick = () => {
+      if (lock || reading) return; const o = opts[+el.dataset.k];
       if (o[2]) { lock = true; if (first) right++; el.classList.add('right'); say(o[0]); i++; setTimeout(step, 1100); }
       else { first = false; el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 450); }
     });

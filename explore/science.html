@@ -57,6 +57,8 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .opt:active { transform:scale(.97); }
 .opt.right { background:#E7F6EC; border-color:var(--green); animation:pop .35s; }
 .opt.wrong { background:#FCEAEA; border-color:var(--red); animation:shake .4s; }
+.opt.wait { opacity:.35; pointer-events:none; }
+.opt.reading { opacity:1; border-color:#FFB020; background:#FFF6DF; transform:scale(1.04); transition:transform .2s; }
 @keyframes pop { 50% { transform:scale(1.08); } }
 @keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
 .pbar { height:12px; background:#E3E8F2; border-radius:999px; overflow:hidden; margin-bottom:14px; }
@@ -131,10 +133,13 @@ const readNum = () => CARDS.filter(c => load().read[c.id]).length;
 
 /* ============ 语音（预录音频） ============ */
 let _audio = null;
-function speak(id) {
+function speak(id, onEnd) {
   if (_audio) { try { _audio.pause(); } catch(e) {} _audio = null; }
   const a = new Audio('audio/' + encodeURIComponent(id) + '.m4a');
-  _audio = a; a.play().catch(() => {});
+  _audio = a; let fired = false;
+  const end = () => { if (fired || _audio !== a) return; fired = true; if (onEnd) onEnd(); };
+  a.onended = end; a.onerror = end; a.play().catch(end);
+  if (onEnd) setTimeout(end, 15000);     // 个别设备不回调"播完"，兜底继续
 }
 
 /* ============ 特效 ============ */
@@ -275,19 +280,39 @@ function renderQ() {
   if (qIdx >= quiz.length) return quizDone();
   const q = quiz[qIdx];
   const opts = shuffle(q.opts.slice());
+  const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
   stage().innerHTML = `
     <div class="pbar"><i style="width:${(qIdx/quiz.length*100)}%"></i></div>
     <div class="card">
       <div class="q-title">${q.q}</div>
-      <button class="speaker" onclick="speak('${q.id}')">🔊</button>
+      <button class="speaker" onclick="readQ()">🔊</button>
       <div class="opt-grid">
-        ${opts.map(([label, emoji, ok]) => `<div class="opt" onclick="pickQ(this,${ok},'${label}')">${emoji ? `<span class="oe">${emoji}</span>` : ''}${label}</div>`).join('')}
+        ${opts.map(([label, emoji, ok]) => `<div class="opt wait" onclick="pickQ(this,${ok},'${label}')">${showIcon ? `<span class="oe">${emoji}</span>` : ''}${label}</div>`).join('')}
       </div>
     </div>`;
-  setTimeout(() => speak(q.id), 300);
+  curQ = q; curOpts = opts;
+  setTimeout(readQ, 300);
+}
+// 先读题，再逐个读选项（读到哪个亮哪个），全部读完才能作答 → 必须听完题目
+let curQ = null, curOpts = [], reading = false;
+function readQ() {
+  const idx = qIdx, els = [...document.querySelectorAll('.opt')];
+  if (!curQ || !els.length) return;
+  reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+  speak(curQ.id, () => {
+    let k = 0;
+    const next = () => {
+      if (idx !== qIdx || !reading) return;
+      els.forEach(e => e.classList.remove('reading'));
+      if (k >= curOpts.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+      const el = els[k]; el.classList.remove('wait'); el.classList.add('reading');
+      speak(curOpts[k][0], () => setTimeout(next, 250)); k++;
+    };
+    setTimeout(next, 350);
+  });
 }
 function pickQ(el, ok, label) {
-  if (lock) return;
+  if (lock || reading) return;
   lock = true;
   if (ok) { el.classList.add('right'); sfx(true); qRight++; speak(label); }
   else { el.classList.add('wrong'); sfx(false); }

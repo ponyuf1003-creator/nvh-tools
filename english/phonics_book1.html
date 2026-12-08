@@ -569,22 +569,33 @@ if('speechSynthesis' in window){
   speechSynthesis.onvoiceschanged = refreshVoiceCache;
 }
 
+function ttsSpeak(text,lang,cb){
+  if(!('speechSynthesis' in window)){ if(cb)cb(); return; }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=lang;
+  u.rate=lang==='zh-CN'?0.68:0.62;   // 英文/中文都放慢，方便孩子跟读
+  u.pitch=1.08;u.volume=1;
+  const voice = lang==='zh-CN' ? _voiceCache.zh : _voiceCache.en;
+  if(voice) u.voice = voice;
+  let fired=false; const done=()=>{ if(fired)return; fired=true; if(cb)cb(); };
+  u.onend=done; u.onerror=done;
+  setTimeout(done, 1500 + String(text).length*350);   // 部分手机不回调"读完"，兜底继续
+  speechSynthesis.speak(u);
+}
+// 预录音频优先（电脑、安卓、iPhone 都能稳定出声），没有录音时才用系统语音
+const AUD=new Audio(); let audSeq=0;
 function speak(text,lang,cb){
   if(typeof lang==='function'){cb=lang;lang='en-US';}
   lang=lang||'en-US';
-  if(!('speechSynthesis' in window)){ if(cb)cb(); return; }
-  speechSynthesis.cancel();
-  setTimeout(()=>{
-    const u=new SpeechSynthesisUtterance(text);
-    u.lang=lang;
-    u.rate=lang==='zh-CN'?0.68:0.62;   // 英文/中文都放慢，方便孩子跟读
-    u.pitch=1.08;u.volume=1;
-    const voice = lang==='zh-CN' ? _voiceCache.zh : _voiceCache.en;
-    if(voice) u.voice = voice;
-    u.onend=()=>{if(cb)cb();};
-    u.onerror=()=>{if(cb)cb();};
-    speechSynthesis.speak(u);
-  },80);
+  const seq=++audSeq;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  const src = lang==='zh-CN' ? 'audio/zh/'+encodeURIComponent(text)+'.m4a' : 'audio/'+encodeURIComponent(String(text).toLowerCase())+'.m4a';
+  let fell=false;
+  const fallback=()=>{ if(fell||seq!==audSeq)return; fell=true; ttsSpeak(text,lang,cb); };
+  AUD.onended=()=>{ if(seq===audSeq&&cb)cb(); };
+  AUD.onerror=fallback;
+  try{ AUD.pause(); AUD.src=src; const p=AUD.play(); if(p&&p.catch)p.catch(fallback); }catch(e){ fallback(); }
 }
 function speakBi(word,hint,cb){
   speak(word,'en-US',()=>setTimeout(()=>speak(hint,'zh-CN',cb),420));
@@ -918,7 +929,7 @@ function tapLetter(tile,letter){
     if(bFilled.length===bWord.word.length)setTimeout(wordDone,500);
   } else {
     bWrong++;
-    tile.classList.add('bad');sfxBad();speak(letter,'en-US');
+    tile.classList.add('bad');sfxBad();setTimeout(()=>speak(bWord.word,'en-US'),350);
     setTimeout(()=>tile.classList.remove('bad'),500);
     const s=document.getElementById('sl'+ni);s.classList.add('bad');
     setTimeout(()=>s.classList.remove('bad'),400);

@@ -361,7 +361,8 @@ if ('speechSynthesis' in window) {
   window.speechSynthesis.onvoiceschanged = () => { _enVoice = pickEnglishVoice(); };
 }
 
-function speak(text) {
+const AUD = new Audio();
+function ttsSpeak(text) {
   if (!('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
@@ -370,6 +371,12 @@ function speak(text) {
   utter.pitch = 1.08;
   if (_enVoice) utter.voice = _enVoice;
   window.speechSynthesis.speak(utter);
+}
+// 预录音频优先，没有录音时才用系统语音
+function speak(text) {
+  let fell = false; const fb = () => { if (!fell) { fell = true; ttsSpeak(text); } };
+  try { AUD.pause(); AUD.onerror = fb; AUD.src = 'audio/' + encodeURIComponent(text.toLowerCase()) + '.m4a';
+    const p = AUD.play(); if (p && p.catch) p.catch(fb); } catch (e) { fb(); }
 }
 
 function renderGrid() {

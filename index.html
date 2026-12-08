@@ -31,6 +31,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 .task .ic { font-size: 2.3rem; width: 46px; text-align: center; }
 .task .nm { font-weight: 900; font-size: 1.08rem; }
 .task .ht { color: var(--muted); font-size: .84rem; margin-top: 2px; line-height: 1.4; }
+.task .steps { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 4px; }
+.task .sp { font-size: .8rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #F1EEE6; color: var(--muted); }
+.task .sp.ok { background: #DFF3E6; color: #2A8A5F; }
 .task .tm { height: 6px; background: #EFE6D4; border-radius: 999px; margin-top: 6px; overflow: hidden; max-width: 210px; }
 .task .tm i { display: block; height: 100%; background: var(--c); border-radius: 999px; }
 .task .st { margin-left: auto; font-weight: 900; font-size: .9rem; white-space: nowrap; padding: 7px 11px; border-radius: 999px; background: #fff; }
@@ -107,9 +110,9 @@ function render() {
     const st = done ? '✅ 完成' : m === next ? '▶ 开始' : mins ? `学了 ${mins} 分` : '待完成';
     return `<a class="task ${done ? 'done' : m === next ? 'next' : ''}" href="${M[m].url}" style="--c:${M[m].color}">
       <div class="ic">${M[m].icon}</div>
-      <div style="flex:1;min-width:0"><div class="nm">${M[m].name}</div><div class="ht">${SP.hint(m)}</div>
-        <div class="tm"><i style="width:${Math.min(100, sec / (goal * 60) * 100)}%"></i></div>
-        <div class="ht">已学 ${mins} 分钟 · 计划 ${goal} 分钟</div></div>
+      <div style="flex:1;min-width:0"><div class="nm">${M[m].name}</div>
+        <div class="steps">${SP.steps(m).map(x => `<span class="sp ${x.ok ? 'ok' : ''}">${x.ok ? '✓' : '○'} ${x.t}</span>`).join('')}</div>
+        <div class="ht">${mins ? `今天学了 ${mins} 分钟 · ` : ''}建议 ${goal} 分钟</div></div>
       <div class="st">${st}</div></a>`;
   }).join('');
 

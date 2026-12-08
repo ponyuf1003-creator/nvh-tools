@@ -53,13 +53,33 @@
     if (!s || !s.srs) return 0; const t = today();
     return Object.keys(s.srs).filter(k => (!filter || filter(k)) && !s.srs[k].k && s.srs[k].lv <= 5 && s.srs[k].due && s.srs[k].due <= t).length;
   }
-  const DETECT = {
-    hanzi: d => { const s = read('hanzi_island_v1'); const x = s && s.done && s.done[d]; return !!(x && (x.learn || (x.review && x.read))); },
-    pinyin: d => { const s = read('pinyin_planet_v1'); return !!(s && s.day && s.day.date === d && (s.day.lessons > 0 || (Object.keys(s.done || {}).length >= 32 && s.day.review))); },
-    math: d => { const s = read('math_kingdom_v1'); return !!(s && s.done && s.done[d]); },
-    english: d => { const s = read('sight_words_v1'); const x = s && s.done && s.done[d]; return !!(x && (x.learn || x.review)); },
-    explore: d => { const s = read('museum_day_v1'); return !!(s && s.date === d && (s.cards >= 3 || s.quiz)); },
-  };
+  /* 今天这一项由哪几步组成、各完成了没有 —— 门户卡片显示的清单和"完成"判定用的是同一份 */
+  function steps(mod, d) {
+    d = d || today();
+    if (mod === 'hanzi') {
+      const s = read('hanzi_island_v1'), x = (s && s.done && s.done[d]) || {};
+      const due = Math.min(srsDue(s), (s && s.settings && s.settings.reviewCap) || 20), nn = (s && s.settings && s.settings.newPerDay) || 3;
+      return [{ t: x.review ? '复习' : due ? `复习 ${due} 个字` : '复习（今天没有）', ok: !!x.review || !due },
+              { t: `学 ${nn} 个新字`, ok: !!x.learn }, { t: '每日一读', ok: !!x.read }];
+    }
+    if (mod === 'english') {
+      const s = read('sight_words_v1'), x = (s && s.done && s.done[d]) || {}, due = Math.min(srsDue(s), 15);
+      return [{ t: x.review ? '复习' : due ? `复习 ${due} 个单词` : '复习（今天没有）', ok: !!x.review || !due },
+              { t: '学 3 个新单词', ok: !!x.learn }];
+    }
+    if (mod === 'math') { const s = read('math_kingdom_v1'); return [{ t: localStorage.getItem('plan_hint_math') || '10 道练习题', ok: !!(s && s.done && s.done[d]) }]; }
+    if (mod === 'pinyin') {
+      const s = read('pinyin_planet_v1');
+      return [{ t: localStorage.getItem('plan_hint_pinyin') || '闯一关', ok: !!(s && s.day && s.day.date === d && (s.day.lessons > 0 || (Object.keys(s.done || {}).length >= 32 && s.day.review))) }];
+    }
+    if (mod === 'explore') {
+      const s = read('museum_day_v1'), on = s && s.date === d, n = on ? Math.min(s.cards || 0, 3) : 0;
+      return [{ t: on && s.quiz ? '做了一次问答' : `读 3 张知识卡（${n}/3）或做一次问答`, ok: !!(on && (s.cards >= 3 || s.quiz)) }];
+    }
+    return [];
+  }
+  const DETECT = {};
+  ORDER.forEach(m => { DETECT[m] = d => { const st = steps(m, d); return st.length > 0 && st.every(x => x.ok); }; });
   function isDone(mod, date) {
     date = date || today(); load();
     if (P.manual[date] && P.manual[date][mod]) return true;
@@ -147,7 +167,7 @@
   }
 
   window.StudyPlan = { MODS, ORDER, DEFAULT, load, save, today, shift, parse, planFor, isDone, seconds, hint,
-                       syncToday, dayState, streak, setManual, setHint, addSeconds, cheer, CHEER_N, reload: () => load(true), get data() { return load(); } };
+                       steps, syncToday, dayState, streak, setManual, setHint, addSeconds, cheer, CHEER_N, reload: () => load(true), get data() { return load(); } };
 
   /* ================= 模块页：计时小标签 + 休息提醒 ================= */
   const me = document.currentScript && document.currentScript.dataset.module;

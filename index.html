@@ -242,7 +242,10 @@ function parentSheet() {
       <div class="row" style="border:none"><div class="l">🔭 博物馆</div><div class="seg" style="flex:1">
         ${[15, 20, 30].map(n => `<button data-ecap="${n}" class="${set.exploreCap === n ? 'on' : ''}">${n} 分钟</button>`).join('')}</div></div>
       <p class="muted">到"计划时长"会提醒收尾，到"上限"会提示休息（家长可按住按钮再加 5 分钟）。博物馆到时间会自动回到首页，孩子自己不能延长。</p>
-      <button class="link-btn" id="exReset" style="margin-top:8px;width:100%;padding:12px">🔭 今天博物馆已用 ${Math.round(SP.seconds('explore') / 60)} 分钟 · 清零重新计时</button>
+      <button class="link-btn" id="exReset" style="margin-top:8px;width:100%;padding:12px">🔭 重置今天的博物馆（已用 ${Math.round(SP.seconds('explore') / 60)} 分钟）</button>
+      <p class="muted">${(() => { const e = SP.exploreState(), open = (SP.data.flags[SP.today()] || {}).exploreOpen;
+        return !e.todo.length ? '今天的学习已全部完成，博物馆已开放。' : open ? '⚠️ 今天的学习还没完成，但博物馆被家长直接开放了。' : '今天的学习还没完成，博物馆锁着。'; })()}
+        重置后：已用时间清零，并恢复为完成今天的学习后才能开放。</p>
       <button class="link-btn" id="reset" style="margin-top:10px;width:100%;padding:12px">恢复默认计划</button>
     </div>`);
   const reopen = () => { m.remove(); parentSheet(); };
@@ -253,7 +256,7 @@ function parentSheet() {
   });
   m.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { set.mins[b.dataset.min] = +b.dataset.n; SP.save(); reopen(); });
   m.querySelectorAll('[data-cap]').forEach(b => b.onclick = () => { set.cap = +b.dataset.cap; SP.save(); reopen(); });
-  m.querySelector('#exReset').onclick = () => { if (!confirm('把今天博物馆已用的时间清零，重新计时吗？')) return; SP.resetExploreToday(); reopen(); };
+  m.querySelector('#exReset').onclick = () => { if (!confirm('重置今天的博物馆吗？已用时间清零，并恢复为完成今天的学习后才能开放。')) return; SP.resetExploreToday(); reopen(); };
   m.querySelectorAll('[data-ecap]').forEach(b => b.onclick = () => { set.exploreCap = +b.dataset.ecap; SP.save(); reopen(); });
   m.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { set.mode = b.dataset.mode; SP.save(); reopen(); });
   m.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => { const k = b.dataset.daily, a = set.daily;

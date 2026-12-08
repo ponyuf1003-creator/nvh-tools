@@ -154,7 +154,8 @@
     const flags = P.flags[d] || {}, capS = P.settings.exploreCap * 60, used = seconds('explore');
     return { unlocked: !left.length || !!flags.exploreOpen, todo: left, used, cap: capS, remain: Math.max(0, capS - used) };
   }
-  function resetExploreToday() { load(); const d = today(); if (P.time[d]) P.time[d].explore = 0; save(); }   // 家长：今天的博物馆时间清零
+  // 家长：重置今天的博物馆 → 时间清零，并取消"今天直接开放"，恢复为完成当天学习后才开放
+  function resetExploreToday() { load(); const d = today(); if (P.time[d]) P.time[d].explore = 0; if (P.flags[d]) delete P.flags[d].exploreOpen; save(); }
   function openExploreToday() { load(); const d = today(); P.flags[d] = P.flags[d] || {}; P.flags[d].exploreOpen = true; save(); }
 
   /* ---------- 语音：爸爸妈妈的鼓励 + 环节衔接提示 ---------- */

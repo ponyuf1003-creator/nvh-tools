@@ -40,6 +40,19 @@ const SKILLS = [
   { id: 's20b', ic: '🤔', name: '想加算减', sub: '20以内退位减法', need: 24, gen: genS20b, st: 2, method: 'think' },
   { id: 'mix20', ic: '⚡', name: '口算小达人', sub: '20以内加减混合', need: 20, gen: genMix20, st: 2 },
   { id: 'word20', ic: '📝', name: '看图列式', sub: '解决生活小问题', need: 12, gen: genWord20, st: 2 },
+  // 第三阶段：100 以内与图形（计算线和图形/生活线交替）
+  { id: 'shape', ic: '🔷', name: '认识图形', sub: '圆、正方形、长方形、三角形', need: 12, gen: genShape, st: 3, method: 'shape' },
+  { id: 'n100', ic: '💯', name: '100以内的数', sub: '几个十和几个一、比大小', need: 18, gen: genN100, st: 3, method: 'n100' },
+  { id: 'pos', ic: '🧭', name: '位置', sub: '上下、左右、第几个', need: 12, gen: genPos, st: 3, method: 'pos' },
+  { id: 'tens', ic: '🥢', name: '整十数加减', sub: '30 + 20、70 − 30', need: 14, gen: genTens, st: 3, method: 'tens' },
+  { id: 'pat', ic: '🔁', name: '找规律', sub: '图形、颜色、数字', need: 12, gen: genPat, st: 3, method: 'pat' },
+  { id: 'clock', ic: '🕐', name: '认识钟表', sub: '整时、半时，拨一拨', need: 14, gen: genClock, st: 3, method: 'clock' },
+  { id: 'solid', ic: '🧊', name: '立体图形', sub: '球、正方体、长方体、圆柱', need: 10, gen: genSolid, st: 3, method: 'solid' },
+  { id: 'add2', ic: '➕', name: '两位数加一位数', sub: '先不进位，再凑整十', need: 22, gen: genAdd2, st: 3, method: 'add2' },
+  { id: 'tan', ic: '🧩', name: '七巧板', sub: '认一认，拼一拼', need: 12, gen: genTan, st: 3, method: 'tan' },
+  { id: 'money', ic: '💰', name: '认识人民币', sub: '元和角，买东西', need: 14, gen: genMoney, st: 3, method: 'money' },
+  { id: 'sub2', ic: '➖', name: '两位数减一位数', sub: '先不退位，再拆十几', need: 22, gen: genSub2, st: 3, method: 'sub2' },
+  { id: 'stat', ic: '📊', name: '分类与统计', sub: '分一分，数一数', need: 10, gen: genStat, st: 3, method: 'stat' },
 ];
 const SMAP = {}; SKILLS.forEach(s => SMAP[s.id] = s);
 
@@ -185,8 +198,9 @@ function say(k, cb) { let f = false; const end = () => { if (!f) { f = true; if 
   try { AUD.onended = end; AUD.onerror = end; AUD.src = 'audio/' + k + '.m4a'; const p = AUD.play(); if (p && p.catch) p.catch(end); } catch (e) { end(); } }
 // 每类题目的语音提示（数字都显示在屏幕上，语音负责告诉孩子要做什么）
 const QA = { c5: 'q_count', c10: 'q_count', d5: 'q_split', d10: 'q_split', a5: 'q_add', a10: 'q_add', a20n: 'q_add', s5: 'q_sub', s10: 'q_sub', s20n: 'q_sub',
-  n20: 'q_n20', mk10: 'q_mk10', a20c: 'q_a20c', s20b: 'q_think', mix20: 'q_calc', word20: 'q_word' };
-const qAudio = q => q.sk === 'cmp' ? (q.title.includes('多') ? 'q_more' : 'q_less') : QA[q.sk];
+  n20: 'q_n20', mk10: 'q_mk10', a20c: 'q_a20c', s20b: 'q_think', mix20: 'q_calc', word20: 'q_word',
+  shape: 'q_shape', n100: 'q_n100', pos: 'q_pos', tens: 'q_tens', pat: 'q_pat', clock: 'q_clock', solid: 'q_solid', add2: 'q_add2', tan: 'q_tanq', money: 'q_money', sub2: 'q_sub2', stat: 'q_stat' };
+const qAudio = q => q.type === 'clockset' ? 'q_clockset' : q.type === 'pay' ? 'q_pay' : q.type === 'tan' ? 'q_tan' : q.sk === 'cmp' ? (q.title.includes('多') ? 'q_more' : 'q_less') : QA[q.sk];
 
 function showMethod(id, then) {
   const M = METHODS[id]; let i = 0;
@@ -253,11 +267,12 @@ function home() {
   load(); nav++;
   document.getElementById('stars').textContent = S.stars;
   const ci = curSkillIdx(), cur = SKILLS[ci], doneToday = S.done[today()];
-  try { localStorage.setItem('plan_hint_math', `今日一课：${cur.name} · 热身 + ${curSkillIdx() >= SIDX('mk10') ? '动手凑十 + ' : ''}${N_PER_DAY} 道练习`); } catch (e) {}
+  try { localStorage.setItem('plan_hint_math', `今日一课：${cur.name} · ${ci >= FLU_FROM() ? '口算挑战 + ' : '热身 + ' + (ci >= SIDX('mk10') ? '动手凑十 + ' : '')}${N_PER_DAY} 道练习`); } catch (e) {}
+  const flu = ci >= FLU_FROM() ? `<div class="card fbest">⚡ 一分钟口算挑战 · 最好成绩 <b>${(S.flu && S.flu.best) || 0}</b> 题${S.flu && S.flu.hist.length ? ` · 上次 ${S.flu.hist[S.flu.hist.length - 1].n} 题` : ''}</div>` : '';
   const hero = doneToday
     ? `<div class="btn-hero" style="background:linear-gradient(135deg,#6FCB88,#A8E6B8);box-shadow:0 6px 0 #4CA866" id="hero">
         <div class="icon">🎉</div><div><div class="t">今天练完啦！</div><div class="d">还想玩？点我再来一轮</div></div></div>`
-    : `<div class="btn-hero" id="hero"><div class="icon">▶️</div><div><div class="t">开始今日一课</div><div class="d">${cur.ic} ${cur.name}（${cur.sub}）· 热身 + ${curSkillIdx() >= SIDX('mk10') ? '动手凑十 + ' : ''}${N_PER_DAY} 道练习</div></div></div>`;
+    : `<div class="btn-hero" id="hero"><div class="icon">▶️</div><div><div class="t">开始今日一课</div><div class="d">${cur.ic} ${cur.name}（${cur.sub}）· ${ci >= FLU_FROM() ? '口算挑战 + ' : '热身 + ' + (ci >= SIDX('mk10') ? '动手凑十 + ' : '')}${N_PER_DAY} 道练习</div></div></div>`;
   const methods = SKILLS.filter((s, i) => s.method && i <= ci);
   const rows = st => SKILLS.map((sk, i) => {
     if (sk.st !== st) return '';
@@ -265,12 +280,13 @@ function home() {
     return `<div class="skill-row${i === ci ? ' now' : i > ci ? ' locked' : ''}">
       <div class="ic">${m >= sk.need ? '✅' : sk.ic}</div><div class="nm">${sk.name}<small>${sk.sub}</small></div>
       <div class="sbar"><i style="width:${(m / sk.need * 100).toFixed(0)}%"></i></div></div>`; }).join('');
-  stage().innerHTML = `${hero}
+  stage().innerHTML = `${hero}${flu}
     ${methods.length ? `<div class="card" style="padding:14px 18px"><div style="font-weight:800;margin-bottom:8px">📖 方法讲解（随时可以再看）</div>
       <div class="seg">${methods.map(s => `<button data-m="${s.method}">${s.ic} ${METHODS[s.method].name}</button>`).join('')}</div></div>` : ''}
     <div class="card"><div style="font-weight:800">🗺️ 闯关地图</div>
       <div class="sec">第一阶段 · 10 以内</div>${rows(1)}
-      <div class="sec">第二阶段 · 20 以内（一年级重点）</div>${rows(2)}</div>
+      <div class="sec">第二阶段 · 20 以内（一年级重点）</div>${rows(2)}
+      <div class="sec">第三阶段 · 100 以内与图形</div>${rows(3)}</div>
     <p class="muted" style="text-align:center">练熟一关自动开下一关 · 做错的题明天会再出现</p>
     <p style="text-align:center;margin-top:14px"><button class="hintbtn" id="parent" style="background:none;color:#A9B6AC">⚙️ 家长：调整进度</button></p>`;
   document.getElementById('hero').onclick = startSession;
@@ -278,17 +294,28 @@ function home() {
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => showMethod(b.dataset.m, home));
 }
 
+function fluReport() {
+  const F = S.flu; if (!F || !F.hist.length) return '<p class="muted" style="margin-bottom:10px">⚡ 一分钟口算挑战：学到"口算小达人"后每天开始，还没有成绩。</p>';
+  const h = F.hist.slice(-14), mx = Math.max(15, ...h.map(x => x.n)), err = Object.entries(F.err || {}).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  return `<div class="card" style="background:#F7FBF8;box-shadow:none;padding:14px"><div style="font-weight:800">⚡ 一分钟口算挑战（目标：稳定 15 题以上）</div>
+    <p class="muted">最好 ${F.best} 题 · 最近 ${h.length} 次</p>
+    <div class="fchart">${h.map(x => `<div title="${x.d}"><i style="height:${x.n / mx * 100}%"></i><b>${x.n}</b><small>${x.d.slice(5)}</small></div>`).join('')}</div>
+    ${err.length ? `<p class="muted" style="margin-top:8px">常错的算式：<b style="color:#E8620C">${err.map(e => e[0].replace(/([+−])/, ' $1 ')).join('　')}</b></p>` : ''}</div>`;
+}
 function parentPanel() {
   load(); nav++;
   stage().innerHTML = `<div class="card"><div style="font-weight:900;font-size:1.1rem">⚙️ 调整进度</div>
     <p class="muted" style="margin:6px 0 10px">孩子已经会的关卡可以直接标记"已掌握"，练习会从下一关开始。已掌握的关卡仍会在练习中少量出现，用来巩固。</p>
+    ${fluReport()}
     <button class="btn" id="skip10" style="margin-bottom:12px">✅ 已会 10 以内加减法 → 从"认识11~20"开始</button>
+    <button class="btn" id="skip20" style="margin-bottom:12px">✅ 20 以内也学完了 → 从第三阶段开始</button>
     ${SKILLS.map(sk => { const ok = (S.mastery[sk.id] || 0) >= sk.need;
       return `<div class="skill-row"><div class="ic">${sk.ic}</div><div class="nm">${sk.name}<small>${sk.sub}</small></div>
         <div class="seg"><button data-id="${sk.id}" data-v="1" class="${ok ? 'on' : ''}">已掌握</button><button data-id="${sk.id}" data-v="0" class="${ok ? '' : 'on'}">练习中</button></div></div>`; }).join('')}
     <button class="btn ghost" id="back" style="margin-top:14px">返回</button></div>`;
   const setM = (id, v) => { S.mastery[id] = v ? SMAP[id].need : Math.min(S.mastery[id] || 0, SMAP[id].need - 1); };
   document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { setM(b.dataset.id, b.dataset.v === '1'); save(); parentPanel(); });
+  document.getElementById('skip20').onclick = () => { SKILLS.filter(s => s.st < 3).forEach(s => setM(s.id, true)); save(); home(); };
   document.getElementById('skip10').onclick = () => { SKILLS.filter(s => s.st === 1).forEach(s => setM(s.id, true)); save(); home(); };
   document.getElementById('back').onclick = home;
 }
@@ -307,8 +334,10 @@ function buildSession() {
 }
 // 今日一课 = 凑十热身 + 动手凑十 + 练习
 const SIDX = id => SKILLS.findIndex(s => s.id === id);
+const FLU_FROM = () => SIDX('mix20');   // 学到"口算小达人"开始，每天先做一分钟口算挑战（代替热身）
 function buildDay() {
   const ci = curSkillIdx(), warm = [], build = [];
+  if (ci >= FLU_FROM()) return buildSession().map(q => ({ ...q, stage: '练习' }));
   for (let i = 0; i < 4; i++) warm.push({ ...(ci >= SIDX('n20') ? genMk10() : genComp(ci >= SIDX('d10') ? 10 : 5)), stage: '热身' });
   if (ci >= SIDX('mk10')) {
     const n = ci <= SIDX('a20c') ? 3 : 2;
@@ -319,7 +348,8 @@ function buildDay() {
 function startSession() {
   const cur = SKILLS[curSkillIdx()];
   const go = () => { session = buildDay(); qIdx = 0; right = 0; renderQ(); };
-  if (cur.method && !load().seen[cur.method]) showMethod(cur.method, go); else go();
+  const lesson = () => { if (cur.method && !load().seen[cur.method]) showMethod(cur.method, go); else go(); };
+  if (curSkillIdx() >= FLU_FROM() && !startSession.fluDone) { startSession.fluDone = true; fluency(lesson); } else lesson();
 }
 
 const STAGE_AUDIO = { '热身': 'd_warm', '动手凑十': 'b_intro', '练习': 'd_practice' };
@@ -329,6 +359,7 @@ function renderQ() {
   curQ = session[qIdx];
   const prev = session[qIdx - 1], newStage = !prev || prev.stage !== curQ.stage;
   if (curQ.type === 'build') return renderBuild(newStage);
+  if (curQ.type === 'clockset' || curQ.type === 'pay' || curQ.type === 'tan') { setTimeout(() => say(qAudio(curQ)), 250); return curQ.type === 'clockset' ? renderClockSet() : curQ.type === 'pay' ? renderPay() : renderTan(); }
   const my = nav, prompt = () => { if (my === nav && qAudio(curQ)) say(qAudio(curQ)); };
   setTimeout(() => { if (newStage && STAGE_AUDIO[curQ.stage]) say(STAGE_AUDIO[curQ.stage], () => setTimeout(prompt, 200)); else prompt(); }, 250);
   const isRows = !!curQ.rows;
@@ -391,4 +422,5 @@ function sessionDone() {
     <button class="btn" id="again">再来一轮 🔁</button><button class="btn ghost" id="toHome">回到王国 🏰</button></div>`;
   document.getElementById('again').onclick = startSession; document.getElementById('toHome').onclick = home;
 }
+Object.assign(METHODS, methods3());
 home();

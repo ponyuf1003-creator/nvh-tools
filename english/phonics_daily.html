@@ -35,6 +35,13 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .pats { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:16px 0 6px; }
 .pats span { font-size:2.4rem; font-weight:900; color:var(--hl); background:#FFF1E6; border-radius:18px; padding:6px 18px;
              font-family:'Comic Sans MS','Chalkboard SE',-apple-system,sans-serif; }
+.tagm { display:inline-block; background:#EFE7FF; color:#6B3FD0; font-weight:800; border-radius:999px; padding:5px 14px; margin:6px 0 2px; }
+.pairs { text-align:center; margin:12px 0 4px; line-height:2.4; } .pairs button { border:2px solid #E9E3F7; background:#FAF8FF; border-radius:14px; padding:6px 14px; font-size:1.5rem; font-weight:800; cursor:pointer; font-family:inherit; }
+.pairs button b { color:var(--hl); } .pairs i { font-style:normal; margin:0 10px; color:#B3AECB; font-weight:900; }
+.pic { font-size:5rem; text-align:center; line-height:1.2; margin-top:6px; }
+.slots { display:flex; gap:8px; justify-content:center; margin:16px 0 10px; } .slots span { width:46px; height:56px; border-bottom:4px solid #C9BFEA; font-size:2.2rem; font-weight:900; text-align:center; line-height:56px; color:#6B3FD0; }
+.tiles { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; } .tiles button { width:58px; height:58px; border-radius:16px; border:none; background:#FFD86B; box-shadow:0 4px 0 #E0B23C; font-size:1.8rem; font-weight:900; cursor:pointer; font-family:inherit; }
+.tiles button:disabled { opacity:.2; } .tiles button.wrong { background:#FFB4B4; animation:shake .4s; }
 .ex { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
 .ex button { border:2px solid #E9E3F7; background:#FAF8FF; border-radius:14px; padding:8px 12px; font-size:1.3rem; font-weight:800; cursor:pointer;
              font-family:'Comic Sans MS','Chalkboard SE',-apple-system,sans-serif; color:var(--ink); }
@@ -85,7 +92,9 @@ const GAPS = [1, 2, 4, 7, 15, 30];
 
 let S;
 function load() { try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
-  S.cur = S.cur || 0; S.words = S.words || {}; S.done = S.done || {}; S.stars = S.stars || 0; return S; }
+  S.cur = S.cur || 0; S.words = S.words || {}; S.done = S.done || {}; S.stars = S.stars || 0; S.err = S.err || {}; S.hist = S.hist || {};
+  if (S.v !== 3) { S.v = 3; S.cur = 0; S.day = 1; }   // 2026-12 按《Oxford Phonics World 3》重排课程，从 Unit 1 重新开始
+  S.day = S.day || 1; return S; }
 function save() { S.label = lesson() ? lesson().title : '复习课'; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const lesson = () => C.lessons[S.cur] || null;
 
@@ -120,6 +129,7 @@ const sfxBad = () => { tone(300, .15, 'sawtooth', .15); setTimeout(() => tone(24
 
 /* ---------- 高亮字母组合 ---------- */
 function mark(word, pats) {
+  if (C.hl && C.hl[word.toLowerCase()]) return C.hl[word.toLowerCase()];
   for (const p of pats || []) {
     if (p.includes('_')) { const [v, e] = p.split('_'), re = new RegExp('^(.*?)(' + v + ')([^aeiou]{1,2})(' + e + ')$', 'i'), m = word.match(re);
       if (m) return m[1] + '<b>' + m[2] + '</b>' + m[3] + '<b>' + m[4] + '</b>'; }
@@ -141,57 +151,73 @@ function distractors(target, pool, n) {
 }
 const allLearned = () => C.lessons.slice(0, S.cur).flatMap(l => l.words.map(w => w[0]));
 
-/* ---------- 流程 ---------- */
-const STEPS = ['热身', '新音', '拼读', '听音选词', '读句子'];
-let step = 0, firstRight = 0, quizN = 0, review = false;
-function dots() { $('#dots').innerHTML = (review ? ['复习'] : STEPS).map((t, i) => `<span class="${i < step ? 'ok' : i === step ? 'on' : ''}">${i < step ? '✓ ' : ''}${t}</span>`).join(''); }
-function header() { const l = lesson(); $('#prog').textContent = l ? `第 ${S.cur + 1} / ${C.lessons.length} 课` : '复习课'; }
+/* ---------- 流程 ----------
+   每课学两天：第 1 天「学新课」（新音 → 拼读 → 听音选词 → 读句子），第 2 天「练习」（看图选词 → 拼一拼 → 听音选词 → 读句子），
+   练习日听音选词首次答对 ≥ 总数-2 才进下一课；复习课（课本 Review）一天，过关就往下走。 */
+const FLOWS = { learn: ['热身', '新音', '拼读', '听音选词', '读句子'], practice: ['热身', '看图选词', '拼一拼', '听音选词', '读句子'],
+                review: ['热身', '看图选词', '听音选词', '读句子'], all: ['复习'] };
+let step = 0, firstRight = 0, quizN = 0, mode = 'learn';
+const modeNow = () => { const l = lesson(); return !l ? 'all' : l.review ? 'review' : S.day === 2 ? 'practice' : 'learn'; };
+function dots() { $('#dots').innerHTML = FLOWS[mode].map((t, i) => `<span class="${i < step ? 'ok' : i === step ? 'on' : ''}">${i < step ? '✓ ' : ''}${t}</span>`).join(''); }
+function header() { const l = lesson(); if (!l) { $('#prog').textContent = '复习课'; return; }
+  const inB = C.lessons.filter(x => x.book === l.book), k = inB.indexOf(l);
+  $('#prog').textContent = `第 ${l.book} 册 · ${k + 1} / ${inB.length}`; }
+const MODE_TXT = { learn: '第 1 天 · 学新课', practice: '第 2 天 · 练一练', review: '复习课', all: '复习课' };
+const MODE_SUB = { learn: '大约 7 分钟：热身复习 → 学新音 → 拼读新词 → 听音选词 → 读句子', practice: '大约 7 分钟：热身 → 看图选词 → 拼一拼 → 听音选词（长短音对比）→ 读句子，练熟了就学下一课',
+                   review: '把这两个单元的单词混在一起练一练', all: '从学过的所有单词里抽题复习' };
 
 function home() {
-  load(); header(); const l = lesson(), doneToday = S.done[today()];
+  load(); header(); const l = lesson(), doneToday = S.done[today()], m = modeNow();
   step = -1; $('#dots').innerHTML = '';
   $('#stage').innerHTML = `<div class="card">
-    <div class="big">${doneToday ? '🏅' : '🔤'}</div>
-    <h2>${doneToday ? '今天的拼读课完成啦！' : l ? `第 ${S.cur + 1} 课 · ${l.title}` : '新课都学完啦，今天是复习课'}</h2>
-    <p class="muted">${doneToday ? '可以再练一次，或者去学今天的高频词。' : l ? `第 ${l.book} 册 · 大约 7 分钟：热身复习 → 学新音 → 拼读新词 → 听音选词 → 读句子` : '从学过的所有单词里抽题复习'}</p>
-    ${doneToday ? `<a class="btn green" href="sightwords.html">🌟 去学今天的高频词 →</a><button class="btn ghost" id="again">再练一次</button>`
+    <div class="big">${doneToday ? '🏅' : m === 'practice' ? '✏️' : m === 'review' ? '🔁' : '🔤'}</div>
+    <h2>${doneToday ? '今天的拼读课完成啦！' : l ? `${l.title}` : '新课都学完啦，今天是复习课'}</h2>
+    ${!doneToday && l ? `<p class="tagm">Oxford Phonics World ${l.book} · ${MODE_TXT[m]}</p>` : ''}
+    <p class="muted">${doneToday ? '可以再练一次，或者去听一个单元小故事。' : MODE_SUB[m]}</p>
+    ${doneToday ? `<a class="btn green" href="listen.html">📖 去听单元小故事 →</a><button class="btn ghost" id="again">再练一次</button>`
       : `<button class="btn" id="startBtn">▶ 开始</button>`}</div>`;
-  const go = () => { review = !l; step = 0; firstRight = 0; quizN = 0; warmUp(); };
+  const go = () => { mode = modeNow(); step = 0; firstRight = 0; quizN = 0; warmUp(); };
   if ($('#startBtn')) $('#startBtn').onclick = go;
   if ($('#again')) $('#again').onclick = go;
 }
+const nextStep = () => { step++; const name = FLOWS[mode][step];
+  ({ '新音': intro, '拼读': () => blend(0), '听音选词': lessonQuiz, '读句子': sentence, '看图选词': picChoose, '拼一拼': () => spell(0) })[name](); };
 
-// 热身：到期的词优先，不够从第 1、2 册短元音词里补
+// 热身：到期的词优先，不够从第 1、2 册的词里补（第 2 册短元音多抽一些）
 function warmUp() {
-  dots(); const t = today(), N = review ? 10 : 5;
+  dots(); const t = today(), N = mode === 'all' ? 10 : 5, l = lesson();
   const due = Object.keys(S.words).filter(w => S.words[w].due <= t);
-  const base = C.review.map(r => r[0]);
+  const b2 = C.review.slice(0, C.nBook2).map(r => r[0]), b1 = C.review.slice(C.nBook2).map(r => r[0]);
+  const base = shuffle(b2).slice(0, 6).concat(shuffle(b1).slice(0, 2));
   const pickFrom = shuffle(due).concat(shuffle(base.concat(allLearned()).filter(w => !due.includes(w))));
   const targets = [...new Set(pickFrom)].slice(0, N);
-  const pool = base.concat(allLearned(), C.lessons.flatMap(l => l.contrast));
-  sayPc('ui_warm');
-  quiz(targets, w => distractors(w, pool, 2), (w, ok) => {
+  const pool = C.review.map(r => r[0]).concat(allLearned(), C.lessons.flatMap(l => l.contrast));
+  const begin = () => quiz(targets, w => distractors(w, pool, 2), (w, ok) => {
     const e = S.words[w] || { b: 0 };
-    if (ok) e.b = Math.min((e.b || 0) + 1, GAPS.length - 1); else e.b = 0;
+    if (ok) e.b = Math.min((e.b || 0) + 1, GAPS.length - 1); else { e.b = 0; S.err[w] = (S.err[w] || 0) + 1; }
     e.due = addDays(GAPS[e.b]); S.words[w] = e;
-  }, () => { if (review) finish(true); else { step = 1; intro(); } }, true);
+  }, () => { if (mode === 'all') finish(true); else nextStep(); }, true);
+  if (mode === 'review') sayPc(l.id + '_intro', () => setTimeout(() => sayPc('ui_warm', begin), 300));
+  else if (mode === 'practice') sayPc('ui_day2', () => setTimeout(() => sayPc('ui_warm', begin), 300));
+  else { sayPc('ui_warm'); begin(); }
 }
 
 function intro() {
-  dots(); const l = lesson(), ex = l.words.slice(0, 3);
+  dots(); const l = lesson(), ex = l.words.slice(0, 3), pairs = l.contrast.slice(0, 2).map((c, k) => [c, l.words[k] && l.words[k][0]]).filter(p => p[1] && similar(p[0], p[1]) > 2);
   $('#stage').innerHTML = `<div class="card"><h2>${l.title}</h2>
-    <div class="pats">${l.pat.map(p => `<span>${patLabel(p)}</span>`).join('')}</div>
+    <div class="pats">${l.show.map(p => `<span>${patLabel(p)}</span>`).join('')}</div>
+    ${pairs.length ? `<div class="pairs">${pairs.map(([a, b]) => `<button data-w="${a}">${a}</button><i>→</i><button data-w="${b}">${mark(b, l.pat)}</button>`).join('<br>')}</div>` : ''}
     <div class="ex">${ex.map(w => `<button data-w="${w[0]}">${mark(w[0], l.pat)}</button>`).join('')}</div>
     <button class="speaker" id="spk">🔊</button>
     <button class="btn" id="next" disabled>开始读单词 →</button></div>`;
   const run = () => { $('#next').disabled = true; chain([cb => sayPc(l.id + '_intro', cb), cb => sayPc(l.id + '_pat', cb)], () => { if ($('#next')) $('#next').disabled = false; }); };
-  document.querySelectorAll('.ex button').forEach(b => b.onclick = () => sayW(b.dataset.w));
-  $('#spk').onclick = run; $('#next').onclick = () => { step = 2; blend(0); }; run();
+  document.querySelectorAll('.ex button, .pairs button').forEach(b => b.onclick = () => sayW(b.dataset.w));
+  $('#spk').onclick = run; $('#next').onclick = nextStep; run();
 }
 
 function blend(i) {
   dots(); const l = lesson();
-  if (i >= l.words.length) { step = 3; return lessonQuiz(); }
+  if (i >= l.words.length) return nextStep();
   const [w, e, z] = l.words[i];
   $('#stage').innerHTML = `<div class="card"><div class="pbar"><i style="width:${i / l.words.length * 100}%"></i></div>
     <p class="muted">${i === 0 ? '先自己试着读一读，再听一听对不对' : `第 ${i + 1} / ${l.words.length} 个`}</p>
@@ -206,12 +232,57 @@ function blend(i) {
   if (i === 0) sayPc('ui_blend', () => setTimeout(hear, 1500)); else setTimeout(hear, 1500);   // 先留一点时间让孩子自己读
 }
 
+// 看图选词：看图片和中文，从 3 个拼写相近的词里选
+function picChoose() {
+  const l = lesson(), items = shuffle(l.words).slice(0, l.review ? 6 : 4), pool = l.words.map(w => w[0]).concat(l.contrast);
+  let i = 0; sayPc('ui_pic');
+  const one = () => {
+    dots(); if (i >= items.length) return nextStep();
+    const [w, e, z] = items[i], opts = shuffle([w].concat(distractors(w, pool, 2))); let lock = false;
+    $('#stage').innerHTML = `<div class="card"><div class="pbar"><i style="width:${i / items.length * 100}%"></i></div>
+      <p class="muted">看图选词 · 第 ${i + 1} / ${items.length} 题</p>
+      <div class="pic">${e}</div><div class="z" style="text-align:center;font-weight:800">${z}</div>
+      <div class="opts">${opts.map(o => `<div class="opt" data-w="${o}">${o}</div>`).join('')}</div></div>`;
+    document.querySelectorAll('.opt').forEach(el => el.onclick = () => {
+      if (lock) return;
+      if (el.dataset.w === w) { lock = true; el.classList.add('right'); sfxOk(); i++; sayW(w, () => setTimeout(one, 400)); }
+      else { el.classList.add('wrong'); sfxBad(); setTimeout(() => el.classList.remove('wrong'), 450); }
+    });
+  };
+  setTimeout(one, 300);
+}
+
+// 拼一拼：字母打乱，按顺序点出单词（点错不扣分，轻轻晃一下）
+function spell(i) {
+  dots(); const l = lesson();
+  if (i >= l.words.length) return nextStep();
+  if (l.words[i][0].includes(' ')) return spell(i + 1);
+  const [w, e, z] = l.words[i], letters = shuffle(w.split('').map((c, k) => ({ c, k })));
+  let pos = 0;
+  $('#stage').innerHTML = `<div class="card"><div class="pbar"><i style="width:${i / l.words.length * 100}%"></i></div>
+    <p class="muted">拼一拼 · 第 ${i + 1} / ${l.words.length} 个</p>
+    <div class="pic">${e}</div><div class="z" style="text-align:center;font-weight:800">${z}</div>
+    <div class="slots">${w.split('').map(() => '<span></span>').join('')}</div>
+    <div class="tiles">${letters.map((x, k) => `<button data-k="${k}">${x.c}</button>`).join('')}</div>
+    <button class="speaker" id="spk">🔊</button></div>`;
+  const slots = [...document.querySelectorAll('.slots span')];
+  $('#spk').onclick = () => sayW(w);
+  document.querySelectorAll('.tiles button').forEach(b => b.onclick = () => {
+    const x = letters[+b.dataset.k];
+    if (b.disabled) return;
+    if (x.c.toLowerCase() === w[pos].toLowerCase()) { b.disabled = true; slots[pos].textContent = w[pos]; pos++; tone(660, .08);
+      if (pos >= w.length) { sfxOk(); sayW(w, () => setTimeout(() => spell(i + 1), 500)); } }
+    else { b.classList.add('wrong'); sfxBad(); setTimeout(() => b.classList.remove('wrong'), 400); }
+  });
+  if (i === 0) sayPc('ui_spell', () => setTimeout(() => sayW(w), 300)); else setTimeout(() => sayW(w), 300);
+}
+
+// 听音选词：本课单词 + 第 2 册的短元音对比词（tap / tape），干扰项也从这两组里挑
 function lessonQuiz() {
-  const l = lesson(), lw = l.words.map(w => w[0]);
-  const targets = shuffle(lw).slice(0, 6);
+  const l = lesson(), lw = l.words.map(w => w[0]), pool = lw.concat(l.contrast);
+  const targets = l.review ? shuffle(lw).slice(0, 8) : shuffle(shuffle(lw).slice(0, 4).concat(shuffle(l.contrast).slice(0, 2)));
   sayPc('ui_quiz');
-  quiz(targets, w => { const other = distractors(w, lw, 1), con = distractors(w, l.contrast, 1); return other.concat(con); },
-    (w, ok) => { quizN++; if (ok) firstRight++; }, () => { step = 4; sentence(); }, false);   // 选项不高亮字母组合，避免提示长短音
+  quiz(targets, w => distractors(w, pool, 2), (w, ok) => { quizN++; if (ok) firstRight++; else S.err[w] = (S.err[w] || 0) + 1; }, nextStep, false);   // 选项不高亮字母组合，避免提示长短音
 }
 
 // 通用听音选词：先读单词，读完才能点；选项只有文字，必须真的会拼读
@@ -248,25 +319,32 @@ function sentence() {
     <button class="btn green" id="next">我读完了 ✓</button></div>`;
   document.querySelectorAll('.sent span').forEach(s => s.onclick = () => { document.querySelectorAll('.sent span').forEach(x => x.classList.remove('on')); s.classList.add('on'); sayW(s.dataset.w); });
   $('#spk').onclick = () => sayPc(l.id + '_sent');
-  $('#next').onclick = () => { step = 5; finish(firstRight >= 4); };
+  $('#next').onclick = () => { step = FLOWS[mode].length; finish(firstRight >= quizN - 2); };
   sayPc('ui_sent', () => setTimeout(() => sayPc(l.id + '_sent'), 300));
 }
 
 function finish(pass) {
   const t = today(), l = lesson(), firstTime = !S.done[t];
-  if (!review && l) {
+  let msg = '', clip = 'ui_done';
+  if (mode === 'learn') {
     l.words.forEach(([w]) => { if (!S.words[w]) S.words[w] = { b: 0, due: addDays(1) }; });
-    if (pass && firstTime) S.cur++;
-  }
+    if (firstTime) S.day = 2;
+    msg = `听音选词答对 ${firstRight} / ${quizN}。明天练一练这一课，练熟了就学新课。`; clip = 'ui_day1done'; pass = true;
+  } else if (mode === 'practice' || mode === 'review') {
+    if (pass && firstTime) { S.cur++; S.day = 1; }
+    const nl = lesson();
+    msg = `听音选词答对 ${firstRight} / ${quizN}。` + (pass ? (nl ? `明天学：${nl.title}` : '课本全部学完啦！') : '这一课还不太熟，明天再练一次。');
+    clip = pass ? 'ui_next' : 'ui_again';
+  } else msg = '学过的单词又巩固了一遍。';
+  if (l && mode !== 'all' && quizN) { const h = S.hist[l.id] || []; h.push({ d: t, m: mode, r: firstRight, n: quizN }); S.hist[l.id] = h.slice(-6); }
   if (firstTime) { S.done[t] = true; S.stars++; }
   save(); header(); $('#dots').innerHTML = '';
-  const nl = lesson();
   $('#stage').innerHTML = `<div class="card"><div class="big">${pass ? '🏆' : '💪'}</div>
-    <h2>${review ? '复习完成！' : pass ? '这一课学会啦！' : '今天的练习完成啦'}</h2>
-    <p class="muted">${review ? '学过的单词又巩固了一遍。' : `听音选词答对 ${firstRight} / ${quizN}。` + (pass ? (nl ? `明天学：${nl.title}` : '第 3、4 册全部学完啦！') : '这一课还不太熟，明天再练一次。')}</p>
-    <a class="btn green" href="sightwords.html">🌟 接下来：学 3 个高频词 →</a>
+    <h2>${mode === 'all' ? '复习完成！' : mode === 'learn' ? '新课学完啦！' : pass ? '这一课练熟啦！' : '今天的练习完成啦'}</h2>
+    <p class="muted">${msg}</p>
+    <a class="btn green" href="listen.html">📖 去听单元小故事 →</a>
     <a class="btn ghost" href="../">回到学习乐园</a></div>`;
-  sayPc(pass || review ? 'ui_done' : 'ui_again');
+  sayPc(clip);
   if (window.StudyPlan) StudyPlan.cheer(2600);
 }
 
@@ -277,19 +355,21 @@ function finish(pass) {
   const stop = () => { clearTimeout(t); b.textContent = label; };
   b.addEventListener('mousedown', start); b.addEventListener('touchstart', start, { passive: false });
   ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => b.addEventListener(ev, stop));
+  document.addEventListener('sp-pick', () => pick());
   function pick() {
     stop(); load();
-    $('#stage').innerHTML = `<div class="card" style="text-align:left"><h2>选择从哪一课开始</h2>
+    $('#stage').innerHTML = `<div class="card" style="text-align:left"><h2>选择从哪一课开始</h2><p class="muted"><a href="map.html#parent">📊 查看学习报告</a></p>
       <p class="muted">选中的课会作为下一次的新课；之前的课算作已学过，会进入热身复习。</p>
-      <div class="list">${C.lessons.map((l, i) => `<button data-i="${i}" class="${i === S.cur ? 'cur' : ''}">第 ${i + 1} 课 · ${l.title}（第 ${l.book} 册）</button>`).join('')}
+      <div class="list">${C.lessons.map((l, i) => `${!i || C.lessons[i - 1].book !== l.book ? `<p class="muted" style="margin-top:10px"><b>Oxford Phonics World ${l.book}</b></p>` : ''}<button data-i="${i}" class="${i === S.cur ? 'cur' : ''}">${l.review ? '🔁 ' : ''}${l.title}</button>`).join('')}
       <button data-i="${C.lessons.length}" class="${S.cur >= C.lessons.length ? 'cur' : ''}">全部学完，只做复习</button></div>
       <button class="btn ghost" id="cancel">取消</button></div>`;
-    document.querySelectorAll('.list button').forEach(x => x.onclick = () => { S.cur = +x.dataset.i; save(); home(); });
+    document.querySelectorAll('.list button').forEach(x => x.onclick = () => { S.cur = +x.dataset.i; S.day = 1; save(); home(); });
     $('#cancel').onclick = home;
   }
 })();
 
 load(); save(); home();
+if (location.hash === '#pick') window.addEventListener('load', () => document.dispatchEvent(new Event('sp-pick')));
 </script>
 <script src="../common/plan.js" data-module="english"></script>
 </body>

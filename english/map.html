@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>课本地图 · Oxford Phonics World</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#FFF8F0; --ink:#1A1A2E; --muted:#6B7280; --purple:#7C3AED; --purple-d:#5B21B6; --green:#16A34A; --green-l:#DCFCE7; --hl:#E8590C; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+.wrap { max-width:680px; margin:0 auto; padding:16px 14px 50px; }
+.top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px; }
+.back, .pbtn { text-decoration:none; color:var(--muted); font-weight:700; background:#fff; border-radius:999px; padding:9px 16px; box-shadow:0 3px 0 rgba(0,0,0,.05); border:none; font-size:.95rem; font-family:inherit; cursor:pointer; user-select:none; -webkit-user-select:none; }
+.tabs { display:flex; gap:6px; margin-bottom:12px; } .tabs button { flex:1; border:none; border-radius:14px; padding:10px 4px; background:#fff; font-weight:900; font-size:1rem; color:var(--muted); font-family:inherit; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.05); }
+.tabs button.on { background:var(--purple); color:#fff; box-shadow:0 3px 0 var(--purple-d); } .tabs small { display:block; font-size:.62rem; font-weight:700; opacity:.8; }
+.bname { text-align:center; color:var(--muted); font-weight:800; margin-bottom:10px; }
+.unit { background:#fff; border-radius:20px; padding:14px; margin-bottom:12px; box-shadow:0 4px 0 rgba(0,0,0,.05); }
+.uh { display:flex; align-items:center; gap:10px; margin-bottom:8px; } .uh .n { background:var(--purple); color:#fff; border-radius:12px; padding:4px 10px; font-weight:900; font-size:.9rem; }
+.uh b { font-size:1.15rem; } .uh .s { margin-left:auto; font-size:.8rem; font-weight:800; }
+.row { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px dashed #EEE8FB; flex-wrap:wrap; }
+.row .lab { min-width:74px; font-weight:900; color:var(--hl); font-size:1rem; } .row .st { width:22px; text-align:center; }
+.row.cur { background:#FFF6DF; border-radius:12px; padding:6px; } .row.todo .w { opacity:.55; }
+.w { border:2px solid #EEE8FB; background:#FAF8FF; border-radius:12px; padding:5px 9px; font-size:1rem; font-weight:800; cursor:pointer; font-family:inherit; color:var(--ink); }
+.w b { color:var(--hl); } .w i { font-style:normal; margin-right:3px; }
+.story { display:inline-block; margin-top:8px; text-decoration:none; font-weight:800; color:var(--purple); font-size:.9rem; }
+.rv { margin-top:6px; font-size:.85rem; color:var(--muted); font-weight:700; }
+.card { background:#fff; border-radius:20px; padding:16px; margin-bottom:12px; box-shadow:0 4px 0 rgba(0,0,0,.05); }
+.card h2 { font-size:1.15rem; margin-bottom:8px; } .muted { color:var(--muted); font-size:.88rem; }
+.kpi { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; } .kpi div { background:#F5F1FF; border-radius:14px; padding:10px 6px; text-align:center; }
+.kpi b { display:block; font-size:1.35rem; color:var(--purple); } .kpi span { font-size:.75rem; color:var(--muted); font-weight:700; }
+table { width:100%; border-collapse:collapse; font-size:.88rem; } td, th { padding:6px 4px; border-bottom:1px solid #F0ECF8; text-align:left; } th { color:var(--muted); font-size:.78rem; }
+.bad { color:#DC2626; font-weight:800; } .good { color:var(--green); font-weight:800; }
+.errs { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; } .errs .w span { color:#DC2626; font-size:.8rem; margin-left:4px; }
+.btn { display:block; text-align:center; text-decoration:none; border:none; border-radius:16px; padding:13px; font-size:1rem; font-weight:800; color:#fff; background:var(--purple); box-shadow:0 4px 0 var(--purple-d); margin-top:10px; font-family:inherit; cursor:pointer; width:100%; }
+.btn.ghost { background:#EFEAF9; color:var(--purple); box-shadow:0 4px 0 #D9CCF4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="index.html">← 英语</a><b>🗺️ 课本地图</b><button class="pbtn" id="pbtn">家长 · 按住 2 秒</button></div>
+  <div id="main"></div>
+</div>
+<script src="phonics_course.js"></script>
+<script src="listen_data.js"></script>
+<script>
+const C = window.PHONICS_COURSE, ST = window.LISTEN || [], $ = s => document.querySelector(s);
+const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+const PD = () => read('phonics_daily_v1');
+const idxOf = id => C.lessons.findIndex(l => l.id === id);
+
+/* 声音：单词英文 → 中文 */
+const AUD = new Audio(); let seq = 0;
+function play(src, cb) { const n = ++seq; let f = false; const end = () => { if (f || n !== seq) return; f = true; if (cb) cb(); };
+  try { AUD.onended = end; AUD.onerror = end; AUD.src = src; const p = AUD.play(); if (p && p.catch) p.catch(end); } catch (e) { end(); } setTimeout(end, 8000); }
+const sayWord = (w, z) => play('audio/' + encodeURIComponent(w.toLowerCase()) + '.m4a', () => z && setTimeout(() => play('audio/zh/' + encodeURIComponent(z) + '.m4a'), 250));
+
+function mark(w, pats) {
+  const k = w.toLowerCase(); if (C.hl[k]) return C.hl[k];
+  for (const p of pats || []) {
+    if (p.includes('_')) { const [v, e] = p.split('_'), m = w.match(new RegExp('^(.*?)(' + v + ')([^aeiou]{1,2})(' + e + ')$', 'i'));
+      if (m) return m[1] + '<b>' + m[2] + '</b>' + m[3] + '<b>' + m[4] + '</b>'; }
+    else if (p === 'y') { if (/y$/.test(w)) return w.slice(0, -1) + '<b>y</b>'; }
+    else { const i = k.indexOf(p); if (i >= 0) return w.slice(0, i) + '<b>' + w.slice(i, i + p.length) + '</b>' + w.slice(i + p.length); }
+  }
+  return w;
+}
+const wbtn = (x, pats) => `<button class="w" data-w="${x[0]}" data-z="${x[2]}"><i>${x[1]}</i>${mark(x[0], pats)}</button>`;
+
+let book = 0;
+function render() {
+  const S = PD(), cur = S.cur || 0, l = C.lessons[cur];
+  if (!book) book = l ? l.book : 5;
+  const B = C.books.find(b => b.n === book);
+  $('#main').innerHTML = `<div class="tabs">${C.books.map(b => `<button data-b="${b.n}" class="${b.n === book ? 'on' : ''}">Book ${b.n}<small>${b.n < 3 ? '已学完' : l && l.book === b.n ? '正在学' : l && l.book < b.n ? '' : '已学完'}</small></button>`).join('')}</div>
+    <div class="bname">Oxford Phonics World ${B.n} · ${B.name}</div>
+    ${B.units.map(u => {
+      const rows = u.rows.map(r => {
+        const k = r.lesson ? idxOf(r.lesson) : -1, L = k >= 0 ? C.lessons[k] : null;
+        const st = !L ? 'done' : k < cur ? 'done' : k === cur ? 'cur' : 'todo';
+        const pats = L ? L.pat : [];
+        return `<div class="row ${st}"><span class="st">${st === 'done' ? '✅' : st === 'cur' ? '📍' : '⚪'}</span><span class="lab">${r.label}</span>${r.words.map(x => wbtn(x, B.n === 1 ? [r.label[0].toLowerCase()] : B.n === 2 ? r.label.split(' ') : pats)).join('')}</div>`;
+      }).join('');
+      const story = ST.find(s => s.book === B.n && s.unit === u.u);
+      const lastK = u.rows.length && u.rows[u.rows.length - 1].lesson ? idxOf(u.rows[u.rows.length - 1].lesson) : -1;
+      const uDone = lastK < 0 || cur > lastK, rvK = u.review ? idxOf(u.review) : -1;
+      return `<div class="unit"><div class="uh"><span class="n">Unit ${u.u}</span><b>${u.title}</b><span class="s ${uDone ? 'good' : ''}">${uDone ? '✓ 学完了' : ''}</span></div>${rows}
+        ${story ? (uDone ? `<a class="story" href="listen.html">📖 小故事：${story.zh} →</a>` : `<span class="story" style="color:#B3AECB">🔒 小故事：学完这个单元解锁</span>`) : ''}
+        ${rvK >= 0 ? `<div class="rv">${cur > rvK ? '✅' : cur === rvK ? '📍' : '⚪'} 复习课：${C.lessons[rvK].title}</div>` : ''}</div>`;
+    }).join('')}`;
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { book = +b.dataset.b; render(); scrollTo(0, 0); });
+  bindWords();
+  const c = $('.row.cur'); if (c && !render.done) { render.done = true; setTimeout(() => c.scrollIntoView({ block: 'center' }), 50); }
+}
+function bindWords() { document.querySelectorAll('.w').forEach(b => b.onclick = () => sayWord(b.dataset.w, b.dataset.z)); }
+
+/* ---------- 家长：学习报告 ---------- */
+function englishDaysPerWeek() {
+  try { const SP = window.StudyPlan; let n = 0; for (let i = 0; i < 7; i++) if (SP.planFor(SP.shift(SP.today(), i)).includes('english')) n++; return n || 4; } catch (e) { return 4; }
+}
+function report() {
+  const S = PD(), cur = Math.min(S.cur || 0, C.lessons.length), l = C.lessons[cur], hist = S.hist || {}, err = S.err || {};
+  const left = C.lessons.slice(cur).reduce((a, x, i) => a + (x.review ? 1 : (i === 0 && S.day === 2 ? 1 : 2)), 0);
+  const per = englishDaysPerWeek(), weeks = left / per;
+  const finish = new Date(); finish.setDate(finish.getDate() + Math.ceil(weeks * 7));
+  const bookEnd = b => { const k = C.lessons.map(x => x.book).lastIndexOf(b); if (k < cur) return '已学完';
+    const d = C.lessons.slice(cur, k + 1).reduce((a, x, i) => a + (x.review ? 1 : (i === 0 && S.day === 2 ? 1 : 2)), 0); const t = new Date(); t.setDate(t.getDate() + Math.ceil(d / per * 7)); return `约 ${t.getFullYear()}-${t.getMonth() + 1}`; };
+  const done = Object.keys(S.done || {}).sort(), last7 = done.filter(d => d >= ymd(-6)).length;
+  const errs = Object.entries(err).sort((a, b) => b[1] - a[1]).slice(0, 16);
+  const allWords = {}; C.books.forEach(b => b.units.forEach(u => u.rows.forEach(r => r.words.forEach(x => allWords[x[0]] = x)))); C.review.forEach(x => allWords[x[0]] = allWords[x[0]] || x);
+  const rows = C.lessons.slice(0, cur + 1).map((x, i) => ({ x, i, h: hist[x.id] || [] })).filter(r => r.h.length).reverse().slice(0, 14);
+  $('#main').innerHTML = `<div class="card"><h2>📊 拼读学习报告</h2>
+      <div class="kpi"><div><b>${cur}</b><span>已学完 / 共 ${C.lessons.length} 课</span></div><div><b>${last7}</b><span>最近 7 天学了几天</span></div><div><b>${done.length}</b><span>累计学习天数</span></div></div>
+      <p class="muted">现在：${l ? `Oxford Phonics World ${l.book} · ${l.title} · ${l.review ? '复习课' : S.day === 2 ? '第 2 天（练一练）' : '第 1 天（学新课）'}` : '课本全部学完了'}</p>
+      <p class="muted" style="margin-top:6px">按每周 ${per} 天英语、每课两天算：第 3 册 ${bookEnd(3)}，第 4 册 ${bookEnd(4)}，第 5 册 ${bookEnd(5)} 学完${l ? `（全部约 ${finish.getFullYear()} 年 ${finish.getMonth() + 1} 月）` : ''}。</p></div>
+    <div class="card"><h2>🔴 最近容易错的词</h2><p class="muted">热身和听音选词里第一次没选对的次数，点一下可以听。答错的词第二天热身会再出现。</p>
+      ${errs.length ? `<div class="errs">${errs.map(([w, n]) => { const x = allWords[w] || [w, '', '']; return `<button class="w" data-w="${w}" data-z="${x[2]}"><i>${x[1]}</i>${w}<span>×${n}</span></button>`; }).join('')}</div>` : '<p class="muted">还没有记录。</p>'}</div>
+    <div class="card"><h2>📝 最近每课成绩</h2><p class="muted">听音选词第一次就答对的题数。第 2 天最多错 2 题才进下一课。</p>
+      ${rows.length ? `<table><tr><th>课</th><th>日期</th><th>结果</th></tr>${rows.map(r => r.h.slice().reverse().map(h => `<tr><td>${r.x.title}<br><span class="muted">第 ${r.x.book} 册</span></td><td>${h.d.slice(5)}</td><td class="${h.r >= h.n - 2 ? 'good' : 'bad'}">${h.m === 'learn' ? '学新课' : h.m === 'practice' ? '练一练' : '复习'} ${h.r}/${h.n}</td></tr>`).join('')).join('')}</table>` : '<p class="muted">还没有记录（这次改版之后开始记录）。</p>'}</div>
+    <a class="btn ghost" href="phonics_daily.html#pick">调整课程进度（跳到某一课）</a>
+    <button class="btn" id="backMap">← 回到课本地图</button>`;
+  bindWords(); $('#backMap').onclick = () => { location.hash = ''; render(); };
+}
+function ymd(off) { const d = new Date(); d.setDate(d.getDate() + off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+(function () {
+  const b = $('#pbtn'), label = b.textContent; let t = null;
+  const start = e => { e.preventDefault(); b.textContent = '继续按住…'; t = setTimeout(() => { stop(); report(); }, 2000); };
+  const stop = () => { clearTimeout(t); b.textContent = label; };
+  b.addEventListener('mousedown', start); b.addEventListener('touchstart', start, { passive: false });
+  ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => b.addEventListener(ev, stop));
+})();
+render();
+if (location.hash === '#parent') window.addEventListener('load', report);
+</script>
+<script src="../common/plan.js" data-module="english"></script>
+</body>
+</html>

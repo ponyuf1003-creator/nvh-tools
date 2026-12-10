@@ -89,11 +89,8 @@
               { t: `学 ${nn} 个新字`, ok: !!x.learn }, { t: '每日一读', ok: !!x.read }];
     }
     if (mod === 'english') {
-      const s = read('sight_words_v1'), x = (s && s.done && s.done[d]) || {}, due = Math.min(srsDue(s), 15);
       const ph = read('phonics_daily_v1'), pd = ph && ph.done && ph.done[d];
-      return [{ t: pd ? '拼读一课' : `拼读一课${ph && ph.label ? '：' + ph.label : ''}`, ok: !!pd },
-              { t: x.review ? '单词复习' : due ? `复习 ${due} 个单词` : '单词复习（今天没有）', ok: !!x.review || !due },
-              Object.keys((s && s.srs) || {}).length >= 92 ? { t: '高频词已全部学完', ok: true } : { t: '学 3 个新单词', ok: !!x.learn }];
+      return [{ t: `拼读一课${!pd && ph && ph.label ? '：' + ph.label : ''}`, ok: !!pd }];
     }
     if (mod === 'math') {
       const s = read('math_kingdom_v1'), x = s && s.done && s.done[d];
@@ -194,6 +191,7 @@
   const me = document.currentScript && document.currentScript.dataset.module;
   if (!me || !MODS[me]) return;
   const isExplore = me === 'explore';
+  if (isExplore && window.SP_PREVIEW) return;   // 家长预览：不上锁、不计时（见 common/preview.js）
 
   const css = `
   .sp-chip{position:fixed;left:12px;bottom:12px;z-index:400;background:rgba(43,42,68,.86);color:#fff;border-radius:999px;

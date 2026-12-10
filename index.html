@@ -97,6 +97,7 @@ const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 const STAMP = { full: '⭐', part: '🌗', none: '·', rest: '😴', pre: '' };
 const $ = s => document.querySelector(s);
 
+try { sessionStorage.removeItem('sp_preview'); } catch (e) {}   // 回到首页 = 结束家长预览
 function render() {
   SP.reload();
   const d = SP.today(), dt = SP.parse(d), plan = SP.planFor(d), rec = SP.syncToday();
@@ -189,6 +190,11 @@ function calendar(ym) {
 }
 
 function readJ(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
+function phonicsWeak() {
+  const s = readJ('phonics_daily_v1'), e = s.err || {};
+  const w = Object.keys(e).filter(k => e[k] >= 2).sort((a, b) => e[b] - e[a]);
+  return w.length ? `<div class="row"><div class="l">🦉 英语拼读</div><div class="muted">${w.slice(0, 24).join('、')}</div></div>` : '';
+}
 function weakList(key, label) {
   const s = readJ(key); if (!s.srs) return '';
   const w = Object.keys(s.srs).filter(k => (s.srs[k].wrong || 0) >= 2).map(k => k.replace(/^[LS]:/, '').replace(/v/g, 'ü'));
@@ -208,7 +214,7 @@ function parentSheet() {
       ${SP.ORDER.map(k => `<div class="row"><div class="l">${M[k].icon} ${M[k].name}</div><div class="bar"><i style="width:${(wsec[k] || 0) / maxS * 100}%;background:${M[k].color}"></i></div>
         <div class="muted" style="min-width:52px;text-align:right">${Math.round((wsec[k] || 0) / 60)} 分钟</div></div>`).join('')}
       <div class="sec-h" style="margin-top:12px"><span>🎯 需要多练的内容</span></div>
-      ${weakList('hanzi_island_v1', '🏝️ 识字') + weakList('pinyin_planet_v1', '🚀 拼音') + weakList('sight_words_v1', '🦉 英语') || '<p class="muted">暂时没有反复出错的内容，很棒！</p>'}
+      ${weakList('hanzi_island_v1', '🏝️ 识字') + weakList('pinyin_planet_v1', '🚀 拼音') + phonicsWeak() || '<p class="muted">暂时没有反复出错的内容，很棒！</p>'}
     </div>
     <div class="card"><div class="sec-h"><span>🎙️ 爸爸妈妈的鼓励语音</span></div>
       <p class="muted">孩子每完成一个学习或练习环节，会随机播放一句你录的鼓励。点数字可以试听。</p>
@@ -242,6 +248,9 @@ function parentSheet() {
       <div class="row" style="border:none"><div class="l">🔭 博物馆</div><div class="seg" style="flex:1">
         ${[15, 20, 30].map(n => `<button data-ecap="${n}" class="${set.exploreCap === n ? 'on' : ''}">${n} 分钟</button>`).join('')}</div></div>
       <p class="muted">到"计划时长"会提醒收尾，到"上限"会提示休息（家长可按住按钮再加 5 分钟）。博物馆到时间会自动回到首页，孩子自己不能延长。</p>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="link-btn" id="exPreview" style="flex:1;padding:12px">👀 预览博物馆</button>
+        <a class="link-btn" href="explore/catalog.html" style="flex:1;padding:12px;text-align:center;text-decoration:none">📋 内容总览</a></div>
+      <p class="muted">预览时不上锁、不计时，也不会改动孩子的进度，退出预览或关掉页面就恢复。</p>
       <button class="link-btn" id="exReset" style="margin-top:8px;width:100%;padding:12px">🔭 重置今天的博物馆（已用 ${Math.round(SP.seconds('explore') / 60)} 分钟）</button>
       <p class="muted">${(() => { const e = SP.exploreState(), open = (SP.data.flags[SP.today()] || {}).exploreOpen;
         return !e.todo.length ? '今天的学习已全部完成，博物馆已开放。' : open ? '⚠️ 今天的学习还没完成，但博物馆被家长直接开放了。' : '今天的学习还没完成，博物馆锁着。'; })()}
@@ -256,6 +265,7 @@ function parentSheet() {
   });
   m.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { set.mins[b.dataset.min] = +b.dataset.n; SP.save(); reopen(); });
   m.querySelectorAll('[data-cap]').forEach(b => b.onclick = () => { set.cap = +b.dataset.cap; SP.save(); reopen(); });
+  m.querySelector('#exPreview').onclick = () => { try { Object.keys(sessionStorage).filter(k => k.startsWith('pv:')).forEach(k => sessionStorage.removeItem(k)); sessionStorage.setItem('sp_preview', '1'); } catch (e) {} location.href = 'explore/'; };
   m.querySelector('#exReset').onclick = () => { if (!confirm('重置今天的博物馆吗？已用时间清零，并恢复为完成今天的学习后才能开放。')) return; SP.resetExploreToday(); reopen(); };
   m.querySelectorAll('[data-ecap]').forEach(b => b.onclick = () => { set.exploreCap = +b.dataset.ecap; SP.save(); reopen(); });
   m.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { set.mode = b.dataset.mode; SP.save(); reopen(); });

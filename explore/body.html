@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script src="../common/preview.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>身体的小问号 · 探索博物馆</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤧</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#EEF3FB; --ink:#232B3D; --muted:#6B7690; --green:#E07A3A; --green-d:#AE5A25;
+        --blue:#3E6FE0; --gold:#D9A93A; --red:#E05555; --radius:22px; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--ink); min-height:100vh; user-select:none; }
+.wrap { max-width:560px; margin:0 auto; padding:16px 16px 40px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.back { text-decoration:none; color:var(--muted); font-weight:700; font-size:1.1rem;
+        background:#fff; border-radius:999px; padding:10px 20px; box-shadow:0 3px 0 rgba(0,0,0,.06); }
+.title { font-weight:900; font-size:1.15rem; }
+.stars-chip { background:#fff; border-radius:999px; padding:8px 14px; font-weight:800;
+              box-shadow:0 2px 0 rgba(0,0,0,.05); color:#E8A100; }
+.stars-chip.pop { animation:chippop .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes chippop { 50% { transform:scale(1.35); } }
+.card { background:#fff; border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 4px 0 rgba(0,0,0,.05); }
+.btn { display:block; width:100%; border:none; cursor:pointer; border-radius:18px; padding:16px;
+       font-size:1.15rem; font-weight:800; color:#fff; background:var(--green);
+       box-shadow:0 5px 0 var(--green-d); transition:transform .06s; font-family:inherit; }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--green-d); }
+.btn.ghost { background:#FCEDE3; color:var(--green-d); box-shadow:0 5px 0 #F3CDB3; }
+.btn.blue { background:var(--blue); box-shadow:0 5px 0 #2C52B3; }
+.btn + .btn { margin-top:12px; }
+.btn-hero { display:flex; align-items:center; gap:18px; background:linear-gradient(135deg,#E07A3A,#F3A877);
+            border-radius:var(--radius); padding:24px 22px; margin-bottom:14px; color:#fff;
+            box-shadow:0 6px 0 var(--green-d); transition:transform .08s; cursor:pointer; text-decoration:none; display:flex; }
+.btn-hero:active { transform:translateY(4px); box-shadow:0 2px 0 var(--green-d); }
+.btn-hero .icon { font-size:3.2rem; line-height:1; }
+.btn-hero .t { font-size:1.35rem; font-weight:900; }
+.btn-hero .d { opacity:.95; font-size:.94rem; margin-top:5px; font-weight:600; }
+.btn-hero.gold { background:linear-gradient(135deg,#D9A93A,#F0C563); box-shadow:0 6px 0 #B3862A; }
+.emoji-big { text-align:center; font-size:5.6rem; line-height:1.1; margin-bottom:4px; }
+.card-title { text-align:center; font-weight:900; font-size:1.35rem; margin-bottom:10px; }
+.narr-box { font-size:1.12rem; line-height:1.85; color:var(--ink); background:#F5F8FC; border-radius:16px;
+            padding:16px; cursor:pointer; }
+.fact-box { margin-top:12px; background:#FFF7E3; border-radius:16px; padding:14px 16px; font-size:1.02rem;
+            line-height:1.7; cursor:pointer; border:2px dashed #E9CE85; }
+.fact-box b { color:var(--gold); }
+.speaker { display:block; margin:14px auto 4px; border:none; cursor:pointer; width:78px; height:78px;
+           border-radius:50%; background:var(--blue); color:#fff; font-size:2rem; box-shadow:0 5px 0 #2C52B3; }
+.speaker:active { transform:translateY(3px); box-shadow:0 2px 0 #2C52B3; }
+.dots { display:flex; gap:7px; justify-content:center; margin:0 0 10px; flex-wrap:wrap; }
+.dot { width:11px; height:11px; border-radius:50%; background:#DCE3F0; }
+.dot.on { background:var(--green); } .dot.now { background:var(--blue); transform:scale(1.3); }
+.q-title { text-align:center; font-weight:800; font-size:1.2rem; margin-bottom:4px; }
+.opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+.opt { background:#fff; border:3px solid #E3E8F2; border-radius:18px; font-size:1.2rem; font-weight:800;
+       padding:16px 8px; text-align:center; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.04); }
+.opt .oe { font-size:1.7rem; display:block; margin-bottom:2px; }
+.opt:active { transform:scale(.97); }
+.opt.right { background:#E7F6EC; border-color:var(--green); animation:pop .35s; }
+.opt.wrong { background:#FCEAEA; border-color:var(--red); animation:shake .4s; }
+.opt.wait { opacity:.35; pointer-events:none; }
+.opt.reading { opacity:1; border-color:#FFB020; background:#FFF6DF; transform:scale(1.04); transition:transform .2s; }
+@keyframes pop { 50% { transform:scale(1.08); } }
+@keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+.pbar { height:12px; background:#E3E8F2; border-radius:999px; overflow:hidden; margin-bottom:14px; }
+.pbar > i { display:block; height:100%; background:linear-gradient(90deg,#E07A3A,#F3A877); border-radius:999px; transition:width .4s; }
+.celebrate { text-align:center; padding:34px 10px; }
+.celebrate .big { font-size:4.6rem; animation:bounce 1s infinite alternate; }
+@keyframes bounce { to { transform:translateY(-12px); } }
+.celebrate h2 { margin:12px 0 6px; } .celebrate p { color:var(--muted); margin-bottom:20px; }
+.badge-wall { display:flex; gap:10px; justify-content:center; margin-top:10px; font-size:2.4rem; }
+.badge-wall span.locked { filter:grayscale(1); opacity:.3; }
+.topic-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.topic-row { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; background:#F5F8FC; cursor:pointer; }
+.topic-row .e { font-size:1.6rem; } .topic-row .t { flex:1; font-size:.95rem; font-weight:700; }
+.topic-row .st { font-size:1.1rem; }
+.coin-fly { position:fixed; width:48px; height:48px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFE566,#F5A623 55%,#B45309);
+  box-shadow:0 0 0 3px #F5A623,0 6px 18px rgba(245,166,35,.6);
+  display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:250;
+  animation:coinfly .85s cubic-bezier(.4,0,.2,1) forwards; }
+.coin-fly::after { content:'★'; font-size:22px; color:#92400E; font-weight:900; }
+@keyframes coinfly { 0%{transform:translate(0,0) scale(1.3) rotate(-15deg);opacity:1}
+  40%{transform:translate(calc(var(--tx)*.4),calc(var(--ty)*.3)) scale(1.6) rotate(25deg);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(.3) rotate(360deg);opacity:0} }
+.muted { color:var(--muted); font-size:.9rem; }
+.series { font-weight:900; color:var(--green-d); font-size:.95rem; margin:12px 2px 2px; }
+.series:first-child { margin-top:2px; }
+.series .new { background:#FFE7D6; color:#D9480F; border-radius:999px; padding:2px 10px; font-size:.75rem; margin-left:6px; }
+.bw { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:84px; }
+.bw small { font-size:.78rem; font-weight:800; color:var(--muted); }
+.bw.locked span { filter:grayscale(1); opacity:.3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="index.html">⬅️ 博物馆</a>
+    <div class="title">🤧 身体的小问号</div>
+    <div class="stars-chip">⭐ <span id="stars">0</span></div>
+  </div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const CARDS = [{"id": "bd01", "emoji": "🤧", "title": "为什么会打喷嚏？", "narr": "鼻子里有细细的鼻毛和黏黏的鼻涕，专门拦住灰尘和细菌。要是有灰尘、花粉钻进鼻子，或者鼻子被冷风一吹，身体就会“阿嚏”一声，用一股很快的气流把它们赶出去。", "fact": "打喷嚏的时候，眼睛几乎都会自己闭上。打喷嚏要用纸巾或胳膊肘挡住，别把细菌喷给别人。"}, {"id": "bd02", "emoji": "🥱", "title": "为什么会打哈欠？", "narr": "困了、累了或者觉得无聊的时候，我们常常会张大嘴巴打哈欠。科学家还在研究它的秘密，有一种说法是：打哈欠能吸进很多空气，让大脑凉快一点、清醒一点。", "fact": "哈欠会“传染”：看到别人打哈欠，你也很容易跟着打一个，连小狗也会被主人传染！"}, {"id": "bd03", "emoji": "😯", "title": "为什么会打嗝？", "narr": "在肺的下面，有一块像小鼓皮一样的肌肉，叫膈肌，它帮我们呼吸。吃得太快、太饱，或者喝了冰水，膈肌会突然抽一下，空气一下子冲进喉咙，就发出“嗝”的声音。", "fact": "打嗝了，可以慢慢喝几小口温水，或者深吸一口气憋一会儿，常常就停了。"}, {"id": "bd04", "emoji": "🫃", "title": "肚子为什么咕咕叫？", "narr": "我们的胃和肠子一直在一挤一挤地动，把食物往前推。肚子饿的时候，里面没有多少食物，只剩下空气和水，被挤来挤去，就发出了“咕噜咕噜”的声音。", "fact": "吃饱以后肚子其实也会叫，只是声音被食物挡住，变小了。"}, {"id": "bd05", "emoji": "😢", "title": "为什么会流眼泪？", "narr": "眼睛上方有一个小小的泪腺，一直在分泌泪水。我们每眨一次眼，泪水就像小雨刷一样把眼睛擦干净、弄湿润。伤心、疼痛或者沙子进了眼睛，泪水就会多得流出来。", "fact": "眼睛和鼻子之间有一条小管道，所以大哭的时候，鼻涕也会跟着流出来。"}, {"id": "bd06", "emoji": "🧻", "title": "鼻涕是从哪里来的？", "narr": "鼻子里面有一层软软的黏膜，每天都在做鼻涕。鼻涕黏黏的，能粘住吸进来的灰尘和细菌，保护我们的肺。感冒的时候，身体在和病毒打仗，鼻涕就会变得特别多。", "fact": "擤鼻涕要轻轻的，按住一边鼻孔，擤完一边再擤另一边。"}, {"id": "bd07", "emoji": "🥶", "title": "为什么会起鸡皮疙瘩？", "narr": "天冷或者害怕的时候，皮肤上每根汗毛下面的小肌肉会收紧，把汗毛拉得竖起来，皮肤上就鼓起一个个小疙瘩，像拔了毛的鸡皮一样，所以叫鸡皮疙瘩。", "fact": "小猫生气时毛会竖起来，显得个子更大，这和我们起鸡皮疙瘩是一个道理。"}, {"id": "bd08", "emoji": "💦", "title": "为什么会出汗？", "narr": "跑步、晒太阳的时候，身体会变热。皮肤上有很多很小的汗腺，会冒出汗水。汗水在皮肤上慢慢变干，就把热量带走了，身体就凉快下来。出汗是身体的“小空调”。", "fact": "出了很多汗以后，要记得多喝水，把流走的水分补回来。"}, {"id": "bd09", "emoji": "💭", "title": "为什么会做梦？", "narr": "我们睡着以后，大脑并没有完全休息，有时候它还很忙，在整理白天看到、听到的事情，这时候就会做梦。每个人每天晚上都会做好几个梦，只是醒来后大多忘记了。", "fact": "做梦的时候，眼珠会在眼皮下面快快地转来转去。"}, {"id": "bd10", "emoji": "📏", "title": "小朋友为什么会长高？", "narr": "我们的骨头两头有一块会生长的地方，骨头在那里一点点变长，人就长高了。帮助长高的生长激素，大多是在晚上熟睡的时候分泌的，所以早睡、多运动、好好吃饭，才能长得高。", "fact": "早上起床时，人会比晚上睡觉前稍微高一点点！"}, {"id": "bd11", "emoji": "👅", "title": "舌头怎么尝出酸甜苦辣？", "narr": "舌头上有很多小小的味蕾，像一个个小侦探，能尝出酸、甜、苦、咸和鲜的味道。不过“辣”其实不是一种味道，而是舌头感到的一种“痛”，所以吃辣会觉得嘴巴火辣辣的。", "fact": "小朋友的味蕾比大人多，所以有些菜小朋友会觉得特别苦。"}, {"id": "bd12", "emoji": "👃", "title": "鼻子怎么闻到气味？", "narr": "花香、饭香会变成看不见的小颗粒飘在空气里。我们吸气的时候，它们钻进鼻子，碰到鼻子深处的嗅觉细胞，大脑就知道“这是香蕉味”“这是臭袜子味”。", "fact": "感冒鼻子堵住的时候，吃什么都觉得没味道，因为闻和尝是一起工作的。"}, {"id": "bd13", "emoji": "👂", "title": "耳朵怎么听见声音？", "narr": "声音是空气在振动。振动钻进耳朵，碰到里面一层薄薄的鼓膜，鼓膜就跟着振动起来，再通过几块小小的骨头传给耳朵深处，大脑就听到了声音。", "fact": "人身上最小的骨头就藏在耳朵里，叫镫骨，比一粒米还小。"}, {"id": "bd14", "emoji": "🖐️", "title": "皮肤有什么本领？", "narr": "皮肤是身体最大的器官，像一件会长大的外衣，把我们全身包起来，挡住细菌，保住水分。皮肤还能感觉冷、热、痛和痒，热了会出汗帮身体降温。", "fact": "皮肤一直在更新，旧的皮肤细胞会变成小皮屑掉下来，家里的灰尘里就有它们。"}, {"id": "bd15", "emoji": "💇", "title": "剪头发、剪指甲为什么不疼？", "narr": "头发和指甲露在外面的部分，是由已经不再活着的细胞变成的，里面没有能感觉疼痛的神经，所以剪掉不疼。可是头发的根部和指甲下面是活的，拔头发就会疼。", "fact": "指甲每个月大约长三毫米，手指甲比脚趾甲长得快。"}, {"id": "bd16", "emoji": "👆", "title": "为什么每个人的指纹都不一样？", "narr": "看看手指肚，上面有一圈一圈弯弯的花纹，这就是指纹。它能帮我们拿稳东西。每个人的指纹都不一样，连长得一模一样的双胞胎，指纹也不同，所以指纹可以用来开手机。", "fact": "考拉也有指纹，而且和人的指纹非常像！"}, {"id": "bd17", "emoji": "💓", "title": "跑步后心跳为什么变快？", "narr": "心脏像一个水泵，把血液送到全身，血液里带着氧气。跑步时，腿上的肌肉干活很辛苦，需要更多氧气，心脏就跳得更快，呼吸也变得又快又深，好把氧气送过去。", "fact": "用手指轻轻按住手腕或脖子，就能摸到心跳一下一下的跳动。"}, {"id": "bd18", "emoji": "🩹", "title": "伤口怎么长好？", "narr": "皮肤破了流血，血液里的小帮手血小板会马上赶来，把伤口堵住，变成一块硬硬的痂。痂下面，新的皮肤在悄悄长出来。等新皮肤长好，痂就会自己掉下来。", "fact": "不要用手抠伤口上的痂，不然伤口会好得更慢，还可能留下疤。"}, {"id": "bd19", "emoji": "🦵", "title": "腿为什么会发麻？", "narr": "盘腿坐得太久，腿被压住，里面的神经和血管也被压住了，消息传不过去，腿就会又麻又像有小针在扎。站起来慢慢活动一下，过一会儿就好了。", "fact": "腿麻的时候先别急着跑，慢慢走几步，免得摔倒。"}, {"id": "bd20", "emoji": "✍️", "title": "为什么有人用左手？", "narr": "大多数人习惯用右手，也有大约十个人里有一个人习惯用左手。用哪只手，和大脑的分工有关，并不是谁更聪明、谁更笨。左手和右手，都是好手。", "fact": "有些乐器和剪刀，专门为习惯用左手的人做了特别的款式。"}];
+const QUIZ = [{"id": "bdq01", "card": "bd01", "q": "打喷嚏是为了做什么？", "opts": [["把灰尘赶出鼻子", "", 1], ["让眼睛变大", "", 0], ["让肚子变饱", "", 0], ["让头发变长", "", 0]]}, {"id": "bdq02", "card": "bd02", "q": "看到别人打哈欠，你会怎样？", "opts": [["很容易也跟着打哈欠", "", 1], ["马上打喷嚏", "", 0], ["开始打嗝", "", 0], ["长高一点", "", 0]]}, {"id": "bdq03", "card": "bd03", "q": "打嗝是哪块肌肉突然抽了一下？", "opts": [["膈肌", "", 1], ["腿上的肌肉", "", 0], ["舌头", "", 0], ["手指", "", 0]]}, {"id": "bdq04", "card": "bd04", "q": "肚子饿的时候为什么会咕咕叫？", "opts": [["胃和肠子挤着空气和水", "", 1], ["肚子里有小青蛙", "", 0], ["心脏在唱歌", "", 0], ["骨头在长高", "", 0]]}, {"id": "bdq05", "card": "bd05", "q": "我们每次眨眼，泪水在做什么？", "opts": [["擦干净眼睛，让眼睛湿润", "", 1], ["让眼睛变颜色", "", 0], ["帮我们听声音", "", 0], ["帮我们闻味道", "", 0]]}, {"id": "bdq06", "card": "bd06", "q": "鼻涕有什么用？", "opts": [["粘住灰尘和细菌", "", 1], ["帮我们长高", "", 0], ["让我们跑得快", "", 0], ["帮我们尝味道", "", 0]]}, {"id": "bdq07", "card": "bd07", "q": "什么时候容易起鸡皮疙瘩？", "opts": [["天冷或者害怕的时候", "", 1], ["吃饱饭的时候", "", 0], ["刷牙的时候", "", 0], ["睡着的时候", "", 0]]}, {"id": "bdq08", "card": "bd08", "q": "出汗能帮身体做什么？", "opts": [["降温，让身体凉快", "", 1], ["让身体变热", "", 0], ["让头发变长", "", 0], ["让牙齿变白", "", 0]]}, {"id": "bdq09", "card": "bd09", "q": "我们睡着以后，大脑在做什么？", "opts": [["有时还在整理白天的事情", "", 1], ["完全停止工作", "", 0], ["跑到外面玩", "", 0], ["在长头发", "", 0]]}, {"id": "bdq10", "card": "bd10", "q": "帮助长高的生长激素，大多在什么时候分泌？", "opts": [["晚上熟睡的时候", "", 1], ["吃糖的时候", "", 0], ["看电视的时候", "", 0], ["生气的时候", "", 0]]}, {"id": "bdq11", "card": "bd11", "q": "吃辣的时候，舌头感到的其实是什么？", "opts": [["一种痛的感觉", "", 1], ["甜味", "", 0], ["咸味", "", 0], ["没有感觉", "", 0]]}, {"id": "bdq12", "card": "bd12", "q": "感冒鼻子堵住时，为什么吃东西没味道？", "opts": [["闻和尝是一起工作的", "", 1], ["舌头睡着了", "", 0], ["饭菜变了", "", 0], ["牙齿掉了", "", 0]]}, {"id": "bdq13", "card": "bd13", "q": "人身上最小的骨头藏在哪里？", "opts": [["耳朵里", "", 1], ["脚趾里", "", 0], ["鼻子里", "", 0], ["手指里", "", 0]]}, {"id": "bdq14", "card": "bd14", "q": "身体最大的器官是什么？", "opts": [["皮肤", "", 1], ["眼睛", "", 0], ["心脏", "", 0], ["牙齿", "", 0]]}, {"id": "bdq15", "card": "bd15", "q": "剪头发为什么不疼？", "opts": [["露在外面的头发里没有感觉疼痛的神经", "", 1], ["剪刀是软的", "", 0], ["头发会睡觉", "", 0], ["因为天气冷", "", 0]]}, {"id": "bdq16", "card": "bd16", "q": "下面哪种说法是对的？", "opts": [["双胞胎的指纹也不一样", "", 1], ["每个人的指纹都一样", "", 0], ["大人没有指纹", "", 0], ["指纹会每天变", "", 0]]}, {"id": "bdq17", "card": "bd17", "q": "跑步时心跳为什么变快？", "opts": [["要把更多氧气送给肌肉", "", 1], ["心脏想休息", "", 0], ["因为口渴了", "", 0], ["因为想睡觉", "", 0]]}, {"id": "bdq18", "card": "bd18", "q": "伤口上结了痂，应该怎么做？", "opts": [["不要抠，让它自己掉", "", 1], ["马上把它抠掉", "", 0], ["用嘴咬掉", "", 0], ["涂上胶水", "", 0]]}, {"id": "bdq19", "card": "bd19", "q": "盘腿坐久了腿发麻，应该怎么办？", "opts": [["慢慢站起来活动一下", "", 1], ["马上快跑", "", 0], ["继续坐着不动", "", 0], ["用力拍打", "", 0]]}, {"id": "bdq20", "card": "bd20", "q": "习惯用左手的小朋友怎么样？", "opts": [["和用右手的小朋友一样好", "", 1], ["比较笨", "", 0], ["不能写字", "", 0], ["一定要改成右手", "", 0]]}];
+const HALL = {"badges": [{"n": 10, "name": "身体小侦探", "icon": "🤧🏅"}, {"n": 20, "name": "身体小博士", "icon": "🤧🎓"}]};
+const CMAP = {}; CARDS.forEach(c => CMAP[c.id] = c);
+const SERIES = ['第一辑', '第二辑', '第三辑', '第四辑'];
+const MULTI = HALL.badges.length > 1;
+
+/* ============ 存储 ============ */
+const KEY = 'museum_body_v1';
+let S = null;
+function load() { if (S) return S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!S) S = {};
+  S.read = S.read || {};           // cardId -> true
+  S.stars = S.stars || 0;
+  S.badge = S.badge || false;      // 第一辑勋章（第二辑勋章存 badge2）
+  S.bestQuiz = S.bestQuiz || 0;
+  return S; }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ============ 分辑与勋章 ============ */
+const has = t => t === 0 ? !!load().badge : !!load()['badge' + (t + 1)];
+function give(t) { if (t === 0) S.badge = true; else S['badge' + (t + 1)] = true; }
+const tierCards = t => CARDS.slice(t ? HALL.badges[t - 1].n : 0, HALL.badges[t].n);
+const tierRead = t => tierCards(t).every(c => load().read[c.id]);
+const tierOf = id => { const i = CARDS.findIndex(c => c.id === id); return HALL.badges.findIndex(b => i < b.n); };
+function curTier() { for (let t = 0; t < HALL.badges.length; t++) if (!has(t)) return t; return -1; }
+const readNum = () => CARDS.filter(c => load().read[c.id]).length;
+
+/* ============ 语音（预录音频） ============ */
+let _audio = null;
+function speak(id, onEnd) {
+  if (_audio) { try { _audio.pause(); } catch(e) {} _audio = null; }
+  const a = new Audio('audio/' + encodeURIComponent(id) + '.m4a');
+  _audio = a; let fired = false;
+  const end = () => { if (fired || _audio !== a) return; fired = true; if (onEnd) onEnd(); };
+  a.onended = end; a.onerror = end; a.play().catch(end);
+  if (onEnd) setTimeout(end, 15000);     // 个别设备不回调"播完"，兜底继续
+}
+
+/* ============ 特效 ============ */
+function shuffle(a) { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function sfx(ok) { try { const ctx = sfx._c || (sfx._c = new (window.AudioContext||window.webkitAudioContext)());
+  (ok ? [[523,0],[659,.12],[784,.24]] : [[300,0],[240,.16]]).forEach(([f,d]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination);
+    o.type = ok ? 'sine' : 'sawtooth'; o.frequency.value = f; const t = ctx.currentTime + d;
+    g.gain.setValueAtTime(ok ? .25 : .15, t); g.gain.exponentialRampToValueAtTime(.001, t+.25); o.start(t); o.stop(t+.3); });
+  } catch(e) {} }
+function coinBurst(anchor, n) { n = n||3; const dst = document.querySelector('.stars-chip'); if (!anchor || !dst) return;
+  const s = anchor.getBoundingClientRect(), d = dst.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => { sfx(true);
+    const el = document.createElement('div'); el.className = 'coin-fly';
+    const sx = s.left+s.width/2-24+(Math.random()*70-35), sy = s.top+s.height/2-24;
+    el.style.left = sx+'px'; el.style.top = sy+'px';
+    el.style.setProperty('--tx',(d.left+d.width/2-sx-24)+'px'); el.style.setProperty('--ty',(d.top+d.height/2-sy-24)+'px');
+    document.body.appendChild(el);
+    setTimeout(() => { el.remove(); dst.classList.remove('pop'); void dst.offsetWidth; dst.classList.add('pop'); }, 830);
+  }, i*170); }
+function confetti() { const cols = ['#E07A3A','#3E6FE0','#D9A93A','#E05555','#F3A877'];
+  for (let i = 0; i < 30; i++) { const d = document.createElement('div');
+    d.style.cssText = `position:fixed;top:-12px;left:${Math.random()*100}vw;width:10px;height:10px;z-index:98;pointer-events:none;
+      background:${cols[i%cols.length]};border-radius:${Math.random()>.5?'50%':'2px'};transition:transform ${1.6+Math.random()}s ease-in,opacity 2.2s;`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = `translateY(${100+Math.random()*15}vh) rotate(${Math.random()*720}deg)`; d.style.opacity = '0'; });
+    setTimeout(() => d.remove(), 2600); } }
+
+/* ============ 界面 ============ */
+const stage = () => document.getElementById('stage');
+let readIdx = 0, readQueue = [];
+
+function home() {
+  load();
+  document.getElementById('stars').textContent = S.stars;
+  const readCount = readNum(), t = curTier();
+  const unread = CARDS.filter(c => !S.read[c.id]);
+
+  let hero;
+  if (t >= 0 && tierRead(t)) {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🎯</div><div><div class="t">去挑战测验</div><div class="d">${MULTI ? SERIES[t] : ''}全部读完啦，来赢「${HALL.badges[t].name}」勋章吧！</div></div></div>`;
+  } else if (unread.length) {
+    const ut = tierOf(unread[0].id), fresh = ut > 0 && !tierCards(ut).some(c => S.read[c.id]);
+    hero = fresh
+      ? `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">🆕</div><div><div class="t">${SERIES[ut]}开放啦</div><div class="d">有 ${tierCards(ut).length} 张新知识卡，快来探索吧！</div></div></div>`
+      : `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">▶️</div><div><div class="t">${readCount ? '继续探索' : '开始探索'}</div><div class="d">已读 ${readCount} / ${CARDS.length} 个知识卡</div></div></div>`;
+  } else {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🏆</div><div><div class="t">${HALL.badges[HALL.badges.length - 1].name}</div><div class="d">再测一次，挑战满分！</div></div></div>`;
+  }
+
+  const row = c => `
+    <div class="topic-row" onclick="openCard('${c.id}')">
+      <span class="e">${c.emoji}</span><span class="t">${c.title}</span>
+      <span class="st">${S.read[c.id] ? '✅' : '⬜'}</span>
+    </div>`;
+  const rows = HALL.badges.map((b, k) => (MULTI ? `<div class="series">${SERIES[k]}${k && !tierCards(k).some(c => S.read[c.id]) ? '<span class="new">新</span>' : ''}</div>` : '')
+    + tierCards(k).map(row).join('')).join('');
+  const wall = HALL.badges.map((b, k) => `<div class="bw ${has(k) ? '' : 'locked'}"><span>${b.icon}</span><small>${b.name}</small></div>`).join('');
+
+  stage().innerHTML = `${hero}
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px">📚 知识卡片（点击可单独复习）</div>
+      <div class="topic-list">${rows}</div>
+    </div>
+    ${S.badge || MULTI ? `<div class="card" style="text-align:center"><div style="font-weight:800;margin-bottom:8px">🎖️ 我的勋章</div><div class="badge-wall">${wall}</div></div>` : ''}`;
+}
+
+/* —— 阅读流程 —— */
+function startReading() {
+  const unread = CARDS.filter(c => !load().read[c.id]);
+  const t = unread.length ? tierOf(unread[0].id) : 0;
+  readQueue = unread.filter(c => tierOf(c.id) === t); readIdx = 0; renderCard();
+}
+function openCard(id) { readQueue = [CMAP[id]]; readIdx = 0; renderCard(true); }
+
+function dots() { return `<div class="dots">${readQueue.map((_, i) =>
+  `<span class="dot${i < readIdx ? ' on' : i === readIdx ? ' now' : ''}"></span>`).join('')}</div>`; }
+
+function renderCard(single) {
+  if (readIdx >= readQueue.length) return single ? home() : readingDone();
+  const c = readQueue[readIdx];
+  stage().innerHTML = `
+    ${!single ? dots() : ''}
+    <div class="card">
+      <div class="emoji-big">${c.emoji}</div>
+      <div class="card-title">${c.title}</div>
+      <button class="speaker" onclick="speak('${c.id}-narr')">🔊</button>
+      <div class="narr-box" onclick="speak('${c.id}-narr')">${c.narr}</div>
+      <div class="fact-box" onclick="speak('${c.id}-fact')"><b>💡 你知道吗？</b>${c.fact} 🔊</div>
+    </div>
+    <button class="btn" onclick="nextCard('${c.id}', ${!!single})">${single ? '回到列表' : (readIdx < readQueue.length - 1 ? '下一个知识 ➡️' : '读完啦，去下一步 ➡️')}</button>`;
+  setTimeout(() => speak(c.id + '-narr'), 300);
+}
+function museumDay(kind) { try { const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let m = JSON.parse(localStorage.getItem('museum_day_v1')) || {}; if (m.date !== t) m = { date: t, cards: 0, quiz: false };
+  if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
+function nextCard(id, single) {
+  museumDay('card');
+  load(); S.read[id] = true; save();
+  if (single) return home();
+  readIdx++;
+  renderCard();
+}
+function readingDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  confetti();
+  const t = curTier(), ready = t >= 0 && tierRead(t);
+  const all = readNum() >= CARDS.length;
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">🌟</div><h2>今天的探索完成啦！</h2>
+      <p>${ready ? `${MULTI ? SERIES[t] + '的' : ''}知识卡都读完了，快去挑战测验吧！` : all ? '这个展厅的知识卡全读完啦，真了不起！' : '明天再来读更多知识卡～'}</p>
+      ${ready ? `<button class="btn" onclick="startQuiz()">去挑战测验 🎯</button>` : ''}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+/* —— 测验流程 —— */
+let quiz = [], qIdx = 0, qRight = 0, lock = false, quizTier = -1;
+function startQuiz() {
+  const t = curTier();
+  let pool;
+  if (t >= 0 && tierRead(t)) {           // 冲刺本辑勋章：只考这一辑
+    quizTier = t; const ids = new Set(tierCards(t).map(c => c.id));
+    pool = QUIZ.filter(q => ids.has(q.card));
+  } else {                                // 复测：从读过的卡里出题
+    quizTier = -1; pool = QUIZ.filter(q => load().read[q.card]);
+    if (pool.length < 6) pool = QUIZ.filter(q => tierOf(q.card) === 0);
+  }
+  // 勋章测验：随机 10 题；本辑题目不够 10 道时，从前面几辑补题
+  quiz = shuffle(pool).slice(0, 10);
+  if (quiz.length < 10) { const have = new Set(quiz.map(q => q.id));
+    quiz = quiz.concat(shuffle(QUIZ.filter(q => !have.has(q.id) && (quizTier < 0 ? true : tierOf(q.card) < quizTier))).slice(0, 10 - quiz.length)); }
+  quiz = shuffle(quiz); qIdx = 0; qRight = 0; renderQ();
+}
+function renderQ() {
+  lock = false;
+  if (qIdx >= quiz.length) return quizDone();
+  const q = quiz[qIdx];
+  const opts = shuffle(q.opts.slice());
+  const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
+  stage().innerHTML = `
+    <div class="pbar"><i style="width:${(qIdx/quiz.length*100)}%"></i></div>
+    <div class="card">
+      <div class="q-title">${q.q}</div>
+      <button class="speaker" onclick="readQ()">🔊</button>
+      <div class="opt-grid">
+        ${opts.map(([label, emoji, ok]) => `<div class="opt wait" onclick="pickQ(this,${ok},'${label}')">${showIcon ? `<span class="oe">${emoji}</span>` : ''}${label}</div>`).join('')}
+      </div>
+    </div>`;
+  curQ = q; curOpts = opts;
+  setTimeout(readQ, 300);
+}
+// 先读题，再逐个读选项（读到哪个亮哪个），全部读完才能作答 → 必须听完题目
+let curQ = null, curOpts = [], reading = false;
+function readQ() {
+  const idx = qIdx, els = [...document.querySelectorAll('.opt')];
+  if (!curQ || !els.length) return;
+  reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+  speak(curQ.id, () => {
+    let k = 0;
+    const next = () => {
+      if (idx !== qIdx || !reading) return;
+      els.forEach(e => e.classList.remove('reading'));
+      if (k >= curOpts.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+      const el = els[k]; el.classList.remove('wait'); el.classList.add('reading');
+      speak(curOpts[k][0], () => setTimeout(next, 250)); k++;
+    };
+    setTimeout(next, 350);
+  });
+}
+function pickQ(el, ok, label) {
+  if (lock || reading) return;
+  lock = true;
+  if (ok) { el.classList.add('right'); sfx(true); qRight++; speak(label); }
+  else { el.classList.add('wrong'); sfx(false); }
+  setTimeout(() => { qIdx++; renderQ(); }, ok ? 1100 : 1300);
+}
+function quizDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  museumDay('quiz');
+  load();
+  const pct = Math.round(qRight / quiz.length * 100);
+  const passed = pct >= 80;
+  const b = quizTier >= 0 ? HALL.badges[quizTier] : null;
+  let starMsg = '';
+  if (passed) {
+    if (b && !has(quizTier)) { give(quizTier); S.stars += 2; starMsg = `获得「${b.name}」勋章 + 2颗星星！`; }
+    else { S.stars += 1; starMsg = '得到一颗星星！'; }
+  }
+  S.bestQuiz = Math.max(S.bestQuiz, pct);
+  save();
+  document.getElementById('stars').textContent = S.stars;
+  if (passed) { coinBurst(stage(), 3); confetti(); }
+  const more = passed && b && CARDS.some(c => !S.read[c.id]);
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">${passed ? '🏆' : '💪'}</div>
+      <h2>答对 ${qRight} / ${quiz.length} 题！${starMsg}</h2>
+      <p>${passed ? (b ? `你是真正的${b.name}！` : '知识记得真牢，太棒啦！') : '再读一读知识卡，下次一定能拿到勋章～'}</p>
+      ${more ? `<button class="btn" onclick="startReading()">去读新的知识卡 🆕</button>` : `<button class="btn" onclick="startQuiz()">再测一次 🔁</button>`}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+home();
+</script>
+<script src="../common/plan.js" data-module="explore"></script>
+</body>
+</html>

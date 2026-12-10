@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script src="../common/preview.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>安全小卫士 · 探索博物馆</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#EEF3FB; --ink:#232B3D; --muted:#6B7690; --green:#D64545; --green-d:#A33232;
+        --blue:#3E6FE0; --gold:#D9A93A; --red:#E05555; --radius:22px; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--ink); min-height:100vh; user-select:none; }
+.wrap { max-width:560px; margin:0 auto; padding:16px 16px 40px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.back { text-decoration:none; color:var(--muted); font-weight:700; font-size:1.1rem;
+        background:#fff; border-radius:999px; padding:10px 20px; box-shadow:0 3px 0 rgba(0,0,0,.06); }
+.title { font-weight:900; font-size:1.15rem; }
+.stars-chip { background:#fff; border-radius:999px; padding:8px 14px; font-weight:800;
+              box-shadow:0 2px 0 rgba(0,0,0,.05); color:#E8A100; }
+.stars-chip.pop { animation:chippop .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes chippop { 50% { transform:scale(1.35); } }
+.card { background:#fff; border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 4px 0 rgba(0,0,0,.05); }
+.btn { display:block; width:100%; border:none; cursor:pointer; border-radius:18px; padding:16px;
+       font-size:1.15rem; font-weight:800; color:#fff; background:var(--green);
+       box-shadow:0 5px 0 var(--green-d); transition:transform .06s; font-family:inherit; }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--green-d); }
+.btn.ghost { background:#FCE5E5; color:var(--green-d); box-shadow:0 5px 0 #F3C2C2; }
+.btn.blue { background:var(--blue); box-shadow:0 5px 0 #2C52B3; }
+.btn + .btn { margin-top:12px; }
+.btn-hero { display:flex; align-items:center; gap:18px; background:linear-gradient(135deg,#D64545,#EE8080);
+            border-radius:var(--radius); padding:24px 22px; margin-bottom:14px; color:#fff;
+            box-shadow:0 6px 0 var(--green-d); transition:transform .08s; cursor:pointer; text-decoration:none; display:flex; }
+.btn-hero:active { transform:translateY(4px); box-shadow:0 2px 0 var(--green-d); }
+.btn-hero .icon { font-size:3.2rem; line-height:1; }
+.btn-hero .t { font-size:1.35rem; font-weight:900; }
+.btn-hero .d { opacity:.95; font-size:.94rem; margin-top:5px; font-weight:600; }
+.btn-hero.gold { background:linear-gradient(135deg,#D9A93A,#F0C563); box-shadow:0 6px 0 #B3862A; }
+.emoji-big { text-align:center; font-size:5.6rem; line-height:1.1; margin-bottom:4px; }
+.card-title { text-align:center; font-weight:900; font-size:1.35rem; margin-bottom:10px; }
+.narr-box { font-size:1.12rem; line-height:1.85; color:var(--ink); background:#F5F8FC; border-radius:16px;
+            padding:16px; cursor:pointer; }
+.fact-box { margin-top:12px; background:#FFF7E3; border-radius:16px; padding:14px 16px; font-size:1.02rem;
+            line-height:1.7; cursor:pointer; border:2px dashed #E9CE85; }
+.fact-box b { color:var(--gold); }
+.speaker { display:block; margin:14px auto 4px; border:none; cursor:pointer; width:78px; height:78px;
+           border-radius:50%; background:var(--blue); color:#fff; font-size:2rem; box-shadow:0 5px 0 #2C52B3; }
+.speaker:active { transform:translateY(3px); box-shadow:0 2px 0 #2C52B3; }
+.dots { display:flex; gap:7px; justify-content:center; margin:0 0 10px; flex-wrap:wrap; }
+.dot { width:11px; height:11px; border-radius:50%; background:#DCE3F0; }
+.dot.on { background:var(--green); } .dot.now { background:var(--blue); transform:scale(1.3); }
+.q-title { text-align:center; font-weight:800; font-size:1.2rem; margin-bottom:4px; }
+.opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+.opt { background:#fff; border:3px solid #E3E8F2; border-radius:18px; font-size:1.2rem; font-weight:800;
+       padding:16px 8px; text-align:center; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.04); }
+.opt .oe { font-size:1.7rem; display:block; margin-bottom:2px; }
+.opt:active { transform:scale(.97); }
+.opt.right { background:#E7F6EC; border-color:var(--green); animation:pop .35s; }
+.opt.wrong { background:#FCEAEA; border-color:var(--red); animation:shake .4s; }
+.opt.wait { opacity:.35; pointer-events:none; }
+.opt.reading { opacity:1; border-color:#FFB020; background:#FFF6DF; transform:scale(1.04); transition:transform .2s; }
+@keyframes pop { 50% { transform:scale(1.08); } }
+@keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+.pbar { height:12px; background:#E3E8F2; border-radius:999px; overflow:hidden; margin-bottom:14px; }
+.pbar > i { display:block; height:100%; background:linear-gradient(90deg,#D64545,#EE8080); border-radius:999px; transition:width .4s; }
+.celebrate { text-align:center; padding:34px 10px; }
+.celebrate .big { font-size:4.6rem; animation:bounce 1s infinite alternate; }
+@keyframes bounce { to { transform:translateY(-12px); } }
+.celebrate h2 { margin:12px 0 6px; } .celebrate p { color:var(--muted); margin-bottom:20px; }
+.badge-wall { display:flex; gap:10px; justify-content:center; margin-top:10px; font-size:2.4rem; }
+.badge-wall span.locked { filter:grayscale(1); opacity:.3; }
+.topic-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.topic-row { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; background:#F5F8FC; cursor:pointer; }
+.topic-row .e { font-size:1.6rem; } .topic-row .t { flex:1; font-size:.95rem; font-weight:700; }
+.topic-row .st { font-size:1.1rem; }
+.coin-fly { position:fixed; width:48px; height:48px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFE566,#F5A623 55%,#B45309);
+  box-shadow:0 0 0 3px #F5A623,0 6px 18px rgba(245,166,35,.6);
+  display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:250;
+  animation:coinfly .85s cubic-bezier(.4,0,.2,1) forwards; }
+.coin-fly::after { content:'★'; font-size:22px; color:#92400E; font-weight:900; }
+@keyframes coinfly { 0%{transform:translate(0,0) scale(1.3) rotate(-15deg);opacity:1}
+  40%{transform:translate(calc(var(--tx)*.4),calc(var(--ty)*.3)) scale(1.6) rotate(25deg);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(.3) rotate(360deg);opacity:0} }
+.muted { color:var(--muted); font-size:.9rem; }
+.series { font-weight:900; color:var(--green-d); font-size:.95rem; margin:12px 2px 2px; }
+.series:first-child { margin-top:2px; }
+.series .new { background:#FFE7D6; color:#D9480F; border-radius:999px; padding:2px 10px; font-size:.75rem; margin-left:6px; }
+.bw { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:84px; }
+.bw small { font-size:.78rem; font-weight:800; color:var(--muted); }
+.bw.locked span { filter:grayscale(1); opacity:.3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="index.html">⬅️ 博物馆</a>
+    <div class="title">🛡️ 安全小卫士</div>
+    <div class="stars-chip">⭐ <span id="stars">0</span></div>
+  </div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const CARDS = [{"id": "sf01", "emoji": "🚸", "title": "过马路要怎么走？", "narr": "过马路要走斑马线，看红绿灯：红灯停，绿灯行，黄灯亮了等一等。就算是绿灯，也要先看看左边、再看看右边，确认没有车开过来再走。过马路时不跑不闹，不看手机。", "fact": "小朋友个子矮，司机不容易看见，所以过马路要牵着大人的手。"}, {"id": "sf02", "emoji": "🚗", "title": "坐车为什么要用安全座椅？", "narr": "汽车突然刹车的时候，车里的人会被猛地往前甩。安全座椅和安全带能把我们稳稳地护住。小朋友要坐在后排的儿童安全座椅里，不能坐在副驾驶，也不能让大人抱着坐车。", "fact": "下车时要从靠马路边的右侧车门下，先看后面有没有车和自行车。"}, {"id": "sf03", "emoji": "🔥", "title": "着火了怎么办？", "narr": "发现着火，要马上大声告诉大人，拨打火警电话119。逃跑时用湿毛巾捂住口鼻，弯下腰，沿着墙边往安全出口走。千万不能坐电梯，也不能躲进衣柜和床底下。", "fact": "身上的衣服着火了，不要跑，要马上躺在地上打滚，把火压灭。"}, {"id": "sf04", "emoji": "🔌", "title": "插座和电线不能碰", "narr": "电看不见、摸不着，可是很危险。手指和小东西不能插进插座，湿手不能碰开关和电器，看到电线破了、露出铜丝，要离远一点并告诉大人。", "fact": "如果看到有人触电，不能直接用手去拉他，要马上大声叫大人。"}, {"id": "sf05", "emoji": "🌊", "title": "在水边玩要注意什么？", "narr": "小朋友不能自己去河边、池塘边和水库边玩，游泳一定要有大人陪着，在正规的游泳池里游。看到有人落水，不能自己跳下去救，要大声呼救，找大人帮忙，拨打110。", "fact": "水看起来很浅，可能底下很深，冬天结冰的河面也可能一踩就破。"}, {"id": "sf06", "emoji": "🧭", "title": "和爸爸妈妈走散了怎么办？", "narr": "在商场、公园和爸爸妈妈走散了，不要乱跑，也不要跟陌生人走。可以站在原地等，或者去找穿制服的工作人员、警察叔叔阿姨，或者收银台的阿姨帮忙，告诉他们爸爸妈妈的名字和电话。", "fact": "小朋友要把爸爸或妈妈的手机号码背得滚瓜烂熟！"}, {"id": "sf07", "emoji": "🍬", "title": "陌生人给的东西能要吗？", "narr": "不认识的人给糖果、玩具，或者说“我带你去找妈妈”，都不能要、不能跟着走。可以大声说“不用了，谢谢”，然后马上跑到爸爸妈妈或者老师身边，把这件事告诉他们。", "fact": "真正的好人，不会让小朋友瞒着爸爸妈妈跟他走。"}, {"id": "sf08", "emoji": "☎️", "title": "记住三个求助电话", "narr": "遇到危险，可以拨打求助电话：110找警察，119是火警，120叫救护车。打电话时要说清楚发生了什么事、在什么地方，不要乱挂电话。这些电话不能拿来开玩笑。", "fact": "在路上遇到交通事故，还可以拨打122。"}, {"id": "sf09", "emoji": "🔪", "title": "厨房里的危险", "narr": "厨房里有锋利的刀，有很烫的锅和开水，还有燃气灶。小朋友不能自己开火、玩刀，端热汤要请大人来。闻到怪怪的燃气味，不能开灯、不能打火，要马上告诉大人，打开窗户。", "fact": "锅把手要朝向里面，这样就不会被人不小心碰翻。"}, {"id": "sf10", "emoji": "⚠️", "title": "认识安全标志", "narr": "安全标志会用颜色告诉我们：红色的圆圈加一条斜线是“禁止”，表示不能做；黄色的三角形是“警告”，表示要小心；绿色的标志告诉我们安全出口和逃生的方向。", "fact": "商场和电影院的门口上方，都亮着绿色的“安全出口”小人标志。"}, {"id": "sf11", "emoji": "🛗", "title": "坐电梯的规矩", "narr": "坐电梯不能在里面蹦蹦跳跳，不能用手扒电梯门，门快关上时不要冲进去。要是电梯突然停住，不要害怕，按下警铃按钮，等待救援，不要自己扒门爬出去。", "fact": "着火和地震的时候，不能坐电梯，要走楼梯。"}, {"id": "sf12", "emoji": "🪟", "title": "窗户和阳台不能爬", "narr": "小朋友不能爬窗台、阳台的栏杆，也不能在窗边、阳台上追逐打闹，更不能把身子探出窗外。窗户边不要放椅子和箱子，免得小朋友踩着爬上去。", "fact": "纱窗是用来挡蚊子的，挡不住人，千万不能靠在纱窗上。"}, {"id": "sf13", "emoji": "🔘", "title": "小东西不能放进嘴巴和鼻子", "narr": "纽扣电池、磁力珠、硬币、豆子这些小东西，放进嘴巴、鼻子或耳朵里非常危险，可能卡住喉咙，让人不能呼吸。吃东西的时候也不要边跑边吃、边笑边吃。", "fact": "纽扣电池要是被吞下去会伤到肠胃，一定要马上告诉大人，去医院。"}, {"id": "sf14", "emoji": "💊", "title": "不认识的药和果子不能吃", "narr": "药能治病，吃错了也能让人生病。有的药片看起来像糖果，可不能自己拿来吃。野外的果子、蘑菇也可能有毒，不认识的东西都不要放进嘴里。", "fact": "生病吃药，一定要听医生和爸爸妈妈的话，吃对药、吃对量。"}, {"id": "sf15", "emoji": "🐕", "title": "被小狗小猫抓伤了怎么办？", "narr": "不认识的狗和猫，不要去摸、去追，它们吃东西和睡觉的时候更不能打扰。要是被抓伤、咬伤了，要马上告诉大人，用肥皂和流动的清水冲洗伤口很长时间，再去医院打狂犬疫苗。", "fact": "遇到大狗朝你叫，不要转身就跑，要像木头人一样慢慢站好，不盯着它的眼睛。"}, {"id": "sf16", "emoji": "⛈️", "title": "打雷时不要躲在大树下", "narr": "雷雨天，闪电最喜欢找高高的东西。所以打雷时不能躲在大树下、电线杆旁边，也不要在空旷的操场上奔跑、举着雨伞。最好的办法是赶快进到房子里。", "fact": "在家里打雷的时候，最好别站在打开的窗户旁边。"}, {"id": "sf17", "emoji": "🎆", "title": "放烟花要注意什么？", "narr": "烟花爆竹很漂亮，但也会炸伤人、引起火灾。小朋友不能自己点烟花，要和大人一起，站得远远地看。不能对着人放，也不能捡没炸响的鞭炮来玩。", "fact": "很多城市为了安全和空气干净，规定在城里不能放烟花爆竹。"}, {"id": "sf18", "emoji": "🛝", "title": "滑梯和秋千怎么玩才安全？", "narr": "玩滑梯要排队，坐着从上往下滑，不能头朝下，也不要从下往上爬。别人荡秋千的时候，不要从秋千前面或后面走过，免得被撞到。", "fact": "夏天中午滑梯被太阳晒得很烫，玩之前先用手摸一摸。"}, {"id": "sf19", "emoji": "🙅", "title": "我的身体我做主", "narr": "小背心和小短裤盖住的地方，是我们身体的隐私部位，除了帮我们洗澡、看病的爸爸妈妈和医生，别人都不能看、不能摸。有人这样做，要大声说“不行”，马上离开，并告诉爸爸妈妈。", "fact": "让你不舒服的“秘密”是坏秘密，不用保守，要马上告诉信任的大人。"}, {"id": "sf20", "emoji": "🩸", "title": "流鼻血了怎么办？", "narr": "流鼻血时不要害怕，也不要仰起头，那样血会流进喉咙。应该坐下来，头稍微向前低，用手指捏住鼻子软软的地方，用嘴巴呼吸，捏住大约十分钟，血就慢慢止住了。", "fact": "天气干燥时容易流鼻血，多喝水、不抠鼻子，能少流鼻血。"}];
+const QUIZ = [{"id": "sfq01", "card": "sf01", "q": "过马路时，绿灯亮了应该怎么做？", "opts": [["先看左右，没有车再走", "", 1], ["闭着眼睛跑过去", "", 0], ["边走边看手机", "", 0], ["马上冲过去", "", 0]]}, {"id": "sfq02", "card": "sf02", "q": "小朋友坐车应该坐在哪里？", "opts": [["后排的儿童安全座椅里", "", 1], ["副驾驶座位上", "", 0], ["大人的怀里", "", 0], ["车窗旁边站着", "", 0]]}, {"id": "sfq03", "card": "sf03", "q": "着火逃跑时，下面哪种做法是对的？", "opts": [["用湿毛巾捂住口鼻，弯腰走", "", 1], ["坐电梯下楼", "", 0], ["躲进衣柜里", "", 0], ["回去拿玩具", "", 0]]}, {"id": "sfq04", "card": "sf04", "q": "下面哪种做法是安全的？", "opts": [["看到电线破了告诉大人", "", 1], ["湿手摸开关", "", 0], ["把钥匙插进插座", "", 0], ["拉触电的人", "", 0]]}, {"id": "sfq05", "card": "sf05", "q": "看到有人落水了，小朋友应该怎么办？", "opts": [["大声呼救，找大人帮忙", "", 1], ["自己跳下去救", "", 0], ["假装没看见", "", 0], ["扔石头", "", 0]]}, {"id": "sfq06", "card": "sf06", "q": "在商场和妈妈走散了，可以找谁帮忙？", "opts": [["穿制服的工作人员", "", 1], ["主动搭话的陌生人", "", 0], ["谁也不找，自己跑回家", "", 0], ["躲起来", "", 0]]}, {"id": "sfq07", "card": "sf07", "q": "陌生人说“我带你去找妈妈”，应该怎么办？", "opts": [["不跟他走，去找老师或家人", "", 1], ["马上跟他走", "", 0], ["接过他的糖果", "", 0], ["告诉他家里地址", "", 0]]}, {"id": "sfq08", "card": "sf08", "q": "叫救护车要拨打哪个电话？", "opts": [["120", "", 1], ["110", "", 0], ["119", "", 0], ["114", "", 0]]}, {"id": "sfq09", "card": "sf09", "q": "闻到燃气的怪味，应该怎么做？", "opts": [["不开灯，告诉大人，打开窗户", "", 1], ["马上开灯看看", "", 0], ["用打火机找一找", "", 0], ["关上窗户", "", 0]]}, {"id": "sfq10", "card": "sf10", "q": "绿色的安全标志告诉我们什么？", "opts": [["安全出口和逃生方向", "", 1], ["禁止进入", "", 0], ["这里有危险", "", 0], ["这里可以玩火", "", 0]]}, {"id": "sfq11", "card": "sf11", "q": "电梯突然停住了，应该怎么做？", "opts": [["按警铃，等待救援", "", 1], ["用手扒开电梯门", "", 0], ["在里面使劲跳", "", 0], ["爬出去", "", 0]]}, {"id": "sfq12", "card": "sf12", "q": "为什么不能靠在纱窗上？", "opts": [["纱窗挡不住人", "", 1], ["纱窗会唱歌", "", 0], ["纱窗太热了", "", 0], ["纱窗会变颜色", "", 0]]}, {"id": "sfq13", "card": "sf13", "q": "不小心吞下纽扣电池，应该怎么办？", "opts": [["马上告诉大人去医院", "", 1], ["不告诉任何人", "", 0], ["再吃一个", "", 0], ["多吃点糖", "", 0]]}, {"id": "sfq14", "card": "sf14", "q": "看到像糖果一样的药片，应该怎么做？", "opts": [["不自己吃，交给大人", "", 1], ["马上吃掉", "", 0], ["分给小朋友吃", "", 0], ["藏起来慢慢吃", "", 0]]}, {"id": "sfq15", "card": "sf15", "q": "被小狗咬伤以后，要去医院打什么疫苗？", "opts": [["狂犬疫苗", "", 1], ["流感疫苗", "", 0], ["不用打", "", 0], ["吃颗糖就好", "", 0]]}, {"id": "sfq16", "card": "sf16", "q": "打雷下雨时，最安全的地方是哪里？", "opts": [["房子里", "", 1], ["大树下", "", 0], ["电线杆旁边", "", 0], ["空旷的操场上", "", 0]]}, {"id": "sfq17", "card": "sf17", "q": "看到没炸响的鞭炮，应该怎么做？", "opts": [["不去捡，告诉大人", "", 1], ["捡起来玩", "", 0], ["放进口袋", "", 0], ["用火再点一次", "", 0]]}, {"id": "sfq18", "card": "sf18", "q": "玩滑梯的正确方法是哪个？", "opts": [["排队，坐着从上往下滑", "", 1], ["头朝下滑", "", 0], ["从下往上爬", "", 0], ["站在滑梯上跳", "", 0]]}, {"id": "sfq19", "card": "sf19", "q": "有人想摸你小背心、小短裤盖住的地方，应该怎么做？", "opts": [["大声说不行，并告诉爸爸妈妈", "", 1], ["保守秘密", "", 0], ["不说话", "", 0], ["让他摸", "", 0]]}, {"id": "sfq20", "card": "sf20", "q": "流鼻血时，头应该怎么放？", "opts": [["稍微向前低", "", 1], ["使劲向后仰", "", 0], ["倒立", "", 0], ["左右摇晃", "", 0]]}];
+const HALL = {"badges": [{"n": 10, "name": "安全小卫士", "icon": "🛡️🏅"}, {"n": 20, "name": "安全小队长", "icon": "🛡️🎓"}]};
+const CMAP = {}; CARDS.forEach(c => CMAP[c.id] = c);
+const SERIES = ['第一辑', '第二辑', '第三辑', '第四辑'];
+const MULTI = HALL.badges.length > 1;
+
+/* ============ 存储 ============ */
+const KEY = 'museum_safety_v1';
+let S = null;
+function load() { if (S) return S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!S) S = {};
+  S.read = S.read || {};           // cardId -> true
+  S.stars = S.stars || 0;
+  S.badge = S.badge || false;      // 第一辑勋章（第二辑勋章存 badge2）
+  S.bestQuiz = S.bestQuiz || 0;
+  return S; }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ============ 分辑与勋章 ============ */
+const has = t => t === 0 ? !!load().badge : !!load()['badge' + (t + 1)];
+function give(t) { if (t === 0) S.badge = true; else S['badge' + (t + 1)] = true; }
+const tierCards = t => CARDS.slice(t ? HALL.badges[t - 1].n : 0, HALL.badges[t].n);
+const tierRead = t => tierCards(t).every(c => load().read[c.id]);
+const tierOf = id => { const i = CARDS.findIndex(c => c.id === id); return HALL.badges.findIndex(b => i < b.n); };
+function curTier() { for (let t = 0; t < HALL.badges.length; t++) if (!has(t)) return t; return -1; }
+const readNum = () => CARDS.filter(c => load().read[c.id]).length;
+
+/* ============ 语音（预录音频） ============ */
+let _audio = null;
+function speak(id, onEnd) {
+  if (_audio) { try { _audio.pause(); } catch(e) {} _audio = null; }
+  const a = new Audio('audio/' + encodeURIComponent(id) + '.m4a');
+  _audio = a; let fired = false;
+  const end = () => { if (fired || _audio !== a) return; fired = true; if (onEnd) onEnd(); };
+  a.onended = end; a.onerror = end; a.play().catch(end);
+  if (onEnd) setTimeout(end, 15000);     // 个别设备不回调"播完"，兜底继续
+}
+
+/* ============ 特效 ============ */
+function shuffle(a) { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function sfx(ok) { try { const ctx = sfx._c || (sfx._c = new (window.AudioContext||window.webkitAudioContext)());
+  (ok ? [[523,0],[659,.12],[784,.24]] : [[300,0],[240,.16]]).forEach(([f,d]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination);
+    o.type = ok ? 'sine' : 'sawtooth'; o.frequency.value = f; const t = ctx.currentTime + d;
+    g.gain.setValueAtTime(ok ? .25 : .15, t); g.gain.exponentialRampToValueAtTime(.001, t+.25); o.start(t); o.stop(t+.3); });
+  } catch(e) {} }
+function coinBurst(anchor, n) { n = n||3; const dst = document.querySelector('.stars-chip'); if (!anchor || !dst) return;
+  const s = anchor.getBoundingClientRect(), d = dst.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => { sfx(true);
+    const el = document.createElement('div'); el.className = 'coin-fly';
+    const sx = s.left+s.width/2-24+(Math.random()*70-35), sy = s.top+s.height/2-24;
+    el.style.left = sx+'px'; el.style.top = sy+'px';
+    el.style.setProperty('--tx',(d.left+d.width/2-sx-24)+'px'); el.style.setProperty('--ty',(d.top+d.height/2-sy-24)+'px');
+    document.body.appendChild(el);
+    setTimeout(() => { el.remove(); dst.classList.remove('pop'); void dst.offsetWidth; dst.classList.add('pop'); }, 830);
+  }, i*170); }
+function confetti() { const cols = ['#D64545','#3E6FE0','#D9A93A','#E05555','#EE8080'];
+  for (let i = 0; i < 30; i++) { const d = document.createElement('div');
+    d.style.cssText = `position:fixed;top:-12px;left:${Math.random()*100}vw;width:10px;height:10px;z-index:98;pointer-events:none;
+      background:${cols[i%cols.length]};border-radius:${Math.random()>.5?'50%':'2px'};transition:transform ${1.6+Math.random()}s ease-in,opacity 2.2s;`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = `translateY(${100+Math.random()*15}vh) rotate(${Math.random()*720}deg)`; d.style.opacity = '0'; });
+    setTimeout(() => d.remove(), 2600); } }
+
+/* ============ 界面 ============ */
+const stage = () => document.getElementById('stage');
+let readIdx = 0, readQueue = [];
+
+function home() {
+  load();
+  document.getElementById('stars').textContent = S.stars;
+  const readCount = readNum(), t = curTier();
+  const unread = CARDS.filter(c => !S.read[c.id]);
+
+  let hero;
+  if (t >= 0 && tierRead(t)) {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🎯</div><div><div class="t">去挑战测验</div><div class="d">${MULTI ? SERIES[t] : ''}全部读完啦，来赢「${HALL.badges[t].name}」勋章吧！</div></div></div>`;
+  } else if (unread.length) {
+    const ut = tierOf(unread[0].id), fresh = ut > 0 && !tierCards(ut).some(c => S.read[c.id]);
+    hero = fresh
+      ? `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">🆕</div><div><div class="t">${SERIES[ut]}开放啦</div><div class="d">有 ${tierCards(ut).length} 张新知识卡，快来探索吧！</div></div></div>`
+      : `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">▶️</div><div><div class="t">${readCount ? '继续探索' : '开始探索'}</div><div class="d">已读 ${readCount} / ${CARDS.length} 个知识卡</div></div></div>`;
+  } else {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🏆</div><div><div class="t">${HALL.badges[HALL.badges.length - 1].name}</div><div class="d">再测一次，挑战满分！</div></div></div>`;
+  }
+
+  const row = c => `
+    <div class="topic-row" onclick="openCard('${c.id}')">
+      <span class="e">${c.emoji}</span><span class="t">${c.title}</span>
+      <span class="st">${S.read[c.id] ? '✅' : '⬜'}</span>
+    </div>`;
+  const rows = HALL.badges.map((b, k) => (MULTI ? `<div class="series">${SERIES[k]}${k && !tierCards(k).some(c => S.read[c.id]) ? '<span class="new">新</span>' : ''}</div>` : '')
+    + tierCards(k).map(row).join('')).join('');
+  const wall = HALL.badges.map((b, k) => `<div class="bw ${has(k) ? '' : 'locked'}"><span>${b.icon}</span><small>${b.name}</small></div>`).join('');
+
+  stage().innerHTML = `${hero}
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px">📚 知识卡片（点击可单独复习）</div>
+      <div class="topic-list">${rows}</div>
+    </div>
+    ${S.badge || MULTI ? `<div class="card" style="text-align:center"><div style="font-weight:800;margin-bottom:8px">🎖️ 我的勋章</div><div class="badge-wall">${wall}</div></div>` : ''}`;
+}
+
+/* —— 阅读流程 —— */
+function startReading() {
+  const unread = CARDS.filter(c => !load().read[c.id]);
+  const t = unread.length ? tierOf(unread[0].id) : 0;
+  readQueue = unread.filter(c => tierOf(c.id) === t); readIdx = 0; renderCard();
+}
+function openCard(id) { readQueue = [CMAP[id]]; readIdx = 0; renderCard(true); }
+
+function dots() { return `<div class="dots">${readQueue.map((_, i) =>
+  `<span class="dot${i < readIdx ? ' on' : i === readIdx ? ' now' : ''}"></span>`).join('')}</div>`; }
+
+function renderCard(single) {
+  if (readIdx >= readQueue.length) return single ? home() : readingDone();
+  const c = readQueue[readIdx];
+  stage().innerHTML = `
+    ${!single ? dots() : ''}
+    <div class="card">
+      <div class="emoji-big">${c.emoji}</div>
+      <div class="card-title">${c.title}</div>
+      <button class="speaker" onclick="speak('${c.id}-narr')">🔊</button>
+      <div class="narr-box" onclick="speak('${c.id}-narr')">${c.narr}</div>
+      <div class="fact-box" onclick="speak('${c.id}-fact')"><b>💡 你知道吗？</b>${c.fact} 🔊</div>
+    </div>
+    <button class="btn" onclick="nextCard('${c.id}', ${!!single})">${single ? '回到列表' : (readIdx < readQueue.length - 1 ? '下一个知识 ➡️' : '读完啦，去下一步 ➡️')}</button>`;
+  setTimeout(() => speak(c.id + '-narr'), 300);
+}
+function museumDay(kind) { try { const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let m = JSON.parse(localStorage.getItem('museum_day_v1')) || {}; if (m.date !== t) m = { date: t, cards: 0, quiz: false };
+  if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
+function nextCard(id, single) {
+  museumDay('card');
+  load(); S.read[id] = true; save();
+  if (single) return home();
+  readIdx++;
+  renderCard();
+}
+function readingDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  confetti();
+  const t = curTier(), ready = t >= 0 && tierRead(t);
+  const all = readNum() >= CARDS.length;
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">🌟</div><h2>今天的探索完成啦！</h2>
+      <p>${ready ? `${MULTI ? SERIES[t] + '的' : ''}知识卡都读完了，快去挑战测验吧！` : all ? '这个展厅的知识卡全读完啦，真了不起！' : '明天再来读更多知识卡～'}</p>
+      ${ready ? `<button class="btn" onclick="startQuiz()">去挑战测验 🎯</button>` : ''}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+/* —— 测验流程 —— */
+let quiz = [], qIdx = 0, qRight = 0, lock = false, quizTier = -1;
+function startQuiz() {
+  const t = curTier();
+  let pool;
+  if (t >= 0 && tierRead(t)) {           // 冲刺本辑勋章：只考这一辑
+    quizTier = t; const ids = new Set(tierCards(t).map(c => c.id));
+    pool = QUIZ.filter(q => ids.has(q.card));
+  } else {                                // 复测：从读过的卡里出题
+    quizTier = -1; pool = QUIZ.filter(q => load().read[q.card]);
+    if (pool.length < 6) pool = QUIZ.filter(q => tierOf(q.card) === 0);
+  }
+  // 勋章测验：随机 10 题；本辑题目不够 10 道时，从前面几辑补题
+  quiz = shuffle(pool).slice(0, 10);
+  if (quiz.length < 10) { const have = new Set(quiz.map(q => q.id));
+    quiz = quiz.concat(shuffle(QUIZ.filter(q => !have.has(q.id) && (quizTier < 0 ? true : tierOf(q.card) < quizTier))).slice(0, 10 - quiz.length)); }
+  quiz = shuffle(quiz); qIdx = 0; qRight = 0; renderQ();
+}
+function renderQ() {
+  lock = false;
+  if (qIdx >= quiz.length) return quizDone();
+  const q = quiz[qIdx];
+  const opts = shuffle(q.opts.slice());
+  const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
+  stage().innerHTML = `
+    <div class="pbar"><i style="width:${(qIdx/quiz.length*100)}%"></i></div>
+    <div class="card">
+      <div class="q-title">${q.q}</div>
+      <button class="speaker" onclick="readQ()">🔊</button>
+      <div class="opt-grid">
+        ${opts.map(([label, emoji, ok]) => `<div class="opt wait" onclick="pickQ(this,${ok},'${label}')">${showIcon ? `<span class="oe">${emoji}</span>` : ''}${label}</div>`).join('')}
+      </div>
+    </div>`;
+  curQ = q; curOpts = opts;
+  setTimeout(readQ, 300);
+}
+// 先读题，再逐个读选项（读到哪个亮哪个），全部读完才能作答 → 必须听完题目
+let curQ = null, curOpts = [], reading = false;
+function readQ() {
+  const idx = qIdx, els = [...document.querySelectorAll('.opt')];
+  if (!curQ || !els.length) return;
+  reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+  speak(curQ.id, () => {
+    let k = 0;
+    const next = () => {
+      if (idx !== qIdx || !reading) return;
+      els.forEach(e => e.classList.remove('reading'));
+      if (k >= curOpts.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+      const el = els[k]; el.classList.remove('wait'); el.classList.add('reading');
+      speak(curOpts[k][0], () => setTimeout(next, 250)); k++;
+    };
+    setTimeout(next, 350);
+  });
+}
+function pickQ(el, ok, label) {
+  if (lock || reading) return;
+  lock = true;
+  if (ok) { el.classList.add('right'); sfx(true); qRight++; speak(label); }
+  else { el.classList.add('wrong'); sfx(false); }
+  setTimeout(() => { qIdx++; renderQ(); }, ok ? 1100 : 1300);
+}
+function quizDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  museumDay('quiz');
+  load();
+  const pct = Math.round(qRight / quiz.length * 100);
+  const passed = pct >= 80;
+  const b = quizTier >= 0 ? HALL.badges[quizTier] : null;
+  let starMsg = '';
+  if (passed) {
+    if (b && !has(quizTier)) { give(quizTier); S.stars += 2; starMsg = `获得「${b.name}」勋章 + 2颗星星！`; }
+    else { S.stars += 1; starMsg = '得到一颗星星！'; }
+  }
+  S.bestQuiz = Math.max(S.bestQuiz, pct);
+  save();
+  document.getElementById('stars').textContent = S.stars;
+  if (passed) { coinBurst(stage(), 3); confetti(); }
+  const more = passed && b && CARDS.some(c => !S.read[c.id]);
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">${passed ? '🏆' : '💪'}</div>
+      <h2>答对 ${qRight} / ${quiz.length} 题！${starMsg}</h2>
+      <p>${passed ? (b ? `你是真正的${b.name}！` : '知识记得真牢，太棒啦！') : '再读一读知识卡，下次一定能拿到勋章～'}</p>
+      ${more ? `<button class="btn" onclick="startReading()">去读新的知识卡 🆕</button>` : `<button class="btn" onclick="startQuiz()">再测一次 🔁</button>`}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+home();
+</script>
+<script src="../common/plan.js" data-module="explore"></script>
+</body>
+</html>

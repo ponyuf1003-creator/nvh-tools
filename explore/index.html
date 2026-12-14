@@ -48,6 +48,15 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .lvdots span.ok { background:#FFD34D; color:#6B3F00; } .lvdots span.now { background:#fff; color:#6C4BD8; transform:scale(1.2); }
 .lvmore { font-size:.8rem; opacity:.85; margin-top:10px; text-align:center; } .lvroad { display:none; margin-top:10px; background:rgba(255,255,255,.14); border-radius:16px; padding:6px 12px; }
 .lvcard.open .lvroad { display:block; } .lvcard.open .lvmore { display:none; }
+.lvdots span { cursor:pointer; transition:transform .15s; } .lvdots span.sel { box-shadow:0 0 0 3px #FFD34D; }
+.lvpick { margin-top:12px; background:rgba(255,255,255,.16); border-radius:16px; padding:12px 14px; cursor:default; }
+.lvpick .ph { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; } .lvpick .ph b { font-size:1.05rem; } .lvpick .ph small { opacity:.85; font-size:.78rem; }
+.lvpick .pst { margin-left:auto; font-size:.75rem; font-weight:800; background:rgba(255,255,255,.22); border-radius:999px; padding:2px 10px; }
+.lvpick .pg { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin-top:10px; }
+.lvpick .pi { display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.92); color:#3A3060; border-radius:12px; padding:7px 9px; font-size:.82rem; font-weight:800; text-decoration:none; }
+.lvpick .pi i { font-style:normal; font-size:1.25rem; } .lvpick .pi small { display:block; font-size:.68rem; font-weight:700; color:#8A84A6; }
+.lvpick .pi.lock { background:rgba(255,255,255,.55); color:#5D5680; }
+.lvpick .pt { font-size:.75rem; opacity:.85; margin-top:8px; }
 .lvroad div { padding:8px 0; border-bottom:1px solid rgba(255,255,255,.18); opacity:.75; } .lvroad div:last-child { border:none; }
 .lvroad div.ok, .lvroad div.now { opacity:1; } .lvroad div.now b { color:#FFD34D; } .lvroad small { margin-left:8px; font-size:.75rem; opacity:.85; } .lvroad span { display:block; font-size:.78rem; margin-top:3px; opacity:.9; }
 .wall { display:flex; flex-direction:column; gap:12px; } .wl { background:#fff; border-radius:20px; padding:12px 14px; box-shadow:0 4px 0 rgba(0,0,0,.04); }
@@ -146,7 +155,8 @@ function home() {
       <div class="lvtop"><div class="lvn">${L.lv}<small>级</small></div><div><div class="lvt">百科小能手 · ${L.title}</div>
         <div class="lvs">本级展厅已完成 ${done} / ${total}${L.plan.length ? ' · 还有 ' + L.plan.length + ' 个新展厅在准备中' : ''}</div></div></div>
       <div class="lvbar"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
-      <div class="lvdots">${LV.map(x => `<span class="${x.lv < L.lv ? 'ok' : x.lv === L.lv ? 'now' : ''}">${x.lv < L.lv ? '★' : x.lv}</span>`).join('')}</div>
+      <div class="lvdots">${LV.map(x => `<span data-lv="${x.lv}" class="${x.lv < L.lv ? 'ok' : x.lv === L.lv ? 'now' : ''}">${x.lv < L.lv ? '★' : x.lv}</span>`).join('')}</div>
+      <div class="lvpick" id="lvpick" style="display:none"></div>
       <div class="lvmore">点这里查看 1–10 级路线 ▸</div>
       <div class="lvroad" id="lvroad">${LV.map(x => `<div class="${x.lv < L.lv ? 'ok' : x.lv === L.lv ? 'now' : ''}"><b>${x.lv} 级 ${x.title}</b><small>${x.stage}</small>
         <span>${x.halls.map(f => HALLS[f].icon + HALLS[f].name).concat(x.plan.map(p => p[0] + p[1])).join('　')}</span></div>`).join('')}</div>
@@ -158,8 +168,27 @@ function home() {
     ${wall ? `<div class="sect">🏅 我的勋章收藏 <small>学完的展厅都在这里，点进去可以复习</small></div><div class="wall">${wall}</div>` : ''}`;
   $('#chal').onclick = () => rc.size < 5 ? toast('先去展厅读几张知识卡吧～') : challenge(rc);
   $('#lvcard').onclick = () => $('#lvcard').classList.toggle('open');
+  // 点某一级的小圆点：显示这一级有哪些展厅（没到的级别显示"待开放"），再点一次收起
+  document.querySelectorAll('.lvdots span').forEach(el => el.onclick = e => { e.stopPropagation(); showLevel(+el.dataset.lv, L); });
+  $('#lvpick').onclick = e => e.stopPropagation();
   document.querySelectorAll('.mod.soon').forEach(el => el.onclick = () => toast('这个展厅正在准备中，很快就开放啦～'));
   levelUpCheck(L);
+}
+
+function showLevel(lv, L) {
+  const box = $('#lvpick'), x = LV.find(v => v.lv === lv);
+  document.querySelectorAll('.lvdots span').forEach(el => el.classList.toggle('sel', +el.dataset.lv === lv && box.dataset.lv !== String(lv)));
+  if (box.dataset.lv === String(lv)) { box.style.display = 'none'; box.dataset.lv = ''; return; }
+  box.dataset.lv = lv; box.style.display = 'block';
+  const past = lv < L.lv, now = lv === L.lv;
+  const item = f => { const h = HALLS[f]; if (!h) return '';
+    if (!past && !now) return `<div class="pi lock"><i>${h.icon}</i><span>${h.name}<small>🔒 待开放</small></span></div>`;
+    const st = hallState(h), sub = st.all ? '🏅'.repeat(st.earned) + ' 已获勋章' : `已读 ${st.n} / ${h.cards.length}`;
+    return `<a class="pi" href="${h.file}"><i>${h.icon}</i><span>${h.name}<small>${sub}</small></span></a>`; };
+  const soon = p => `<div class="pi lock"><i>${p[0]}</i><span>${p[1]}<small>🛠️ 准备中</small></span></div>`;
+  box.innerHTML = `<div class="ph"><b>${lv} 级 · ${x.title}</b><small>${x.stage}</small><span class="pst">${past ? '⭐ 已完成' : now ? '📍 现在在这一级' : '🔒 待开放'}</span></div>
+    <div class="pg">${x.halls.map(item).join('')}${x.plan.map(soon).join('')}</div>
+    <div class="pt">${past ? '点展厅可以回去复习。' : now ? '本级展厅全部拿到勋章，就能升到下一级。' : `升到 ${lv} 级后，这些展厅就会打开。`}</div>`;
 }
 
 // 升级庆祝：第一次看到新等级时弹出

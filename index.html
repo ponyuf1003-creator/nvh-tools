@@ -112,12 +112,12 @@ function render() {
     : `<p class="muted" style="text-align:center;margin-top:8px">🔭 今天的博物馆时间用完啦，明天再来～</p>`;
   const tasks = plan.map(m => {
     const done = rec.done.includes(m), sec = SP.seconds(m), mins = Math.round(sec / 60), goal = Math.min(set.mins[m], set.cap);
-    const st = done ? '✅ 完成' : m === next ? '▶ 开始' : mins ? `学了 ${mins} 分` : '待完成';
+    const st = done ? '✅ 完成' : m === next ? '▶ 开始' : mins ? '▶ 继续' : '待完成';
     return `<a class="task ${done ? 'done' : m === next ? 'next' : ''}" href="${M[m].url}" style="--c:${M[m].color}">
       <div class="ic">${M[m].icon}</div>
       <div style="flex:1;min-width:0"><div class="nm">${M[m].name}</div>
         <div class="steps">${SP.steps(m).map(x => `<span class="sp ${x.ok ? 'ok' : ''}">${x.ok ? '✓' : '○'} ${x.t}</span>`).join('')}</div>
-        <div class="ht">${mins ? `今天学了 ${mins} 分钟 · ` : ''}建议 ${goal} 分钟</div></div>
+        <div class="ht">${mins ? `今天已经学了 ${mins} 分钟${done ? '' : '，还没学完'} · ` : ''}建议 ${goal} 分钟</div></div>
       <div class="st">${st}</div></a>`;
   }).join('');
 

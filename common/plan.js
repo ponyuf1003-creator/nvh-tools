@@ -321,8 +321,13 @@
   }
 
   const TICK = 5;
+  // 只在"真的在学"时计时：页面在前台，而且 2 分钟内点过、按过或滑动过屏幕。
+  // 页面开着没人用（放在一边、去做别的事），时间不再往上加，也不会扣博物馆的时间。
+  const IDLE = 120 * 1000; let lastAct = Date.now();
+  ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lastAct = Date.now(); });
   setInterval(() => {
-    if (document.visibilityState !== 'visible' || locked) return;
+    if (document.visibilityState !== 'visible' || locked || window.SP_PAUSE || Date.now() - lastAct > IDLE) return;
     addSeconds(me, TICK);
     const s = seconds(me);
     render();

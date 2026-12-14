@@ -86,15 +86,27 @@
       const s = read('hanzi_island_v1'), x = (s && s.done && s.done[d]) || {};
       const due = Math.min(srsDue(s), (s && s.settings && s.settings.reviewCap) || 20), nn = (s && s.settings && s.settings.newPerDay) || 3;
       return [{ t: x.review ? '复习' : due ? `复习 ${due} 个字` : '复习（今天没有）', ok: !!x.review || !due },
-              { t: `学 ${nn} 个新字`, ok: !!x.learn }, { t: '每日一读', ok: !!x.read }];
+              { t: `新学 ${nn} 个字`, ok: !!x.learn }, { t: '每日一读', ok: !!x.read }];
     }
+    // 英语、数学：和模块里「每日一课」的环节一一对应 —— 先复习学过的，再学今天的新内容
     if (mod === 'english') {
-      const ph = read('phonics_daily_v1'), pd = ph && ph.done && ph.done[d];
-      return [{ t: `拼读一课${!pd && ph && ph.label ? '：' + ph.label : ''}`, ok: !!pd }];
+      const ph = read('phonics_daily_v1'), pd = !!(ph && ph.done && ph.done[d]);
+      if (!ph || !ph.label) return [{ t: '复习 5 个学过的单词', ok: pd }, { t: '新学：拼读第一课', ok: pd }];
+      if (pd) return [{ t: '复习学过的单词', ok: true }, { t: '今天的拼读课', ok: true }];
+      const m = ph.nextMode || (ph.day === 2 ? 'practice' : 'learn');
+      if (m === 'all') return [{ t: '复习 10 个学过的单词', ok: false }];
+      return [{ t: '复习 5 个学过的单词', ok: false },
+              { t: (m === 'practice' ? '练一练：' : m === 'review' ? '单元复习：' : '新学：') + ph.label, ok: false }];
     }
     if (mod === 'math') {
-      const s = read('math_kingdom_v1'), x = s && s.done && s.done[d];
-      return [{ t: localStorage.getItem('plan_hint_math') || '今日一课 + 练习', ok: !!x }];
+      const s = read('math_kingdom_v1'), x = !!(s && s.done && s.done[d]), info = read('plan_info_math');
+      if (!info) return [{ t: localStorage.getItem('plan_hint_math') || '今日一课 + 练习', ok: x }];
+      const fluDone = !!(s && s.flu && (s.flu.hist || []).some(h => h.d === d));
+      const wrong = x ? 0 : ((s && s.wrongQ) || []).filter(w => w.due <= d).length;
+      const out = [{ t: info.flu ? '复习：一分钟口算' : info.build ? '复习：凑十热身' : '复习：热身', ok: x || (info.flu && fluDone) }];
+      if (wrong) out.push({ t: `复习：错题 ${Math.min(wrong, 3)} 道`, ok: false });
+      out.push({ t: `新学：${info.name}`, ok: x });
+      return out;
     }
     if (mod === 'pinyin') {
       const s = read('pinyin_planet_v1');

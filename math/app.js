@@ -267,6 +267,7 @@ function home() {
   load(); nav++;
   document.getElementById('stars').textContent = S.stars;
   const ci = curSkillIdx(), cur = SKILLS[ci], doneToday = S.done[today()];
+  try { localStorage.setItem('plan_info_math', JSON.stringify({ name: cur.name, flu: ci >= FLU_FROM(), build: ci >= SIDX('mk10') && ci < FLU_FROM() })); } catch (e) {}
   try { localStorage.setItem('plan_hint_math', `今日一课：${cur.name} · ${ci >= FLU_FROM() ? '口算挑战 + ' : '热身 + ' + (ci >= SIDX('mk10') ? '动手凑十 + ' : '')}${N_PER_DAY} 道练习`); } catch (e) {}
   const flu = ci >= FLU_FROM() ? `<div class="card fbest">⚡ 一分钟口算挑战 · 最好成绩 <b>${(S.flu && S.flu.best) || 0}</b> 题${S.flu && S.flu.hist.length ? ` · 上次 ${S.flu.hist[S.flu.hist.length - 1].n} 题` : ''}</div>` : '';
   const hero = doneToday

@@ -95,7 +95,7 @@ function load() { try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch
   S.cur = S.cur || 0; S.words = S.words || {}; S.done = S.done || {}; S.stars = S.stars || 0; S.err = S.err || {}; S.hist = S.hist || {};
   if (S.v !== 3) { S.v = 3; S.cur = 0; S.day = 1; }   // 2026-12 按《Oxford Phonics World 3》重排课程，从 Unit 1 重新开始
   S.day = S.day || 1; return S; }
-function save() { S.label = lesson() ? lesson().title : '复习课'; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { const l = lesson(); S.label = l ? l.title : '复习课'; S.nextMode = !l ? 'all' : l.review ? 'review' : S.day === 2 ? 'practice' : 'learn';  /* 门户「今天的学习计划」用 */ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const lesson = () => C.lessons[S.cur] || null;
 
 /* ---------- 发音：预录音频优先，没有就用系统语音 ---------- */

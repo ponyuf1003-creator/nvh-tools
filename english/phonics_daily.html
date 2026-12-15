@@ -168,6 +168,7 @@ const MODE_SUB = { learn: '大约 7 分钟：热身复习 → 学新音 → 拼�
 
 function home() {
   load(); header(); const l = lesson(), doneToday = S.done[today()], m = modeNow();
+  const resumable = !doneToday && S.prog && S.prog.d === today() && S.prog.mode === m && S.prog.step > 0 && S.prog.step < FLOWS[m].length;
   step = -1; $('#dots').innerHTML = '';
   $('#stage').innerHTML = `<div class="card">
     <div class="big">${doneToday ? '🏅' : m === 'practice' ? '✏️' : m === 'review' ? '🔁' : '🔤'}</div>
@@ -175,12 +176,16 @@ function home() {
     ${!doneToday && l ? `<p class="tagm">Oxford Phonics World ${l.book} · ${MODE_TXT[m]}</p>` : ''}
     <p class="muted">${doneToday ? '可以再练一次，或者去听一个单元小故事。' : MODE_SUB[m]}</p>
     ${doneToday ? `<a class="btn green" href="listen.html">📖 去听单元小故事 →</a><button class="btn ghost" id="again">再练一次</button>`
+      : resumable ? `<button class="btn" id="resumeBtn">▶ 接着上次做（${FLOWS[S.prog.mode][S.prog.step]}）</button><button class="btn ghost" id="startBtn">从头开始</button>`
       : `<button class="btn" id="startBtn">▶ 开始</button>`}</div>`;
-  const go = () => { mode = modeNow(); step = 0; firstRight = 0; quizN = 0; warmUp(); };
+  const go = () => { mode = modeNow(); step = 0; firstRight = 0; quizN = 0; saveProg(); warmUp(); };
+  if ($('#resumeBtn')) $('#resumeBtn').onclick = () => { const p = S.prog; mode = p.mode; firstRight = p.fr || 0; quizN = p.qn || 0; step = p.step - 1; nextStep(); };
   if ($('#startBtn')) $('#startBtn').onclick = go;
   if ($('#again')) $('#again').onclick = go;
 }
-const nextStep = () => { step++; const name = FLOWS[mode][step];
+// 记下今天做到哪一步：中途离开（时间到、退出、刷新）回来可以接着做，不用从头再来
+const saveProg = () => { S.prog = { d: today(), mode, step, fr: firstRight, qn: quizN }; save(); };
+const nextStep = () => { step++; saveProg(); const name = FLOWS[mode][step];
   ({ '新音': intro, '拼读': () => blend(0), '听音选词': lessonQuiz, '读句子': sentence, '看图选词': picChoose, '拼一拼': () => spell(0) })[name](); };
 
 // 热身：到期的词优先，不够从第 1、2 册的词里补（第 2 册短元音多抽一些）
@@ -338,7 +343,7 @@ function finish(pass) {
   } else msg = '学过的单词又巩固了一遍。';
   if (l && mode !== 'all' && quizN) { const h = S.hist[l.id] || []; h.push({ d: t, m: mode, r: firstRight, n: quizN }); S.hist[l.id] = h.slice(-6); }
   if (firstTime) { S.done[t] = true; S.stars++; }
-  save(); header(); $('#dots').innerHTML = '';
+  delete S.prog; save(); header(); $('#dots').innerHTML = '';
   $('#stage').innerHTML = `<div class="card"><div class="big">${pass ? '🏆' : '💪'}</div>
     <h2>${mode === 'all' ? '复习完成！' : mode === 'learn' ? '新课学完啦！' : pass ? '这一课练熟啦！' : '今天的练习完成啦'}</h2>
     <p class="muted">${msg}</p>

@@ -57,6 +57,18 @@
     P.days = P.days || {};      // date -> {planned:[], done:[]}  打卡记录
     P.flags = P.flags || {};    // date -> {mod: 完成提示过, exploreOpen: 家长今天直接开放博物馆}
     P.since = P.since || today(); // 开始使用计划的日期，之前的日子不计入打卡
+    // 2026-12 修复：英语拼读课以前做到一半会被时间上限打断、记不上完成，12 月 14、15 日计划里的英语补记为完成
+    if (!P.flags.fixEn1212) {
+      P.flags.fixEn1212 = true;
+      ['2026-12-14', '2026-12-15'].forEach(dt => {
+        if (dt >= today() || dt < P.since) return;
+        const r = P.days[dt] || (P.days[dt] = { planned: planFor(dt), done: [] });
+        if (!r.planned.includes('english') || r.done.includes('english')) return;
+        P.manual[dt] = P.manual[dt] || {}; P.manual[dt].english = true;
+        r.done = PLAN.filter(m => m === 'english' || r.done.includes(m));
+      });
+      save();
+    }
     return P;
   }
   function save() { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) {} }
@@ -96,7 +108,7 @@
       const m = ph.nextMode || (ph.day === 2 ? 'practice' : 'learn');
       if (m === 'all') return [{ t: '复习 10 个学过的单词', ok: false }];
       return [{ t: '复习 5 个学过的单词', ok: false },
-              { t: (m === 'practice' ? '练一练：' : m === 'review' ? '单元复习：' : '新学：') + ph.label, ok: false }];
+              { t: (m === 'practice' ? '练一练：' : m === 'review' ? '单元复习：' : '新学：') + ph.label + (ph.prog && ph.prog.d === d && ph.prog.step > 0 ? '（做到一半）' : ''), ok: false }];
     }
     if (mod === 'math') {
       const s = read('math_kingdom_v1'), x = !!(s && s.done && s.done[d]), info = read('plan_info_math');
@@ -153,6 +165,12 @@
   function setManual(mod, on, date) {
     load(); date = date || today(); P.manual[date] = P.manual[date] || {};
     if (on) P.manual[date][mod] = true; else delete P.manual[date][mod];
+    if (date !== today()) {   // 过去的日子：打卡记录也一起改，日历和连续天数才会跟着变
+      const r = P.days[date] || (P.days[date] = { planned: planFor(date), done: [] });
+      if (on && !r.done.includes(mod)) r.done.push(mod);
+      if (!on) r.done = r.done.filter(m => m !== mod);
+      r.done = PLAN.filter(m => r.done.includes(m));
+    }
     save(); if (date === today()) syncToday();
   }
   function setHint(mod, text) { try { localStorage.setItem('plan_hint_' + mod, text); } catch (e) {} }
@@ -227,7 +245,7 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   const fmt = s => pad(Math.floor(s / 60)) + ':' + pad(s % 60);
-  let chip = null, extra = 0, capShown = false, planShown = false, warnShown = false, locked = false;
+  let chip = null, extra = 0, capShown = false, graceShown = false, planShown = false, warnShown = false, locked = false;
   const capOf = () => { load(); return isExplore ? P.settings.exploreCap * 60 : (P.settings.cap * 60) + extra; };
   const planOf = () => { load(); return Math.min(P.settings.mins[me] || 15, P.settings.cap) * 60; };
   const inPlan = () => planFor(today()).includes(me);
@@ -340,7 +358,11 @@
       planShown = true;
       toast(`⏰ ${MODS[me].name}的计划时间到啦，做完这一题就可以休息～`);
     }
-    if (!capShown && s >= capOf()) {
+    // 到了上限但今天这一项还没做完：不打断，再给 10 分钟把这一课做完（做完会自动提示休息）
+    const pending = inPlan() && DETECT[me] && !DETECT[me](today());
+    if (!capShown && s >= capOf() && pending && s < capOf() + 600) {
+      if (!graceShown) { graceShown = true; toast(`⏰ ${MODS[me].name}的时间快到啦，把今天这一课做完就休息哦～`); }
+    } else if (!capShown && s >= capOf()) {
       capShown = true;
       const m = alertBox('🌙', `今天的${MODS[me].name}时间到啦！`, '已经学了很久，眼睛要休息一下啦。<br>去远处看看绿色的东西吧 👀', '回到学习乐园', goHome,
         '家长：按住 2 秒，再学 5 分钟');

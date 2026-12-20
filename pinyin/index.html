@@ -338,7 +338,7 @@ function home() {
   $('#hero').onclick = startDaily;
   $('#g-tone').onclick = () => toneOK ? gameTone() : toast('学完第 4 关「声调小游戏」就能玩啦');
   $('#g-train').onclick = () => trainOK ? gameTrain() : toast('学完第 11 关「拼读 b p m f」就能玩啦');
-  $('#parentBtn').onclick = parentPanel;
+  $('#parentBtn').onclick = () => window.CloudSync ? CloudSync.gate(parentPanel) : parentPanel();
   document.querySelectorAll('.bub').forEach(b => b.onclick = () => {
     const i = +b.dataset.i;
     if (!unlocked(i)) return toast('先完成前面的关卡，才能来这里哦');

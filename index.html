@@ -158,7 +158,7 @@ function render() {
     <div class="parent"><button id="parentBtn">⚙️ 家长：学习计划设置 · 学习报告</button></div>`;
   if ($('#go')) $('#go').onclick = () => location.href = M[next].url;
   $('#calBtn').onclick = () => calendar(d.slice(0, 7));
-  $('#parentBtn').onclick = parentSheet;
+  $('#parentBtn').onclick = () => window.CloudSync ? CloudSync.gate(parentSheet) : parentSheet();   // 设置了家长密码的账号要先输密码
   $('#cloudBtn').onclick = () => window.CloudSync && CloudSync.open();
   cloudLabel();
   if (allDone && !sessionStorage.getItem('stamped_' + d)) { sessionStorage.setItem('stamped_' + d, 1); confetti(); SP.cheer(1200); }
@@ -209,7 +209,8 @@ function weakList(key, label) {
 function cloudLabel() {
   const b = $('#cloudBtn'); if (!b || !window.CloudSync) return; const st = CloudSync.state();
   b.style.display = st.enabled ? '' : 'none';
-  b.innerHTML = !st.email ? '☁️<span class="t"> 登录同步</span>' : st.err ? '☁️ ⚠️' : '☁️<span class="t"> 已同步</span> ✓';
+  const who = String(st.nickname || st.username || '已同步').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  b.innerHTML = !st.email ? '☁️<span class="t"> 登录同步</span>' : (st.avatar || '☁️') + '<span class="t"> ' + who + '</span>' + (st.err ? ' ⚠️' : ' ✓');
   b.className = 'cloud' + (st.email ? (st.err ? ' bad' : ' ok') : '');
 }
 addEventListener('cloudsync', cloudLabel);
@@ -222,9 +223,9 @@ function parentSheet() {
   const maxS = Math.max(60, ...Object.values(wsec));
   const order = [1, 2, 3, 4, 5, 6, 0];
   const m = sheet('⚙️ 学习计划设置', `
-    ${window.CloudSync && CloudSync.state().enabled ? `<div class="card"><div class="sec-h"><span>☁️ 家长账号 · 多设备同步</span></div>
-      <p class="muted">${CloudSync.state().email ? '已登录 ' + CloudSync.state().email + '，电脑和手机的进度会自动保持一致。' : '还没登录。用同一个家长账号在电脑和手机上登录，学习进度就会自动同步。'}</p>
-      <button class="link-btn" id="cloudSet" style="margin-top:8px;width:100%;padding:12px">${CloudSync.state().email ? '查看同步状态 / 退出登录' : '注册 / 登录家长账号'}</button></div>` : ''}
+    ${window.CloudSync && CloudSync.state().enabled ? `<div class="card"><div class="sec-h"><span>☁️ 账号 · 多设备同步</span></div>
+      <p class="muted">${(st => st.email ? '已登录 ' + (st.username || st.email).replace(/</g, '&lt;') + '，电脑和手机的进度会自动保持一致。' + (st.legacy ? '<br>🆕 可以换成用户名登录了：点下面的按钮设置。' : '') : '还没登录。一个孩子一个账号，在电脑和手机上用同一个用户名登录，学习进度就会自动同步。')(CloudSync.state())}</p>
+      <button class="link-btn" id="cloudSet" style="margin-top:8px;width:100%;padding:12px">${CloudSync.state().email ? '账号资料 / 同步状态 / 切换账号' : '注册 / 登录账号'}</button></div>` : ''}
     <div class="card"><div class="sec-h"><span>📊 本周学习报告</span></div>
       <p class="muted">本周全部完成 <b>${wdays}</b> 天 · 连续打卡 <b>${SP.streak()}</b> 天</p>
       ${SP.ORDER.map(k => `<div class="row"><div class="l">${M[k].icon} ${M[k].name}</div><div class="bar"><i style="width:${(wsec[k] || 0) / maxS * 100}%;background:${M[k].color}"></i></div>

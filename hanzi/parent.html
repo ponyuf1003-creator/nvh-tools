@@ -67,6 +67,8 @@
 <script src="js/core.js"></script>
 <script src="../common/sync.js"></script>
 <script>
+// 设置了家长密码的账号：先输家长密码，取消就回识字岛
+if (window.CloudSync) CloudSync.gate(() => {}, () => { location.href = 'index.html'; });
 async function init() {
   await AppData.load();
   refreshStats();

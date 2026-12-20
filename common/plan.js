@@ -5,6 +5,9 @@
  *        完成一项后语音提示并自动去下一项
  * 探索博物馆：不进每日计划，是完成计划后的奖励——完成前锁住，每天最多 30 分钟，到点自动回首页
  */
+// 家长账号多设备同步：所有页面都通过 plan.js 顺带加载 common/sync.js
+(function () { try { const me = document.currentScript; if (me && me.src && !window.CloudSync && !document.getElementById('cs-js')) {
+  const s = document.createElement('script'); s.id = 'cs-js'; s.src = new URL('sync.js', me.src).href; document.head.appendChild(s); } } catch (e) {} })();
 (function () {
   const PKEY = 'study_plan_v1';
   const MODS = {

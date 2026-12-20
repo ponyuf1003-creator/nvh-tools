@@ -14,6 +14,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
        background: var(--bg); color: var(--ink); min-height: 100vh; user-select: none; -webkit-user-select: none; }
 .wrap { max-width: 620px; margin: 0 auto; padding: 18px 16px 44px; }
 .top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.top .cloud { background: #fff; border: none; border-radius: 999px; padding: 8px 12px; font-weight: 900; font-size: .9rem; color: #5B6B8C; cursor: pointer; box-shadow: 0 3px 0 #EADFCF; font-family: inherit; white-space: nowrap; }
+.top .cloud.ok { color: #2A8A5F; } .top .cloud.bad { color: #D9534F; }
+@media (max-width: 480px) { .top .cloud .t { display: none; } .top .cloud { padding: 8px 10px; } .top .fire { padding: 8px 10px; } .top h1 { white-space: nowrap; } }
 .top .mascot { font-size: 3rem; animation: float 3s ease-in-out infinite; }
 @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
 .top h1 { font-size: 1.5rem; font-weight: 900; } .top p { color: var(--muted); font-size: .92rem; margin-top: 2px; }
@@ -131,7 +134,7 @@ function render() {
   $('#app').innerHTML = `
     <div class="top"><div class="mascot">🐻</div>
       <div><h1>学习乐园</h1><p>${greet}${allDone ? '今天的任务全部完成啦！' : '一起完成今天的计划吧～'}</p></div>
-      <div class="fire">🔥 ${streak} 天</div></div>
+      <div class="fire">🔥 ${streak} 天</div><button class="cloud" id="cloudBtn" style="display:none">☁️</button></div>
 
     <div class="card">
       <div class="plan-h"><b>📅 今天的学习计划</b><span>${dt.getMonth() + 1}月${dt.getDate()}日 周${WEEK[dt.getDay()]}</span></div>
@@ -156,6 +159,8 @@ function render() {
   if ($('#go')) $('#go').onclick = () => location.href = M[next].url;
   $('#calBtn').onclick = () => calendar(d.slice(0, 7));
   $('#parentBtn').onclick = parentSheet;
+  $('#cloudBtn').onclick = () => window.CloudSync && CloudSync.open();
+  cloudLabel();
   if (allDone && !sessionStorage.getItem('stamped_' + d)) { sessionStorage.setItem('stamped_' + d, 1); confetti(); SP.cheer(1200); }
 }
 
@@ -200,6 +205,14 @@ function weakList(key, label) {
   const w = Object.keys(s.srs).filter(k => (s.srs[k].wrong || 0) >= 2).map(k => k.replace(/^[LS]:/, '').replace(/v/g, 'ü'));
   return w.length ? `<div class="row"><div class="l">${label}</div><div class="muted">${w.slice(0, 24).join('、')}</div></div>` : '';
 }
+// 右上角云朵：显示同步状态（同步模块由 plan.js 异步加载，加载好后会发 cloudsync 事件）
+function cloudLabel() {
+  const b = $('#cloudBtn'); if (!b || !window.CloudSync) return; const st = CloudSync.state();
+  b.style.display = st.enabled ? '' : 'none';
+  b.innerHTML = !st.email ? '☁️<span class="t"> 登录同步</span>' : st.err ? '☁️ ⚠️' : '☁️<span class="t"> 已同步</span> ✓';
+  b.className = 'cloud' + (st.email ? (st.err ? ' bad' : ' ok') : '');
+}
+addEventListener('cloudsync', cloudLabel);
 function parentSheet() {
   const P = SP.data, set = P.settings, d = SP.today();
   const mon = SP.shift(d, -((SP.parse(d).getDay() + 6) % 7));
@@ -209,6 +222,9 @@ function parentSheet() {
   const maxS = Math.max(60, ...Object.values(wsec));
   const order = [1, 2, 3, 4, 5, 6, 0];
   const m = sheet('⚙️ 学习计划设置', `
+    ${window.CloudSync && CloudSync.state().enabled ? `<div class="card"><div class="sec-h"><span>☁️ 家长账号 · 多设备同步</span></div>
+      <p class="muted">${CloudSync.state().email ? '已登录 ' + CloudSync.state().email + '，电脑和手机的进度会自动保持一致。' : '还没登录。用同一个家长账号在电脑和手机上登录，学习进度就会自动同步。'}</p>
+      <button class="link-btn" id="cloudSet" style="margin-top:8px;width:100%;padding:12px">${CloudSync.state().email ? '查看同步状态 / 退出登录' : '注册 / 登录家长账号'}</button></div>` : ''}
     <div class="card"><div class="sec-h"><span>📊 本周学习报告</span></div>
       <p class="muted">本周全部完成 <b>${wdays}</b> 天 · 连续打卡 <b>${SP.streak()}</b> 天</p>
       ${SP.ORDER.map(k => `<div class="row"><div class="l">${M[k].icon} ${M[k].name}</div><div class="bar"><i style="width:${(wsec[k] || 0) / maxS * 100}%;background:${M[k].color}"></i></div>
@@ -258,6 +274,7 @@ function parentSheet() {
       <button class="link-btn" id="reset" style="margin-top:10px;width:100%;padding:12px">恢复默认计划</button>
     </div>`);
   const reopen = () => { m.remove(); parentSheet(); };
+  if (m.querySelector('#cloudSet')) m.querySelector('#cloudSet').onclick = () => { m.remove(); CloudSync.open(); };
   m.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
     const w = b.dataset.w, k = b.dataset.k, a = set.week[w];
     set.week[w] = a.includes(k) ? a.filter(x => x !== k) : SP.PLAN.filter(x => a.includes(x) || x === k);

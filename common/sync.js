@@ -245,6 +245,9 @@
       box.innerHTML = head + `<div class="cs-card"><p class="cs-p">已登录：<b style="color:#3A3060">${(a.email || '').replace(/</g, '&lt;')}</b></p>
           <p class="cs-p">上次同步：<b id="cs-last">${ago(meta.last)}</b>${err ? `<br><span style="color:#D9534F">⚠️ ${err}</span>` : ''}</p>
           <button class="cs-btn" id="cs-now">🔄 立即同步</button><div class="cs-msg"></div></div>
+        <div class="cs-card"><p class="cs-p">另一台设备登录时提示密码不对？可以在这里重新设一个密码，再去那台设备用新密码登录。</p>
+          <input class="cs-in" id="cs-npw" type="text" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="新密码（至少 6 位，建议只用英文字母和数字）">
+          <button class="cs-btn ghost" id="cs-setpw">修改密码</button><div class="cs-msg" id="cs-pmsg"></div></div>
         <div class="cs-card"><p class="cs-p">在另一台电脑或手机上打开 <b>eps-nvh-tools.com</b>，点首页右上角的 ☁️，用同一个账号登录，两边的进度就会合在一起，之后自动保持一致。</p>
           <p class="cs-p">每次打开页面会先取回最新进度，学习中每分钟、切到后台时自动上传。</p></div>
         <div class="cs-card"><button class="cs-btn ghost" id="cs-out" style="margin-top:0">退出登录（这台设备上的进度保留）</button>
@@ -255,27 +258,49 @@
         if (r.error) throw new Error(r.error);
         msg.className = 'cs-msg good'; msg.textContent = r.applied ? '已取回另一台设备的进度，正在刷新…' : '已经是最新的啦 ✓'; q('#cs-last').textContent = ago(meta.last);
         if (r.reload) setTimeout(() => location.reload(), 800); });
+      q('#cs-setpw').onclick = async () => { const pm = q('#cs-pmsg'), pw = q('#cs-npw').value.trim(), btn = q('#cs-setpw');
+        if (pw.length < 6) { pm.className = 'cs-msg bad'; pm.textContent = '密码至少 6 位'; return; }
+        if (/[^\x21-\x7e]/.test(pw)) { pm.className = 'cs-msg bad'; pm.textContent = '密码里有中文、全角字符或空格，请只用英文字母、数字和符号'; return; }
+        btn.disabled = true; pm.className = 'cs-msg'; pm.textContent = '请稍候…';
+        try { await setPassword(pw); pm.className = 'cs-msg good'; pm.textContent = '新密码已保存 ✓ 去另一台设备用「' + pw + '」登录吧'; q('#cs-npw').value = ''; }
+        catch (e) { pm.className = 'cs-msg bad'; pm.textContent = /same|different/i.test(e.message) ? '新密码和原来的一样，可以直接用它登录' : ZH(e.message || String(e)); }
+        finally { btn.disabled = false; } };
       q('#cs-out').onclick = () => { signOut(false); m.remove(); toast('已退出登录'); };
       q('#cs-wipe').onclick = () => { if (!confirm('确定清除这台设备上的学习进度吗？\n（账号里已经同步的进度不会被删除，重新登录就能取回）')) return; signOut(true); location.reload(); };
       return;
     }
-    let tab = view === 'up' ? 'up' : 'in';
+    let tab = view === 'up' ? 'up' : 'in'; let keepPw = '';
     const draw = () => {
       box.innerHTML = head + `<div class="cs-card">
           <div class="cs-tabs"><button data-t="in" class="${tab === 'in' ? 'on' : ''}">登录</button><button data-t="up" class="${tab === 'up' ? 'on' : ''}">注册新账号</button></div>
-          <input class="cs-in" id="cs-em" type="email" autocomplete="email" placeholder="家长邮箱" value="${(q('#cs-em') || {}).value || ''}">
-          <input class="cs-in" id="cs-pw" type="password" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}" placeholder="${tab === 'up' ? '设置密码（至少 6 位）' : '密码'}">
+          <input class="cs-in" id="cs-em" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="家长邮箱" value="${((q('#cs-em') || {}).value || '').replace(/"/g, '&quot;')}">
+          <input class="cs-in" id="cs-pw" type="password" autocapitalize="none" spellcheck="false" autocomplete="${tab === 'up' ? 'new-password' : 'current-password'}" placeholder="${tab === 'up' ? '设置密码（至少 6 位）' : '密码'}" value="${keepPw.replace(/"/g, '&quot;')}">
+          <label class="cs-p" style="display:flex;align-items:center;gap:6px;margin-top:8px;cursor:pointer"><input type="checkbox" id="cs-show"> 显示密码（检查有没有输错、有没有变成大写或全角）</label>
+          ${tab === 'in' ? '<p class="cs-p" style="margin-top:10px">第一次用？请先点上面的<b>「注册新账号」</b>。</p>' : ''}
           <button class="cs-btn" id="cs-go">${tab === 'up' ? '注册并开始同步' : '登录并同步'}</button><div class="cs-msg"></div>
           ${tab === 'in' ? '<button class="cs-link" id="cs-forgot">忘记密码？</button>' : ''}</div>
         <div class="cs-card"><p class="cs-p">一个账号对应一个孩子的学习进度。电脑、手机用同一个账号登录，进度就会自动保持一致。</p>
           <p class="cs-p">登录时，这台设备上已有的进度会和账号里的<b>合并</b>，两边学过的内容都会保留。</p></div>`;
       bind();
-      box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+      keepPw = '';
+      q('#cs-show').onchange = e => { q('#cs-pw').type = e.target.checked ? 'text' : 'password'; };
+      box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { keepPw = q('#cs-pw').value; tab = b.dataset.t; draw(); });
       q('#cs-go').onclick = () => busyBtn(q('#cs-go'), async msg => {
-        const em = q('#cs-em').value.trim(), pw = q('#cs-pw').value;
+        const em = q('#cs-em').value.trim().toLowerCase(), pw = q('#cs-pw').value;
         if (!/^\S+@\S+\.\S+$/.test(em)) throw new Error('邮箱格式不对'); if (pw.length < 6) throw new Error('密码至少 6 位');
         if (tab === 'up') { const r = await signUp(em, pw); if (r.confirm) { msg.className = 'cs-msg good'; msg.textContent = '注册成功！请到邮箱里点确认链接，确认后回到这里登录。'; return; } }
-        else await signIn(em, pw);
+        else {
+          try { await signIn(em, pw); }
+          catch (e) {
+            if (!/invalid login|invalid_credentials/i.test(e.message || '')) throw e;
+            // 最常见的情况：这个邮箱还没注册过（面板默认在"登录"）→ 直接给一个"用这个邮箱注册"的按钮
+            msg.className = 'cs-msg bad';
+            msg.innerHTML = '邮箱或密码不对。<br>还没注册过的话，点下面的按钮用这个邮箱注册；注册过但忘了密码，点「忘记密码」。'
+              + '<button class="cs-btn ghost" id="cs-toup" style="margin-top:8px">用这个邮箱注册新账号</button>';
+            q('#cs-toup').onclick = () => { keepPw = pw; tab = 'up'; draw(); q('#cs-go').click(); };
+            return;
+          }
+        }
         msg.textContent = '登录成功，正在同步…';
         const r = await sync(() => true); if (r.error) throw new Error(r.error);
         msg.className = 'cs-msg good'; msg.textContent = r.applied ? '同步好啦，正在刷新…' : '同步好啦 ✓';

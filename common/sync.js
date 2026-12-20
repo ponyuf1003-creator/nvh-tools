@@ -51,7 +51,8 @@
     }
     return a.at;
   }
-  const ZH = m => /invalid login|invalid_credentials/i.test(m) ? '用户名或密码不对'
+  const ZH = m => /logins are disabled|provider_disabled|signups not allowed/i.test(m) ? '后台的登录功能被关掉了：请在 Supabase 后台打开 Email 登录'
+    : /invalid login|invalid_credentials/i.test(m) ? '用户名或密码不对'
     : /already registered|already exists|already been registered|user_already_exists|email_exists/i.test(m) ? '这个用户名已经有人用了，换一个吧'
     : /database error/i.test(m) ? '这个用户名不能用，换一个吧'
     : /not confirmed/i.test(m) ? '账号还没确认：请先到邮箱里点确认链接'
@@ -283,7 +284,8 @@
     .cs-tabs button{flex:1;border:none;background:none;border-radius:999px;padding:9px;font-weight:800;font-size:.95rem;cursor:pointer;color:#7A7398;font-family:inherit}
     .cs-tabs button.on{background:#fff;color:#3A3060;box-shadow:0 2px 6px rgba(0,0,0,.08)}
     .cs-in{width:100%;box-sizing:border-box;border:2px solid #EFE6D8;border-radius:14px;padding:12px 14px;font-size:1rem;margin-top:8px;font-family:inherit;outline:none;background:#fff;color:#3A3060}.cs-in:focus{border-color:#FF9F43}
-    .cs-pin{font-size:1.6rem;letter-spacing:.6em;text-align:center}
+    .cs-pin{font-size:1.6rem;letter-spacing:.6em;text-align:center;-webkit-text-security:disc;text-security:disc}
+    .cs-lb{display:block;font-size:.85rem;font-weight:800;color:#3A3060;margin:12px 0 -2px}.cs-lb i{font-style:normal;font-weight:600;color:#9A93B5}
     .cs-avs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.cs-av{border:2px solid #EFE6D8;background:#fff;border-radius:12px;font-size:1.5rem;padding:4px 0;cursor:pointer}.cs-av.on{border-color:#FF9F43;background:#FFF1DE}
     .cs-me{display:flex;align-items:center;gap:12px}.cs-me .a{font-size:2.6rem}.cs-me b{font-size:1.15rem}
     .cs-btn{width:100%;border:none;border-radius:16px;padding:13px;margin-top:12px;font-size:1.02rem;font-weight:900;color:#fff;background:#FF9F43;box-shadow:0 4px 0 #DC8228;cursor:pointer;font-family:inherit}
@@ -322,13 +324,15 @@
   function profHTML(p, edit) {
     p = p || {};
     const av = AVATARS.indexOf(p.avatar) >= 0 ? p.avatar : AVATARS[0];
-    return `<input class="cs-in" id="cs-nick" maxlength="8" placeholder="孩子昵称（1–8 个字，请不要填真实姓名）" value="${esc(p.nickname)}">
-      <p class="cs-p" style="margin-top:10px">选一个头像：</p>
+    return `<label class="cs-lb" for="cs-nick">孩子昵称 <i>首页上这样称呼孩子，1–8 个字，不要填真实姓名</i></label>
+      <input class="cs-in" id="cs-nick" maxlength="8" autocomplete="off" placeholder="例如：朵朵" value="${esc(p.nickname)}">
+      <label class="cs-lb">头像</label><div style="height:8px"></div>
       <div class="cs-avs">${AVATARS.map(x => `<button type="button" class="cs-av${x === av ? ' on' : ''}" data-a="${x}">${x}</button>`).join('')}</div>
-      ${yrs(p.birth_year)}
-      <input class="cs-in" id="cs-pe" type="email" autocapitalize="none" spellcheck="false" placeholder="家长邮箱（选填，以后找回密码用）" value="${esc(p.parent_email)}">
-      <input class="cs-in cs-pin" id="cs-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${edit ? '新家长密码' : '家长密码'}">
-      <p class="cs-p">${edit ? '家长密码：4 位数字。不改就留空。' : '家长密码：4 位数字，进家长区（改计划、退出登录等）时要输，别告诉孩子。'}</p>`;
+      <label class="cs-lb" for="cs-yr">孩子出生年份</label>${yrs(p.birth_year)}
+      <label class="cs-lb" for="cs-pe">家长邮箱 <i>选填，以后找回密码用</i></label>
+      <input class="cs-in" id="cs-pe" type="email" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="例如：mama@qq.com" value="${esc(p.parent_email)}">
+      <label class="cs-lb" for="cs-pin">家长密码 <i>${edit ? '4 位数字，不改就留空' : '自己定 4 位数字，进家长区时要输，别告诉孩子'}</i></label>
+      <input class="cs-in cs-pin" id="cs-pin" type="text" name="lxly-pin" inputmode="numeric" maxlength="4" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="····">`;
   }
   function bindProf(q, box) {
     box.querySelectorAll('.cs-av').forEach(b => b.onclick = () => { box.querySelectorAll('.cs-av').forEach(x => x.classList.remove('on')); b.classList.add('on'); });
@@ -351,7 +355,7 @@
     const S = sheet('🔒 家长密码', !cancel, cancel), q = S.q;
     const draw = () => {
       S.fill(`<div class="cs-card"><p class="cs-p">这里是家长区，请输入 4 位家长密码。</p>
-        <input class="cs-in cs-pin" id="cs-gp" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        <input class="cs-in cs-pin" id="cs-gp" type="text" name="lxly-pin" inputmode="numeric" maxlength="4" autocomplete="off" data-lpignore="true" data-1p-ignore>
         <div class="cs-msg"></div><button class="cs-link" id="cs-gf">忘了家长密码？</button></div>`);
       const inp = q('#cs-gp'); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
       inp.oninput = () => {
@@ -365,7 +369,7 @@
     const forgot = () => {
       S.fill(`<div class="cs-card"><p class="cs-p">输入这个账号的<b>登录密码</b>，验证后重新设置家长密码。</p>
         <input class="cs-in" id="cs-lp" type="password" autocapitalize="none" spellcheck="false" autocomplete="current-password" placeholder="账号登录密码">
-        <input class="cs-in cs-pin" id="cs-np" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="新家长密码">
+        <input class="cs-in cs-pin" id="cs-np" type="text" name="lxly-pin" inputmode="numeric" maxlength="4" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="新家长密码">
         <button class="cs-btn" id="cs-go">重设家长密码</button><div class="cs-msg"></div><button class="cs-link" id="cs-back">返回</button></div>`);
       q('#cs-np').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); };
       q('#cs-back').onclick = draw;
@@ -400,8 +404,9 @@
     const q = S.q, busyBtn = S.busyBtn, p = prof() || {}, legacy = !isInternal(a.email), uname = nameOf(a.email);
     S.fill(`
       ${legacy ? `<div class="cs-card new"><p class="cs-t">🆕 换成用户名登录</p>
-        <p class="cs-p">现在是用邮箱 <b>${esc(a.email)}</b> 登录。设置一个用户名后，以后在电脑、手机上用「用户名 + 原来的密码」登录。学习进度不变，原来的邮箱记为家长邮箱。</p>
-        <input class="cs-in" id="cs-un" autocapitalize="none" autocomplete="username" spellcheck="false" maxlength="16" placeholder="用户名（4–16 位，英文字母开头）">
+        <p class="cs-p">现在是用邮箱 <b>${esc(a.email)}</b> 登录。在下面填好后点「设置用户名」，以后电脑、手机都用<b>「用户名 + 原来的登录密码」</b>登录。学习进度不变。</p>
+        <label class="cs-lb" for="cs-un">新用户名 <i>以后登录用，4–16 位英文字母或数字，例如 ponyo</i></label>
+        <input class="cs-in" id="cs-un" name="lxly-newname" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="16" placeholder="例如：ponyo">
         ${profHTML({ parent_email: a.email })}
         <button class="cs-btn" id="cs-mig">设置用户名</button><div class="cs-msg" id="cs-mmsg"></div></div>` : ''}
       <div class="cs-card"><div class="cs-me"><span class="a">${esc(p.avatar || '☁️')}</span><div>
@@ -458,7 +463,8 @@
       const up = tab === 'up';
       S.fill(`<div class="cs-card">
           <div class="cs-tabs"><button data-t="in" class="${up ? '' : 'on'}">登录</button><button data-t="up" class="${up ? 'on' : ''}">注册新账号</button></div>
-          <input class="cs-in" id="cs-un" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="${up ? '用户名（4–16 位，英文字母开头）' : '用户名'}" value="${esc(kept.un)}">
+          ${up ? '<label class="cs-lb" for="cs-un" style="margin-top:0">用户名 <i>以后登录用，4–16 位，英文字母开头</i></label>' : ''}
+          <input class="cs-in" id="cs-un" autocapitalize="none" autocomplete="${up ? 'off' : 'username'}" spellcheck="false" placeholder="${up ? '例如：duoduo' : '用户名'}" value="${esc(kept.un)}">
           ${up ? '<div class="cs-msg" id="cs-unm" style="margin-top:4px"></div>' : ''}
           <input class="cs-in" id="cs-pw" type="password" autocapitalize="none" spellcheck="false" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? '设置密码（至少 8 位，只用英文字母、数字和符号）' : '密码'}" value="${esc(kept.pw)}">
           <label class="cs-p cs-ck" style="margin-top:8px"><input type="checkbox" id="cs-show"> 显示密码（检查有没有输错、有没有变成大写或全角）</label>

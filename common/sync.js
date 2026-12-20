@@ -239,6 +239,8 @@
     catch (e) { throw new Error(e.status >= 400 && e.status < 500 ? '后台还没建账号资料表：请先按说明运行建表语句' : ZH(e.message || String(e))); }
     if (!(await autoOK())) throw new Error('后台还开着「邮箱确认」：请先把它关掉，再设置用户名');
     if (await nameTaken(user)) throw new Error('这个用户名已经有人用了，换一个吧');
+    // Supabase 改登录邮箱时一定会给新地址发确认邮件（内部地址收不到），所以网页上改不了，要由管理员在后台改
+    if (!migrate.direct) throw new Error('老账号换用户名需要网站管理员在后台操作一次，请联系管理员（你的进度不受影响）');
     const r = await api('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ email: toEmail(user) }) }, await token());
     if (!r || String(r.email || '').toLowerCase() !== toEmail(user)) throw new Error('登录名没有改成功（后台可能还开着邮箱确认），请稍后再试');
     const a = keep(await api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: auth().rt }) }));

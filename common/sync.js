@@ -1,7 +1,7 @@
 /* 学习乐园 · 家长账号 + 多设备同步
  * 进度平时仍然存在每台设备自己的 localStorage 里（离线也能学），
  * 登录家长账号后：打开页面先从云端取回其他设备的进度并合并，学习中每分钟、切到后台时把本机进度传上去。
- * 后台用 Supabase。一个孩子一个账号，用「用户名 + 密码」登录（内部登录名是 用户名@u.eps-nvh-tools.com）；
+ * 后台用 Supabase。一个孩子一个账号，用「用户名 + 密码」登录（内部登录名是 用户名@eps-nvh-tools.com）；
  * 孩子昵称、头像、家长密码等存在 profiles 表；进度一个账号一行：{ keys: { 存储键: { v: 值, t: 改动时间 } } }。
  * 合并规则：只有一边改过 → 用改过的那边；两边都改过 → 逐项合并（数字取大、对错取"做过"、其他按较新的一边），
  * 所以两台设备分别学的内容都会保留，不会互相覆盖。
@@ -57,7 +57,7 @@
     : /database error/i.test(m) ? '这个用户名不能用，换一个吧'
     : /not confirmed/i.test(m) ? '账号还没确认：请先到邮箱里点确认链接'
     : /password.*(6|short|weak|character)/i.test(m) ? '密码太简单了：至少 8 位，只用英文字母、数字和符号'
-    : /valid email|invalid.*email|email.*invalid/i.test(m) ? '用户名或邮箱格式不对'
+    : /valid email|invalid.*email|email.*invalid/i.test(m) ? '后台不接受这个登录名（' + m + '）'
     : /rate limit|too many/i.test(m) ? '操作太频繁了，请过几分钟再试'
     : /failed to fetch|network|load failed/i.test(m) ? '连不上同步服务器，请检查网络' : m;
 
@@ -162,8 +162,9 @@
   }
 
   /* ---------- 账号 ---------- */
-  // 用户名登录：Supabase 只认邮箱，所以每个账号的登录名是内部地址「用户名@u.eps-nvh-tools.com」（只是个标识，不收发邮件）
-  const DOMAIN = 'u.eps-nvh-tools.com', PROF = 'sync_profile', UNL = 'sync_unlock';
+  // 用户名登录：Supabase 只认邮箱，所以每个账号的登录名是内部地址「用户名@eps-nvh-tools.com」（只是个标识，不收发邮件）
+  // （不用子域名：Supabase 会检查邮箱的域名在网上是否存在，没有解析记录的子域名会被拒绝）
+  const DOMAIN = 'eps-nvh-tools.com', PROF = 'sync_profile', UNL = 'sync_unlock';
   const toEmail = n => { n = String(n || '').trim().toLowerCase(); return n.indexOf('@') >= 0 ? n : n + '@' + DOMAIN; };
   const isInternal = e => String(e || '').toLowerCase().endsWith('@' + DOMAIN);
   const nameOf = e => isInternal(e) ? String(e).split('@')[0].toLowerCase() : '';

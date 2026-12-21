@@ -60,6 +60,9 @@
     P.days = P.days || {};      // date -> {planned:[], done:[]}  打卡记录
     P.flags = P.flags || {};    // date -> {mod: 完成提示过, exploreOpen: 家长今天直接开放博物馆}
     P.since = P.since || today(); // 开始使用计划的日期，之前的日子不计入打卡
+    // 2026-12 修复：新设备第一次同步时，开始日期曾被换成新设备的"今天"，之前打过卡的日子在日历上变成空白
+    //   → 开始日期不晚于最早的一条打卡 / 计时记录
+    [P.days, P.time, P.manual].forEach(o => Object.keys(o).forEach(dt => { if (/^\d{4}-\d\d-\d\d$/.test(dt) && dt < P.since) P.since = dt; }));
     // 2026-12 修复：英语拼读课以前做到一半会被时间上限打断、记不上完成，12 月 14、15 日计划里的英语补记为完成
     if (!P.flags.fixEn1212) {
       P.flags.fixEn1212 = true;

@@ -68,6 +68,7 @@
       const o = {};
       new Set(Object.keys(a).concat(Object.keys(b))).forEach(k => { o[k] = !(k in b) ? a[k] : !(k in a) ? b[k]
         : k === 'settings' ? (aNewer ? a[k] : b[k])      // 家长的计划设置：整体以较新的一次为准
+        : k === 'since' && typeof a[k] === 'string' && typeof b[k] === 'string' ? (a[k] < b[k] ? a[k] : b[k])   // 开始打卡的日期：取早的一边
         : deep(a[k], b[k], aNewer); });
       return o;
     }

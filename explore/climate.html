@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script src="../common/preview.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>天气与气候 · 探索博物馆</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌦️</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#EEF3FB; --ink:#232B3D; --muted:#6B7690; --green:#4A7FC1; --green-d:#335A8C;
+        --blue:#3E6FE0; --gold:#D9A93A; --red:#E05555; --radius:22px; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--ink); min-height:100vh; user-select:none; }
+.wrap { max-width:560px; margin:0 auto; padding:16px 16px 40px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.back { text-decoration:none; color:var(--muted); font-weight:700; font-size:1.1rem;
+        background:#fff; border-radius:999px; padding:10px 20px; box-shadow:0 3px 0 rgba(0,0,0,.06); }
+.title { font-weight:900; font-size:1.15rem; }
+.stars-chip { background:#fff; border-radius:999px; padding:8px 14px; font-weight:800;
+              box-shadow:0 2px 0 rgba(0,0,0,.05); color:#E8A100; }
+.stars-chip.pop { animation:chippop .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes chippop { 50% { transform:scale(1.35); } }
+.card { background:#fff; border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 4px 0 rgba(0,0,0,.05); }
+.btn { display:block; width:100%; border:none; cursor:pointer; border-radius:18px; padding:16px;
+       font-size:1.15rem; font-weight:800; color:#fff; background:var(--green);
+       box-shadow:0 5px 0 var(--green-d); transition:transform .06s; font-family:inherit; }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--green-d); }
+.btn.ghost { background:#E8F0FA; color:var(--green-d); box-shadow:0 5px 0 #C8DAF0; }
+.btn.blue { background:var(--blue); box-shadow:0 5px 0 #2C52B3; }
+.btn + .btn { margin-top:12px; }
+.btn-hero { display:flex; align-items:center; gap:18px; background:linear-gradient(135deg,#4A7FC1,#8DB3E2);
+            border-radius:var(--radius); padding:24px 22px; margin-bottom:14px; color:#fff;
+            box-shadow:0 6px 0 var(--green-d); transition:transform .08s; cursor:pointer; text-decoration:none; display:flex; }
+.btn-hero:active { transform:translateY(4px); box-shadow:0 2px 0 var(--green-d); }
+.btn-hero .icon { font-size:3.2rem; line-height:1; }
+.btn-hero .t { font-size:1.35rem; font-weight:900; }
+.btn-hero .d { opacity:.95; font-size:.94rem; margin-top:5px; font-weight:600; }
+.btn-hero.gold { background:linear-gradient(135deg,#D9A93A,#F0C563); box-shadow:0 6px 0 #B3862A; }
+.emoji-big { text-align:center; font-size:5.6rem; line-height:1.1; margin-bottom:4px; }
+.card-title { text-align:center; font-weight:900; font-size:1.35rem; margin-bottom:10px; }
+.narr-box { font-size:1.12rem; line-height:1.85; color:var(--ink); background:#F5F8FC; border-radius:16px;
+            padding:16px; cursor:pointer; }
+.fact-box { margin-top:12px; background:#FFF7E3; border-radius:16px; padding:14px 16px; font-size:1.02rem;
+            line-height:1.7; cursor:pointer; border:2px dashed #E9CE85; }
+.fact-box b { color:var(--gold); }
+.speaker { display:block; margin:14px auto 4px; border:none; cursor:pointer; width:78px; height:78px;
+           border-radius:50%; background:var(--blue); color:#fff; font-size:2rem; box-shadow:0 5px 0 #2C52B3; }
+.speaker:active { transform:translateY(3px); box-shadow:0 2px 0 #2C52B3; }
+.dots { display:flex; gap:7px; justify-content:center; margin:0 0 10px; flex-wrap:wrap; }
+.dot { width:11px; height:11px; border-radius:50%; background:#DCE3F0; }
+.dot.on { background:var(--green); } .dot.now { background:var(--blue); transform:scale(1.3); }
+.q-title { text-align:center; font-weight:800; font-size:1.2rem; margin-bottom:4px; }
+.opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+.opt { background:#fff; border:3px solid #E3E8F2; border-radius:18px; font-size:1.2rem; font-weight:800;
+       padding:16px 8px; text-align:center; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.04); }
+.opt .oe { font-size:1.7rem; display:block; margin-bottom:2px; }
+.opt:active { transform:scale(.97); }
+.opt.right { background:#E7F6EC; border-color:var(--green); animation:pop .35s; }
+.opt.wrong { background:#FCEAEA; border-color:var(--red); animation:shake .4s; }
+.opt.wait { opacity:.35; pointer-events:none; }
+.opt.reading { opacity:1; border-color:#FFB020; background:#FFF6DF; transform:scale(1.04); transition:transform .2s; }
+@keyframes pop { 50% { transform:scale(1.08); } }
+@keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+.pbar { height:12px; background:#E3E8F2; border-radius:999px; overflow:hidden; margin-bottom:14px; }
+.pbar > i { display:block; height:100%; background:linear-gradient(90deg,#4A7FC1,#8DB3E2); border-radius:999px; transition:width .4s; }
+.celebrate { text-align:center; padding:34px 10px; }
+.celebrate .big { font-size:4.6rem; animation:bounce 1s infinite alternate; }
+@keyframes bounce { to { transform:translateY(-12px); } }
+.celebrate h2 { margin:12px 0 6px; } .celebrate p { color:var(--muted); margin-bottom:20px; }
+.badge-wall { display:flex; gap:10px; justify-content:center; margin-top:10px; font-size:2.4rem; }
+.badge-wall span.locked { filter:grayscale(1); opacity:.3; }
+.topic-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.topic-row { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; background:#F5F8FC; cursor:pointer; }
+.topic-row .e { font-size:1.6rem; } .topic-row .t { flex:1; font-size:.95rem; font-weight:700; }
+.topic-row .st { font-size:1.1rem; }
+.coin-fly { position:fixed; width:48px; height:48px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFE566,#F5A623 55%,#B45309);
+  box-shadow:0 0 0 3px #F5A623,0 6px 18px rgba(245,166,35,.6);
+  display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:250;
+  animation:coinfly .85s cubic-bezier(.4,0,.2,1) forwards; }
+.coin-fly::after { content:'★'; font-size:22px; color:#92400E; font-weight:900; }
+@keyframes coinfly { 0%{transform:translate(0,0) scale(1.3) rotate(-15deg);opacity:1}
+  40%{transform:translate(calc(var(--tx)*.4),calc(var(--ty)*.3)) scale(1.6) rotate(25deg);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(.3) rotate(360deg);opacity:0} }
+.muted { color:var(--muted); font-size:.9rem; }
+.series { font-weight:900; color:var(--green-d); font-size:.95rem; margin:12px 2px 2px; }
+.series:first-child { margin-top:2px; }
+.series .new { background:#FFE7D6; color:#D9480F; border-radius:999px; padding:2px 10px; font-size:.75rem; margin-left:6px; }
+.bw { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:84px; }
+.bw small { font-size:.78rem; font-weight:800; color:var(--muted); }
+.bw.locked span { filter:grayscale(1); opacity:.3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="index.html">⬅️ 博物馆</a>
+    <div class="title">🌦️ 天气与气候</div>
+    <div class="stars-chip">⭐ <span id="stars">0</span></div>
+  </div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const CARDS = [{"id": "cl01", "emoji": "🌤️", "title": "天气和气候有什么不同？", "narr": "今天下雨，明天出太阳，这是天气，变得很快。一个地方很多很多年里天气的平均样子，叫气候。比如海南一年到头都比较暖和，这说的是气候。", "fact": "可以这样记：天气决定你今天穿什么，气候决定你的衣柜里有什么。"}, {"id": "cl02", "emoji": "💧", "title": "水的环球旅行", "narr": "太阳把海水、河水晒成看不见的水蒸气，升到天上变成云，又变成雨和雪落下来，流进小河，再流回大海。水就这样一圈一圈地旅行，叫水循环。", "fact": "你今天喝的水，说不定恐龙也喝过呢！"}, {"id": "cl03", "emoji": "🌡️", "title": "怎么知道气温有多高？", "narr": "气温就是空气的温度，用摄氏度来表示。气象站的温度计放在白色的小箱子里，箱子四面透气，又晒不到太阳，这样量出来的才准。", "fact": "一天里最热的时候，通常不是正中午，而是下午两点左右。"}, {"id": "cl04", "emoji": "🎏", "title": "风从哪边来？", "narr": "风向是指风吹来的方向。从北边吹来的风，叫北风。风向标的箭头会指着风来的方向。冬天我国常常刮北风，又冷又干；夏天常常刮南风，又暖又湿。", "fact": "没有风向标，可以拿一条轻轻的丝带，看它往哪边飘，风就从另一边来。"}, {"id": "cl05", "emoji": "🍃", "title": "风力分成多少级？", "narr": "人们把风的大小分成等级。二级风吹在脸上能感觉到，树叶会沙沙响；六级风打伞都困难；八级以上的大风，能把小树枝吹断，这时候要待在屋子里。", "fact": "用树叶、旗子和树枝的样子，就能大概猜出风有几级。"}, {"id": "cl06", "emoji": "☔", "title": "雨有多大，怎么量？", "narr": "气象员用一个圆圆的小桶接雨水，叫雨量器，看看桶里的水有多深，用毫米来表示。一天里下的雨超过五十毫米，就叫暴雨。", "fact": "在平平的地上放一个直直的杯子，你也能自己量雨水。"}, {"id": "cl07", "emoji": "⚡", "title": "打雷闪电的时候怎么办？", "narr": "打雷的时候，不要站在大树下面，也不要待在空旷的操场、水边。要赶快躲进屋子里，关好窗户。如果在汽车里，关好车窗待在里面也比较安全。", "fact": "看到闪电后数一数，每过三秒听到雷声，闪电离你大约就有一千米。"}, {"id": "cl08", "emoji": "🟥", "title": "天气预警的颜色", "narr": "遇到坏天气，气象台会发预警信号，用颜色表示危险的程度：蓝色、黄色、橙色、红色，一级比一级厉害。红色最危险，要听大人和学校的安排，不出门。", "fact": "有些天气的预警没有蓝色，比如高温预警只有黄、橙、红三种。"}, {"id": "cl09", "emoji": "🛰️", "title": "天上的气象员", "narr": "气象卫星在很高很高的太空，给地球拍照片，能看见云在哪里、台风往哪里走。我国的气象卫星有个好听的名字，叫“风云”。", "fact": "有了卫星，台风还在大海上，人们就能提前几天做好准备。"}, {"id": "cl10", "emoji": "🌪️", "title": "龙卷风", "narr": "龙卷风像一根从乌云里伸下来的大漏斗，飞快地旋转，能把屋顶掀掉、把汽车卷起来。它来得快、去得也快，常常只有几分钟到几十分钟。", "fact": "遇到龙卷风，要躲到地下室，或者一楼没有窗户的小房间里。"}, {"id": "cl11", "emoji": "🌞", "title": "为什么有的地方热，有的地方冷？", "narr": "地球是圆的。赤道附近，太阳几乎从头顶照下来，热量集中，所以很热。南极和北极，太阳总是斜斜地照，热量分散开了，所以很冷。", "fact": "你可以用手电筒试一试：直着照，光圈又小又亮；斜着照，光圈又大又暗。"}, {"id": "cl12", "emoji": "🌐", "title": "地球的五个温度带", "narr": "人们按照得到阳光的多少，把地球分成五个带：中间是热带，两边是北温带和南温带，最北和最南是北寒带和南寒带。我国大部分地方在北温带，四季分明。", "fact": "海南岛和台湾岛的南部在热带，冬天也可以穿得很少。"}, {"id": "cl13", "emoji": "🌴", "title": "热带雨林气候", "narr": "赤道附近的一些地方，一年到头又热又湿，几乎天天下雨，没有春夏秋冬。大树长得又高又密，这样的气候叫热带雨林气候。", "fact": "雨林里的树叶常常有尖尖的尾巴，能让雨水快快流走。"}, {"id": "cl14", "emoji": "🐫", "title": "沙漠为什么很少下雨？", "narr": "有的地方离大海太远，湿湿的风吹不到；有的地方被高山挡住了水汽。那里一年也下不了几场雨，慢慢就变成了沙漠。", "fact": "智利的阿塔卡马沙漠，是世界上最干旱的地方之一，有的地方好多年都不下雨。"}, {"id": "cl15", "emoji": "🏔️", "title": "为什么山顶比山脚冷？", "narr": "爬山的时候，越往上越冷。大约每升高一千米，气温就会下降六摄氏度。所以有的高山，山脚开着花，山顶却盖着厚厚的雪。", "fact": "山顶虽然离太阳近了一点点，可是空气稀薄，留不住热量。"}, {"id": "cl16", "emoji": "🏖️", "title": "海边为什么冬暖夏凉？", "narr": "水热得慢，凉得也慢。夏天，海水比陆地凉，海风吹来很舒服；冬天，海水慢慢放出热量，海边就不会太冷。所以海边通常比内陆冬天暖和，夏天凉快。", "fact": "新疆有句俗话：“早穿皮袄午穿纱，围着火炉吃西瓜。”那里离海远，早晚和中午温差很大。"}, {"id": "cl17", "emoji": "🌧️", "title": "什么是梅雨？", "narr": "每年六七月，长江中下游一带会连着下很多天的雨，空气湿湿的，衣服都晾不干。这时候正好是梅子成熟的季节，所以叫梅雨。", "fact": "梅雨天东西容易发霉，所以也有人叫它“霉雨”。"}, {"id": "cl18", "emoji": "❄️", "title": "寒潮来了", "narr": "冬天，北方很冷很冷的空气，像潮水一样快速往南冲，一天里气温就能下降好多度，还会刮大风、下雪，这就是寒潮。听到寒潮预报，要多穿衣服。", "fact": "寒潮也有好处：能冻死一些害虫，大雪还能给庄稼带来水分。"}, {"id": "cl19", "emoji": "🏭", "title": "地球为什么在变暖？", "narr": "空气里的二氧化碳，像给地球盖了一层被子，能留住热量。工厂、汽车烧煤和油，放出太多二氧化碳，被子越来越厚，地球就慢慢变暖，冰川也在融化。", "fact": "随手关灯、多走路、多坐公交车，都是在帮地球降温。"}, {"id": "cl20", "emoji": "📒", "title": "做一本天气日记", "narr": "每天在同一个时间，记下气温、天气和风的大小，画上太阳、云朵或者雨滴。记上一个月，你就能发现：哪天最热？下了几天雨？刮哪个方向的风最多？", "fact": "我国古人很早就记录天气了，三千多年前的甲骨文上，就写着下雨的事。"}];
+const QUIZ = [{"id": "clq01", "card": "cl01", "q": "下面哪一句说的是气候？", "opts": [["海南一年到头都比较暖和", "", 1], ["今天下雨了", "", 0], ["明天刮大风", "", 0], ["昨天是晴天", "", 0]]}, {"id": "clq02", "card": "cl02", "q": "海水被太阳晒热，会变成什么升到天上？", "opts": [["水蒸气", "", 1], ["石头", "", 0], ["盐", "", 0], ["沙子", "", 0]]}, {"id": "clq03", "card": "cl03", "q": "一天里通常什么时候最热？", "opts": [["下午两点左右", "", 1], ["早上六点", "", 0], ["晚上十点", "", 0], ["半夜十二点", "", 0]]}, {"id": "clq04", "card": "cl04", "q": "北风是从哪边吹来的？", "opts": [["北边", "", 1], ["南边", "", 0], ["东边", "", 0], ["西边", "", 0]]}, {"id": "clq05", "card": "cl05", "q": "刮八级以上的大风时，应该怎么做？", "opts": [["待在屋子里", "", 1], ["到树下玩", "", 0], ["去放风筝", "", 0], ["打着伞散步", "", 0]]}, {"id": "clq06", "card": "cl06", "q": "雨下了多少，用什么来表示？", "opts": [["毫米", "", 1], ["千克", "", 0], ["小时", "", 0], ["摄氏度", "", 0]]}, {"id": "clq07", "card": "cl07", "q": "打雷的时候，哪里最不能待？", "opts": [["大树下面", "", 1], ["教室里", "", 0], ["家里", "", 0], ["关好窗的汽车里", "", 0]]}, {"id": "clq08", "card": "cl08", "q": "哪种颜色的预警最危险？", "opts": [["红色", "", 1], ["蓝色", "", 0], ["黄色", "", 0], ["橙色", "", 0]]}, {"id": "clq09", "card": "cl09", "q": "我国的气象卫星叫什么名字？", "opts": [["风云", "", 1], ["嫦娥", "", 0], ["神舟", "", 0], ["北斗", "", 0]]}, {"id": "clq10", "card": "cl10", "q": "遇到龙卷风，应该躲到哪里？", "opts": [["地下室", "", 1], ["屋顶上", "", 0], ["窗户边", "", 0], ["大树上", "", 0]]}, {"id": "clq11", "card": "cl11", "q": "赤道附近为什么很热？", "opts": [["太阳几乎从头顶照下来", "", 1], ["那里离月亮近", "", 0], ["那里没有水", "", 0], ["那里的人多", "", 0]]}, {"id": "clq12", "card": "cl12", "q": "我国大部分地方在哪个温度带？", "opts": [["北温带", "", 1], ["南寒带", "", 0], ["北寒带", "", 0], ["南温带", "", 0]]}, {"id": "clq13", "card": "cl13", "q": "热带雨林的天气是什么样的？", "opts": [["一年到头又热又湿", "", 1], ["一年到头下大雪", "", 0], ["又冷又干", "", 0], ["四季分明", "", 0]]}, {"id": "clq14", "card": "cl14", "q": "沙漠为什么很少下雨？", "opts": [["水汽很难吹到那里", "", 1], ["那里没有天空", "", 0], ["沙子把云吃掉了", "", 0], ["骆驼把水喝光了", "", 0]]}, {"id": "clq15", "card": "cl15", "q": "爬山时越往上走，气温会怎样？", "opts": [["越来越低", "", 1], ["越来越高", "", 0], ["一直不变", "", 0], ["一下冷一下热", "", 0]]}, {"id": "clq16", "card": "cl16", "q": "海边为什么冬暖夏凉？", "opts": [["海水热得慢，凉得也慢", "", 1], ["海水是咸的", "", 0], ["海里有很多鱼", "", 0], ["沙滩是黄色的", "", 0]]}, {"id": "clq17", "card": "cl17", "q": "梅雨的名字是怎么来的？", "opts": [["正好是梅子成熟的季节", "", 1], ["雨水是酸的", "", 0], ["雨里有梅花", "", 0], ["一位姓梅的人发现的", "", 0]]}, {"id": "clq18", "card": "cl18", "q": "听到寒潮预报，应该怎么做？", "opts": [["多穿衣服", "", 1], ["去河里游泳", "", 0], ["穿短袖出门", "", 0], ["把窗户都打开", "", 0]]}, {"id": "clq19", "card": "cl19", "q": "哪种做法能帮地球降温？", "opts": [["随手关灯", "", 1], ["一直开着空调", "", 0], ["多烧煤", "", 0], ["多砍树", "", 0]]}, {"id": "clq20", "card": "cl20", "q": "写天气日记，最好怎么做？", "opts": [["每天在同一个时间记录", "", 1], ["想起来才记一次", "", 0], ["只记晴天", "", 0], ["记别人编的天气", "", 0]]}];
+const HALL = {"badges": [{"n": 10, "name": "天气小侦探", "icon": "🌦️🏅"}, {"n": 20, "name": "气候小博士", "icon": "🌐🎓"}]};
+const CMAP = {}; CARDS.forEach(c => CMAP[c.id] = c);
+const SERIES = ['第一辑', '第二辑', '第三辑', '第四辑'];
+const MULTI = HALL.badges.length > 1;
+
+/* ============ 存储 ============ */
+const KEY = 'museum_climate_v1';
+let S = null;
+function load() { if (S) return S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!S) S = {};
+  S.read = S.read || {};           // cardId -> true
+  S.stars = S.stars || 0;
+  S.badge = S.badge || false;      // 第一辑勋章（第二辑勋章存 badge2）
+  S.bestQuiz = S.bestQuiz || 0;
+  return S; }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ============ 分辑与勋章 ============ */
+const has = t => t === 0 ? !!load().badge : !!load()['badge' + (t + 1)];
+function give(t) { if (t === 0) S.badge = true; else S['badge' + (t + 1)] = true; }
+const tierCards = t => CARDS.slice(t ? HALL.badges[t - 1].n : 0, HALL.badges[t].n);
+const tierRead = t => tierCards(t).every(c => load().read[c.id]);
+const tierOf = id => { const i = CARDS.findIndex(c => c.id === id); return HALL.badges.findIndex(b => i < b.n); };
+function curTier() { for (let t = 0; t < HALL.badges.length; t++) if (!has(t)) return t; return -1; }
+const readNum = () => CARDS.filter(c => load().read[c.id]).length;
+
+/* ============ 语音（预录音频） ============ */
+let _audio = null;
+function speak(id, onEnd) {
+  if (_audio) { try { _audio.pause(); } catch(e) {} _audio = null; }
+  const a = new Audio('audio/' + encodeURIComponent(id) + '.m4a');
+  _audio = a; let fired = false;
+  const end = () => { if (fired || _audio !== a) return; fired = true; if (onEnd) onEnd(); };
+  a.onended = end; a.onerror = end; a.play().catch(end);
+  if (onEnd) setTimeout(end, 15000);     // 个别设备不回调"播完"，兜底继续
+}
+
+/* ============ 特效 ============ */
+function shuffle(a) { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function sfx(ok) { try { const ctx = sfx._c || (sfx._c = new (window.AudioContext||window.webkitAudioContext)());
+  (ok ? [[523,0],[659,.12],[784,.24]] : [[300,0],[240,.16]]).forEach(([f,d]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination);
+    o.type = ok ? 'sine' : 'sawtooth'; o.frequency.value = f; const t = ctx.currentTime + d;
+    g.gain.setValueAtTime(ok ? .25 : .15, t); g.gain.exponentialRampToValueAtTime(.001, t+.25); o.start(t); o.stop(t+.3); });
+  } catch(e) {} }
+function coinBurst(anchor, n) { n = n||3; const dst = document.querySelector('.stars-chip'); if (!anchor || !dst) return;
+  const s = anchor.getBoundingClientRect(), d = dst.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => { sfx(true);
+    const el = document.createElement('div'); el.className = 'coin-fly';
+    const sx = s.left+s.width/2-24+(Math.random()*70-35), sy = s.top+s.height/2-24;
+    el.style.left = sx+'px'; el.style.top = sy+'px';
+    el.style.setProperty('--tx',(d.left+d.width/2-sx-24)+'px'); el.style.setProperty('--ty',(d.top+d.height/2-sy-24)+'px');
+    document.body.appendChild(el);
+    setTimeout(() => { el.remove(); dst.classList.remove('pop'); void dst.offsetWidth; dst.classList.add('pop'); }, 830);
+  }, i*170); }
+function confetti() { const cols = ['#4A7FC1','#3E6FE0','#D9A93A','#E05555','#8DB3E2'];
+  for (let i = 0; i < 30; i++) { const d = document.createElement('div');
+    d.style.cssText = `position:fixed;top:-12px;left:${Math.random()*100}vw;width:10px;height:10px;z-index:98;pointer-events:none;
+      background:${cols[i%cols.length]};border-radius:${Math.random()>.5?'50%':'2px'};transition:transform ${1.6+Math.random()}s ease-in,opacity 2.2s;`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = `translateY(${100+Math.random()*15}vh) rotate(${Math.random()*720}deg)`; d.style.opacity = '0'; });
+    setTimeout(() => d.remove(), 2600); } }
+
+/* ============ 界面 ============ */
+const stage = () => document.getElementById('stage');
+let readIdx = 0, readQueue = [];
+
+function home() {
+  load();
+  document.getElementById('stars').textContent = S.stars;
+  const readCount = readNum(), t = curTier();
+  const unread = CARDS.filter(c => !S.read[c.id]);
+
+  let hero;
+  if (t >= 0 && tierRead(t)) {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🎯</div><div><div class="t">去挑战测验</div><div class="d">${MULTI ? SERIES[t] : ''}全部读完啦，来赢「${HALL.badges[t].name}」勋章吧！</div></div></div>`;
+  } else if (unread.length) {
+    const ut = tierOf(unread[0].id), fresh = ut > 0 && !tierCards(ut).some(c => S.read[c.id]);
+    hero = fresh
+      ? `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">🆕</div><div><div class="t">${SERIES[ut]}开放啦</div><div class="d">有 ${tierCards(ut).length} 张新知识卡，快来探索吧！</div></div></div>`
+      : `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">▶️</div><div><div class="t">${readCount ? '继续探索' : '开始探索'}</div><div class="d">已读 ${readCount} / ${CARDS.length} 个知识卡</div></div></div>`;
+  } else {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🏆</div><div><div class="t">${HALL.badges[HALL.badges.length - 1].name}</div><div class="d">再测一次，挑战满分！</div></div></div>`;
+  }
+
+  const row = c => `
+    <div class="topic-row" onclick="openCard('${c.id}')">
+      <span class="e">${c.emoji}</span><span class="t">${c.title}</span>
+      <span class="st">${S.read[c.id] ? '✅' : '⬜'}</span>
+    </div>`;
+  const rows = HALL.badges.map((b, k) => (MULTI ? `<div class="series">${SERIES[k]}${k && !tierCards(k).some(c => S.read[c.id]) ? '<span class="new">新</span>' : ''}</div>` : '')
+    + tierCards(k).map(row).join('')).join('');
+  const wall = HALL.badges.map((b, k) => `<div class="bw ${has(k) ? '' : 'locked'}"><span>${b.icon}</span><small>${b.name}</small></div>`).join('');
+
+  stage().innerHTML = `${hero}
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px">📚 知识卡片（点击可单独复习）</div>
+      <div class="topic-list">${rows}</div>
+    </div>
+    ${S.badge || MULTI ? `<div class="card" style="text-align:center"><div style="font-weight:800;margin-bottom:8px">🎖️ 我的勋章</div><div class="badge-wall">${wall}</div></div>` : ''}`;
+}
+
+/* —— 阅读流程 —— */
+function startReading() {
+  const unread = CARDS.filter(c => !load().read[c.id]);
+  const t = unread.length ? tierOf(unread[0].id) : 0;
+  readQueue = unread.filter(c => tierOf(c.id) === t); readIdx = 0; renderCard();
+}
+function openCard(id) { readQueue = [CMAP[id]]; readIdx = 0; renderCard(true); }
+
+function dots() { return `<div class="dots">${readQueue.map((_, i) =>
+  `<span class="dot${i < readIdx ? ' on' : i === readIdx ? ' now' : ''}"></span>`).join('')}</div>`; }
+
+function renderCard(single) {
+  if (readIdx >= readQueue.length) return single ? home() : readingDone();
+  const c = readQueue[readIdx];
+  stage().innerHTML = `
+    ${!single ? dots() : ''}
+    <div class="card">
+      <div class="emoji-big">${c.emoji}</div>
+      <div class="card-title">${c.title}</div>
+      <button class="speaker" onclick="speak('${c.id}-narr')">🔊</button>
+      <div class="narr-box" onclick="speak('${c.id}-narr')">${c.narr}</div>
+      <div class="fact-box" onclick="speak('${c.id}-fact')"><b>💡 你知道吗？</b>${c.fact} 🔊</div>
+    </div>
+    <button class="btn" onclick="nextCard('${c.id}', ${!!single})">${single ? '回到列表' : (readIdx < readQueue.length - 1 ? '下一个知识 ➡️' : '读完啦，去下一步 ➡️')}</button>`;
+  setTimeout(() => speak(c.id + '-narr'), 300);
+}
+function museumDay(kind) { try { const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let m = JSON.parse(localStorage.getItem('museum_day_v1')) || {}; if (m.date !== t) m = { date: t, cards: 0, quiz: false };
+  if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
+function nextCard(id, single) {
+  museumDay('card');
+  load(); S.read[id] = true; save();
+  if (single) return home();
+  readIdx++;
+  renderCard();
+}
+function readingDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  confetti();
+  const t = curTier(), ready = t >= 0 && tierRead(t);
+  const all = readNum() >= CARDS.length;
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">🌟</div><h2>今天的探索完成啦！</h2>
+      <p>${ready ? `${MULTI ? SERIES[t] + '的' : ''}知识卡都读完了，快去挑战测验吧！` : all ? '这个展厅的知识卡全读完啦，真了不起！' : '明天再来读更多知识卡～'}</p>
+      ${ready ? `<button class="btn" onclick="startQuiz()">去挑战测验 🎯</button>` : ''}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+/* —— 测验流程 —— */
+let quiz = [], qIdx = 0, qRight = 0, lock = false, quizTier = -1;
+function startQuiz() {
+  const t = curTier();
+  let pool;
+  if (t >= 0 && tierRead(t)) {           // 冲刺本辑勋章：只考这一辑
+    quizTier = t; const ids = new Set(tierCards(t).map(c => c.id));
+    pool = QUIZ.filter(q => ids.has(q.card));
+  } else {                                // 复测：从读过的卡里出题
+    quizTier = -1; pool = QUIZ.filter(q => load().read[q.card]);
+    if (pool.length < 6) pool = QUIZ.filter(q => tierOf(q.card) === 0);
+  }
+  // 勋章测验：随机 10 题；本辑题目不够 10 道时，从前面几辑补题
+  quiz = shuffle(pool).slice(0, 10);
+  if (quiz.length < 10) { const have = new Set(quiz.map(q => q.id));
+    quiz = quiz.concat(shuffle(QUIZ.filter(q => !have.has(q.id) && (quizTier < 0 ? true : tierOf(q.card) < quizTier))).slice(0, 10 - quiz.length)); }
+  quiz = shuffle(quiz); qIdx = 0; qRight = 0; renderQ();
+}
+function renderQ() {
+  lock = false;
+  if (qIdx >= quiz.length) return quizDone();
+  const q = quiz[qIdx];
+  const opts = shuffle(q.opts.slice());
+  const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
+  stage().innerHTML = `
+    <div class="pbar"><i style="width:${(qIdx/quiz.length*100)}%"></i></div>
+    <div class="card">
+      <div class="q-title">${q.q}</div>
+      <button class="speaker" onclick="readQ()">🔊</button>
+      <div class="opt-grid">
+        ${opts.map(([label, emoji, ok]) => `<div class="opt wait" onclick="pickQ(this,${ok},'${label}')">${showIcon ? `<span class="oe">${emoji}</span>` : ''}${label}</div>`).join('')}
+      </div>
+    </div>`;
+  curQ = q; curOpts = opts;
+  setTimeout(readQ, 300);
+}
+// 先读题，再逐个读选项（读到哪个亮哪个），全部读完才能作答 → 必须听完题目
+let curQ = null, curOpts = [], reading = false;
+function readQ() {
+  const idx = qIdx, els = [...document.querySelectorAll('.opt')];
+  if (!curQ || !els.length) return;
+  reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+  speak(curQ.id, () => {
+    let k = 0;
+    const next = () => {
+      if (idx !== qIdx || !reading) return;
+      els.forEach(e => e.classList.remove('reading'));
+      if (k >= curOpts.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+      const el = els[k]; el.classList.remove('wait'); el.classList.add('reading');
+      speak(curOpts[k][0], () => setTimeout(next, 250)); k++;
+    };
+    setTimeout(next, 350);
+  });
+}
+function pickQ(el, ok, label) {
+  if (lock || reading) return;
+  lock = true;
+  if (ok) { el.classList.add('right'); sfx(true); qRight++; speak(label); }
+  else { el.classList.add('wrong'); sfx(false); }
+  setTimeout(() => { qIdx++; renderQ(); }, ok ? 1100 : 1300);
+}
+function quizDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  museumDay('quiz');
+  load();
+  const pct = Math.round(qRight / quiz.length * 100);
+  const passed = pct >= 80;
+  const b = quizTier >= 0 ? HALL.badges[quizTier] : null;
+  let starMsg = '';
+  if (passed) {
+    if (b && !has(quizTier)) { give(quizTier); S.stars += 2; starMsg = `获得「${b.name}」勋章 + 2颗星星！`; }
+    else { S.stars += 1; starMsg = '得到一颗星星！'; }
+  }
+  S.bestQuiz = Math.max(S.bestQuiz, pct);
+  save();
+  document.getElementById('stars').textContent = S.stars;
+  if (passed) { coinBurst(stage(), 3); confetti(); }
+  const more = passed && b && CARDS.some(c => !S.read[c.id]);
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">${passed ? '🏆' : '💪'}</div>
+      <h2>答对 ${qRight} / ${quiz.length} 题！${starMsg}</h2>
+      <p>${passed ? (b ? `你是真正的${b.name}！` : '知识记得真牢，太棒啦！') : '再读一读知识卡，下次一定能拿到勋章～'}</p>
+      ${more ? `<button class="btn" onclick="startReading()">去读新的知识卡 🆕</button>` : `<button class="btn" onclick="startQuiz()">再测一次 🔁</button>`}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+home();
+</script>
+<script src="../common/plan.js" data-module="explore"></script>
+</body>
+</html>

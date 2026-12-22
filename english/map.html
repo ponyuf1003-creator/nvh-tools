@@ -86,7 +86,7 @@ function render() { window.SP_PAUSE = false;
       const lastK = u.rows.length && u.rows[u.rows.length - 1].lesson ? idxOf(u.rows[u.rows.length - 1].lesson) : -1;
       const uDone = lastK < 0 || cur > lastK, rvK = u.review ? idxOf(u.review) : -1;
       return `<div class="unit"><div class="uh"><span class="n">Unit ${u.u}</span><b>${u.title}</b><span class="s ${uDone ? 'good' : ''}">${uDone ? '✓ 学完了' : ''}</span></div>${rows}
-        ${story ? (uDone ? `<a class="story" href="listen.html">📖 小故事：${story.zh} →</a>` : `<span class="story" style="color:#B3AECB">🔒 小故事：学完这个单元解锁</span>`) : ''}
+        ${story ? (uDone ? `<a class="story" href="listen.html#${story.id}">📖 小故事：${story.zh} →</a>` : `<span class="story" style="color:#B3AECB">🔒 小故事：学完这个单元解锁</span>`) : ''}
         ${rvK >= 0 ? `<div class="rv">${cur > rvK ? '✅' : cur === rvK ? '📍' : '⚪'} 复习课：${C.lessons[rvK].title}</div>` : ''}</div>`;
     }).join('')}`;
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { book = +b.dataset.b; render(); scrollTo(0, 0); });

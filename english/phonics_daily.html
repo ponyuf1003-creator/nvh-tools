@@ -80,6 +80,7 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
   <div class="parent"><button id="parentBtn">家长：按住 2 秒调整课程进度</button></div>
 </div>
 <script src="phonics_course.js"></script>
+<script src="listen_data.js"></script>
 <script>
 /* 每天一课：热身复习（第 1、2 册短元音 + 学过的词，按遗忘曲线）→ 新音 → 拼读新词 → 听音选词 → 读句子
  * 听音选词首次答对 ≥ 4/6 才进入下一课，否则第二天再练同一课 */
@@ -95,7 +96,17 @@ function load() { try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch
   S.cur = S.cur || 0; S.words = S.words || {}; S.done = S.done || {}; S.stars = S.stars || 0; S.err = S.err || {}; S.hist = S.hist || {};
   if (S.v !== 3) { S.v = 3; S.cur = 0; S.day = 1; }   // 2026-12 按《Oxford Phonics World 3》重排课程，从 Unit 1 重新开始
   S.day = S.day || 1; return S; }
-function save() { const l = lesson(); S.label = l ? l.title : '复习课'; S.nextMode = !l ? 'all' : l.review ? 'review' : S.day === 2 ? 'practice' : 'learn';  /* 门户「今天的学习计划」用 */ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+// 学完一个单元（最后一课的练习通过）→ 单元小故事排进下一次英语任务，由 common/plan.js 的 englishStory 安排
+function queueStories(passed) {
+  S.stories = S.stories || {};
+  (window.LISTEN || []).forEach(s => {
+    let i = -1; C.lessons.forEach((l, k) => { if (l.book === s.book && l.unit === s.unit && !l.review) i = k; });
+    if (i < 0 || S.cur <= i) return;
+    const id = C.lessons[i].id, ok = (S.hist[id] || []).some(h => h.m === 'practice' && h.r >= h.n - 2);   // 家长跳过去的单元没有成绩，不排
+    if (id === passed || (ok && !S.stories[s.id])) S.stories[s.id] = { d: today(), i, zh: s.zh };
+  });
+}
+function save() { queueStories(); const l = lesson(); S.label = l ? l.title : '复习课'; S.nextMode = !l ? 'all' : l.review ? 'review' : S.day === 2 ? 'practice' : 'learn';  /* 门户「今天的学习计划」用 */ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const lesson = () => C.lessons[S.cur] || null;
 
 /* ---------- 发音：预录音频优先，没有就用系统语音 ---------- */
@@ -166,6 +177,16 @@ const MODE_TXT = { learn: '第 1 天 · 学新课', practice: '第 2 天 · 练�
 const MODE_SUB = { learn: '大约 7 分钟：热身复习 → 学新音 → 拼读新词 → 听音选词 → 读句子', practice: '大约 7 分钟：热身 → 看图选词 → 拼一拼 → 听音选词（长短音对比）→ 读句子，练熟了就学下一课',
                    review: '把这两个单元的单词混在一起练一练', all: '从学过的所有单词里抽题复习' };
 
+// 做完拼读课以后的按钮：今天还要听的故事 → 今天刚解锁的故事 → 故事列表
+function storyBtn() {
+  const st = window.StudyPlan && StudyPlan.englishStory();
+  if (st && !st.done) return `<a class="btn green" href="listen.html#${st.id}">📖 还差一步：听《${st.zh}》→</a>`;
+  let stars = {}; try { stars = (JSON.parse(localStorage.getItem('listen_v1')) || {}).stars || {}; } catch (e) {}
+  const nw = Object.keys(S.stories || {}).find(k => S.stories[k].d === today() && !stars[k]);
+  return nw ? `<a class="btn green" href="listen.html#${nw}">🎉 解锁新故事《${S.stories[nw].zh}》，去听听 →</a>`
+    : `<a class="btn green" href="listen.html">📖 去听单元小故事 →</a>`;
+}
+const storyLeft = () => { const st = window.StudyPlan && StudyPlan.englishStory(); return st && !st.done ? st : null; };
 function home() {
   load(); header(); const l = lesson(), doneToday = S.done[today()], m = modeNow();
   const resumable = !doneToday && S.prog && S.prog.d === today() && S.prog.mode === m && S.prog.step > 0 && S.prog.step < FLOWS[m].length;
@@ -174,8 +195,8 @@ function home() {
     <div class="big">${doneToday ? '🏅' : m === 'practice' ? '✏️' : m === 'review' ? '🔁' : '🔤'}</div>
     <h2>${doneToday ? '今天的拼读课完成啦！' : l ? `${l.title}` : '新课都学完啦，今天是复习课'}</h2>
     ${!doneToday && l ? `<p class="tagm">Oxford Phonics World ${l.book} · ${MODE_TXT[m]}</p>` : ''}
-    <p class="muted">${doneToday ? '可以再练一次，或者去听一个单元小故事。' : MODE_SUB[m]}</p>
-    ${doneToday ? `<a class="btn green" href="listen.html">📖 去听单元小故事 →</a><button class="btn ghost" id="again">再练一次</button>`
+    <p class="muted">${doneToday ? (storyLeft() ? '再听完一个小故事，今天的英语就全部完成啦！' : '可以再练一次，或者去听一个单元小故事。') : MODE_SUB[m]}</p>
+    ${doneToday ? `${storyBtn()}<button class="btn ghost" id="again">再练一次</button>`
       : resumable ? `<button class="btn" id="resumeBtn">▶ 接着上次做（${FLOWS[S.prog.mode][S.prog.step]}）</button><button class="btn ghost" id="startBtn">从头开始</button>`
       : `<button class="btn" id="startBtn">▶ 开始</button>`}</div>`;
   const go = () => { mode = modeNow(); step = 0; firstRight = 0; quizN = 0; saveProg(); warmUp(); };
@@ -330,24 +351,25 @@ function sentence() {
 
 function finish(pass) {
   const t = today(), l = lesson(), firstTime = !S.done[t];
-  let msg = '', clip = 'ui_done';
+  let msg = '', clip = 'ui_done', passed = '';
   if (mode === 'learn') {
     l.words.forEach(([w]) => { if (!S.words[w]) S.words[w] = { b: 0, due: addDays(1) }; });
     if (firstTime) S.day = 2;
     msg = `听音选词答对 ${firstRight} / ${quizN}。明天练一练这一课，练熟了就学新课。`; clip = 'ui_day1done'; pass = true;
   } else if (mode === 'practice' || mode === 'review') {
-    if (pass && firstTime) { S.cur++; S.day = 1; }
+    if (pass && firstTime) { passed = l.id; S.cur++; S.day = 1; }
     const nl = lesson();
     msg = `听音选词答对 ${firstRight} / ${quizN}。` + (pass ? (nl ? `明天学：${nl.title}` : '课本全部学完啦！') : '这一课还不太熟，明天再练一次。');
     clip = pass ? 'ui_next' : 'ui_again';
   } else msg = '学过的单词又巩固了一遍。';
   if (l && mode !== 'all' && quizN) { const h = S.hist[l.id] || []; h.push({ d: t, m: mode, r: firstRight, n: quizN }); S.hist[l.id] = h.slice(-6); }
   if (firstTime) { S.done[t] = true; S.stars++; }
+  if (passed) queueStories(passed);
   delete S.prog; save(); header(); $('#dots').innerHTML = '';
   $('#stage').innerHTML = `<div class="card"><div class="big">${pass ? '🏆' : '💪'}</div>
     <h2>${mode === 'all' ? '复习完成！' : mode === 'learn' ? '新课学完啦！' : pass ? '这一课练熟啦！' : '今天的练习完成啦'}</h2>
     <p class="muted">${msg}</p>
-    <a class="btn green" href="listen.html">📖 去听单元小故事 →</a>
+    ${storyBtn()}
     <a class="btn ghost" href="../">回到学习乐园</a></div>`;
   sayPc(clip);
   if (window.StudyPlan) StudyPlan.cheer(2600);
@@ -377,5 +399,9 @@ load(); save(); home();
 if (location.hash === '#pick') window.addEventListener('load', () => document.dispatchEvent(new Event('sp-pick')));
 </script>
 <script src="../common/plan.js" data-module="english"></script>
+<script>
+home();   // plan.js 加载好以后重画一次，才知道今天有没有要听的故事
+addEventListener('pageshow', e => { if (e.persisted && (step < 0 || step >= FLOWS[mode].length)) home(); });   // 听完故事按"返回"回来
+</script>
 </body>
 </html>

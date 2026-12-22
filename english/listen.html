@@ -57,7 +57,7 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 const D = window.LISTEN, KEY = 'listen_v1', $ = s => document.querySelector(s);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-let S; const load = () => { try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; } S.stars = S.stars || {}; return S; };
+let S; const load = () => { try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; } S.stars = S.stars || {}; S.on = S.on || {}; return S; };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 /* 声音：先放录音，没有就用系统语音 */
@@ -104,6 +104,14 @@ function home() {
   document.querySelectorAll('.sc:not(.lock)').forEach(el => el.onclick = () => start(D.find(s => s.id === el.dataset.id)));
 }
 
+// 从学习计划、课本地图直接打开某个故事：先点一下「开始听」，浏览器才允许播放声音
+function openFromLink() {
+  const s = D.find(x => x.id === location.hash.slice(1)); if (!s || !unlocked(s)) return home();
+  load(); seq++; $('#dots').innerHTML = ''; const n = D.filter(unlocked); $('#chip').textContent = `⭐ 已听完 ${n.filter(x => S.stars[x.id]).length} / ${n.length}`;
+  $('#stage').innerHTML = `<div class="card"><div class="big">${s.icon}</div><h2>${s.zh}</h2><p class="muted">${s.en} · 第 ${s.book} 册 Unit ${s.unit}</p>
+    <button class="btn" id="go">▶ 开始听</button><button class="btn ghost" id="all">看全部故事</button></div>`;
+  $('#go').onclick = () => start(s); $('#all').onclick = home;
+}
 function start(s) { sc = s; step = 0; score = 0; total = 0; listen(); }
 
 // 1. 听一听：逐句播放，读到哪句亮哪句；点任意一句可以再听
@@ -186,16 +194,19 @@ function arrange() {
 
 function finish() {
   load(); const stars = score >= total - 1 ? 3 : score >= total - 3 ? 2 : 1;
-  S.stars[sc.id] = Math.max(S.stars[sc.id] || 0, stars); S.last = ymd(new Date()); save();
+  S.stars[sc.id] = Math.max(S.stars[sc.id] || 0, stars); S.last = ymd(new Date()); if (!S.on[sc.id]) S.on[sc.id] = S.last;   // 第一次听完的日期，学习计划用
+  save();
+  const EP = window.StudyPlan, allOk = !!EP && EP.planFor(EP.today()).includes('english') && EP.isDone('english');
   $('#dots').innerHTML = '';
   $('#stage').innerHTML = `<div class="card"><div class="big">${'⭐'.repeat(stars)}</div><h2>${sc.zh} 完成啦！</h2>
     <p class="muted">一次就答对 ${score} / ${total} 题</p>
-    <button class="btn" id="home">选下一个故事 →</button><button class="btn ghost" id="again">再玩一次</button></div>`;
+    ${allOk ? '<p class="muted">今天的英语全部完成 ✅</p><a class="btn" href="../">回到学习乐园 →</a>' : ''}<button class="btn ${allOk ? 'ghost' : ''}" id="home">选下一个故事 →</button><button class="btn ghost" id="again">再玩一次</button></div>`;
   $('#home').onclick = home; $('#again').onclick = () => start(sc);
   play('ui_done');
   if (window.StudyPlan) StudyPlan.cheer(1800);
 }
-home();
+openFromLink();
+addEventListener('hashchange', openFromLink);
 </script>
 <script src="../common/plan.js" data-module="english"></script>
 </body>

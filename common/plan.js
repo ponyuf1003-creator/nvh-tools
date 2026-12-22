@@ -99,6 +99,15 @@
     if (!s || !s.srs) return 0; const t = today();
     return Object.keys(s.srs).filter(k => (!filter || filter(k)) && !s.srs[k].k && s.srs[k].lv <= 5 && s.srs[k].due && s.srs[k].due <= t).length;
   }
+  /* 英语：学完一个单元，下一个有英语的日子要多听一个单元小故事（必做，一天最多一个，没听完顺延）。
+     排队名单 phonics_daily_v1.stories 由拼读课写入：id -> { d: 学完单元的日期, i: 单元最后一课的序号, zh: 故事名 } */
+  function englishStory(d) {
+    d = d || today();
+    const ph = read('phonics_daily_v1') || {}, ls = read('listen_v1') || {}, q = ph.stories || {}, stars = ls.stars || {}, on = ls.on || {};
+    const ids = Object.keys(q).filter(k => q[k].d < d && (ph.cur || 0) > q[k].i).sort((a, b) => q[a].i - q[b].i);   // 学完当天不加任务；还锁着的不排
+    const id = ids.find(k => stars[k] && on[k] === d) || ids.find(k => !stars[k]);
+    return id ? { id, zh: q[id].zh, done: !!stars[id] } : null;
+  }
   /* 今天这一项由哪几步组成、各完成了没有 —— 门户卡片显示的清单和"完成"判定用的是同一份 */
   function steps(mod, d) {
     d = d || today();
@@ -111,14 +120,14 @@
     }
     // 英语、数学：和模块里「每日一课」的环节一一对应 —— 先复习学过的，再学今天的新内容
     if (mod === 'english') {
-      const ph = read('phonics_daily_v1'), pd = !!(ph && ph.done && ph.done[d]);
+      const ph = read('phonics_daily_v1'), pd = !!(ph && ph.done && ph.done[d]), sty = englishStory(d), tail = sty ? [{ t: '听故事：' + sty.zh, ok: sty.done }] : [];
       if (!ph || !ph.label) return [{ t: '复习 5 个学过的单词', ok: pd }, { t: '新学：拼读第一课', ok: pd }];
-      if (pd) return [{ t: '复习学过的单词', ok: true }, { t: '今天的拼读课', ok: true }];
+      if (pd) return [{ t: '复习学过的单词', ok: true }, { t: '今天的拼读课', ok: true }].concat(tail);
       const m = ph.nextMode || (ph.day === 2 ? 'practice' : 'learn');
-      if (m === 'all') return [{ t: '复习 10 个学过的单词', ok: false }];
+      if (m === 'all') return [{ t: '复习 10 个学过的单词', ok: false }].concat(tail);
       const mid = !!(ph.prog && ph.prog.d === d && ph.prog.mode === m && ph.prog.step > 0);   // 热身复习做完了，后面的课还没做完
       return [{ t: '复习 5 个学过的单词', ok: mid },
-              { t: (m === 'practice' ? '练一练：' : m === 'review' ? '单元复习：' : '新学：') + ph.label + (mid ? '（做到一半）' : ''), ok: false }];
+              { t: (m === 'practice' ? '练一练：' : m === 'review' ? '单元复习：' : '新学：') + ph.label + (mid ? '（做到一半）' : ''), ok: false }].concat(tail);
     }
     if (mod === 'math') {
       const s = read('math_kingdom_v1'), x = !!(s && s.done && s.done[d]), info = (s && s.plan) || read('plan_info_math');
@@ -230,7 +239,7 @@
   const voice = (key, delay) => setTimeout(() => playUrl(base + 'voice/' + key + '.m4a'), delay || 0);
 
   window.StudyPlan = { MODS, ORDER, PLAN, DEFAULT, load, save, today, shift, parse, planFor, isCustom, setDay, isDone, seconds, hint,
-                       steps, isManual, nextDay, syncToday, dayState, streak, setManual, setHint, addSeconds, cheer, voice, CHEER_N,
+                       steps, englishStory, isManual, nextDay, syncToday, dayState, streak, setManual, setHint, addSeconds, cheer, voice, CHEER_N,
                        exploreState, openExploreToday, resetExploreToday, reload: () => load(true), get data() { return load(); } };
 
   /* ================= 模块页：计时小标签 + 休息提醒 + 环节衔接 ================= */

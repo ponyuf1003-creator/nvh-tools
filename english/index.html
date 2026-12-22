@@ -60,10 +60,10 @@ body {
   </a>
   <p id="dailyTip" style="display:none;margin:-4px 6px 14px;color:#7A5CD6;font-weight:700;font-size:.9rem">👆 今天的学习计划要做完「拼读每日一课」才算完成，小故事和课本地图可以做完再看～</p>
 
-  <a class="item" href="listen.html">
+  <a class="item" id="storyLink" href="listen.html">
     <div class="icon">📖</div>
     <div><h3>单元小故事</h3><p>每个单元一个小故事 · 听一听 · 选图片 · 对还是错 · 排一排</p></div>
-    <div class="lv">听力</div>
+    <div class="lv" id="storyLv">听力</div>
   </a>
 
   <a class="item" href="map.html">
@@ -78,7 +78,10 @@ body {
 (function () { try { const S = JSON.parse(localStorage.getItem('phonics_daily_v1')) || {}, d = new Date(), p = n => String(n).padStart(2, '0');
   const t = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), done = S.done && S.done[t];
   document.getElementById('dailyLv').textContent = done ? '✅ 已完成' : S.prog && S.prog.d === t ? '做到一半' : '今天要做';
-  if (!done) document.getElementById('dailyTip').style.display = 'block'; } catch (e) {} })();
+  const st = window.StudyPlan && StudyPlan.englishStory(), tip = document.getElementById('dailyTip');
+  if (st) { document.getElementById('storyLv').textContent = st.done ? '✅ 已听完' : '今天要听'; document.getElementById('storyLink').href = 'listen.html#' + st.id; }
+  if (st && !st.done) tip.textContent = done ? `👇 还差一步：听完小故事《${st.zh}》，今天的英语就完成啦～` : `👆 先做「拼读每日一课」，再听小故事《${st.zh}》，两样都做完今天的英语才算完成～`;
+  if (!done || (st && !st.done)) tip.style.display = 'block'; } catch (e) {} })();
 </script>
 </body>
 </html>

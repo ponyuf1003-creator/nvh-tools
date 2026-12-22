@@ -226,7 +226,11 @@ function load() { if (S) return S;
   if (!S) S = {};
   S.mastery = S.mastery || {}; S.wrongQ = S.wrongQ || []; S.stars = S.stars || 0; S.done = S.done || {}; S.seen = S.seen || {};
   return S; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+// S.plan：现在学到哪一关，门户「今天的学习计划」直接用它，和这里的今日一课永远是同一关
+function save() {
+  const i = SKILLS.findIndex(s => (S.mastery[s.id] || 0) < s.need), ci = i < 0 ? SKILLS.length - 1 : i;
+  S.plan = { name: SKILLS[ci].name, flu: ci >= FLU_FROM(), build: ci >= SIDX('mk10') && ci < FLU_FROM() };
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const today = () => ymd(new Date());
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); };
@@ -267,6 +271,7 @@ function home() {
   load(); nav++;
   document.getElementById('stars').textContent = S.stars;
   const ci = curSkillIdx(), cur = SKILLS[ci], doneToday = S.done[today()];
+  save();
   try { localStorage.setItem('plan_info_math', JSON.stringify({ name: cur.name, flu: ci >= FLU_FROM(), build: ci >= SIDX('mk10') && ci < FLU_FROM() })); } catch (e) {}
   try { localStorage.setItem('plan_hint_math', `今日一课：${cur.name} · ${ci >= FLU_FROM() ? '口算挑战 + ' : '热身 + ' + (ci >= SIDX('mk10') ? '动手凑十 + ' : '')}${N_PER_DAY} 道练习`); } catch (e) {}
   const flu = ci >= FLU_FROM() ? `<div class="card fbest">⚡ 一分钟口算挑战 · 最好成绩 <b>${(S.flu && S.flu.best) || 0}</b> 题${S.flu && S.flu.hist.length ? ` · 上次 ${S.flu.hist[S.flu.hist.length - 1].n} 题` : ''}</div>` : '';
@@ -321,11 +326,12 @@ function parentPanel() {
   document.getElementById('back').onclick = home;
 }
 
+let dueTaken = 0, daySkill = '';
 function buildSession() {
   load();
   const t = today(), qs = [], due = S.wrongQ.filter(w => w.due <= t);
   due.slice(0, 3).forEach(w => { if (SMAP[w.sk]) qs.push(SMAP[w.sk].gen()); });
-  S.wrongQ = S.wrongQ.filter(w => w.due > t).concat(due.slice(3)); save();
+  dueTaken = Math.min(3, due.length);   // 做完这一课才划掉错题，中途退出的下次还在
   const ci = curSkillIdx();
   while (qs.length < N_PER_DAY - 2) qs.push(SKILLS[ci].gen());
   // 已掌握的关卡做巩固（优先同阶段）
@@ -348,9 +354,10 @@ function buildDay() {
 }
 function startSession() {
   const cur = SKILLS[curSkillIdx()];
+  daySkill = cur.name;
   const go = () => { session = buildDay(); qIdx = 0; right = 0; renderQ(); };
   const lesson = () => { if (cur.method && !load().seen[cur.method]) showMethod(cur.method, go); else go(); };
-  if (curSkillIdx() >= FLU_FROM() && !startSession.fluDone) { startSession.fluDone = true; fluency(lesson); } else lesson();
+  if (curSkillIdx() >= FLU_FROM() && !startSession.fluDone && !((S.flu && S.flu.hist) || []).some(h => h.d === today())) { startSession.fluDone = true; fluency(lesson); } else lesson();
 }
 
 const STAGE_AUDIO = { '热身': 'd_warm', '动手凑十': 'b_intro', '练习': 'd_practice' };
@@ -414,7 +421,8 @@ function sfxTick() { try { const ctx = sfx._c || (sfx._c = new (window.AudioCont
 function sessionDone() {
   if (window.StudyPlan) StudyPlan.cheer();
   load(); let starMsg = '';
-  if (!S.done[today()]) { S.done[today()] = true; S.stars++; starMsg = '得到一颗星星！'; }
+  S.wrongQ = S.wrongQ.filter(w => !(w.due <= today() && dueTaken-- > 0)); dueTaken = 0;
+  if (!S.done[today()]) { S.done[today()] = true; S.last = { d: today(), name: daySkill }; S.stars++; starMsg = '得到一颗星星！'; }
   save(); document.getElementById('stars').textContent = S.stars;
   coinBurst(stage(), 3); confetti();
   const pct = Math.round(right / session.length * 100);

@@ -88,6 +88,7 @@ const SRS = {
   newList(n) {
     const s = Store.load();
     const out = [];
+    if (!(n > 0)) return out;      // 今天的名额用完了就是 0 个（以前会多给 1 个）
     for (const e of AppData.chars) {
       if (!s.srs[e.c]) { out.push(e.c); if (out.length >= n) break; }
     }

@@ -70,6 +70,9 @@
         : k === 'settings' ? (aNewer ? a[k] : b[k])      // 家长的计划设置：整体以较新的一次为准
         : k === 'since' && typeof a[k] === 'string' && typeof b[k] === 'string' ? (a[k] < b[k] ? a[k] : b[k])   // 开始打卡的日期：取早的一边
         : deep(a[k], b[k], aNewer); });
+      // 英语：day（这一课的第几天）跟着学得更靠前的那一课走，不能各取最大，否则会跳过新课的第 1 天
+      if (typeof a.cur === 'number' && typeof b.cur === 'number' && a.cur !== b.cur) { const w = a.cur > b.cur ? a : b;
+        ['day', 'label', 'nextMode'].forEach(k => { if (k in w) o[k] = w[k]; }); }
       return o;
     }
     if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);   // 星星、已学到第几课、学习秒数……取大的
@@ -277,7 +280,7 @@
   function css() {
     if (document.getElementById('cs-css')) return;
     const s = document.createElement('style'); s.id = 'cs-css';
-    s.textContent = `.cs-mask{position:fixed;inset:0;background:rgba(30,25,60,.45);z-index:400;display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+    s.textContent = `.cs-mask{position:fixed;inset:0;background:rgba(30,25,60,.45);z-index:560;display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
     .cs-box{background:#FFF8EE;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 18px 28px;color:#3A3060;box-sizing:border-box}
     @media(min-width:600px){.cs-mask{align-items:center}.cs-box{border-radius:24px}}
     .cs-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.cs-h b{font-size:1.2rem;font-weight:900}
@@ -354,8 +357,8 @@
   }
 
   // 家长区上锁：设置了家长密码的账号，进家长区先输 4 位数字（输对后 10 分钟内不用再输）
-  function gate(ok, cancel) {
-    if (!enabled() || !hasPin() || unlocked()) { ok(); return; }
+  function gate(ok, cancel, always) {   // always：10 分钟内输过密码也要再输一次（给孩子会碰到的按钮用）
+    if (!enabled() || !hasPin() || (unlocked() && !always)) { ok(); return; }
     const S = sheet('🔒 家长密码', !cancel, cancel), q = S.q;
     const draw = () => {
       S.fill(`<div class="cs-card"><p class="cs-p">这里是家长区，请输入 4 位家长密码。</p>

@@ -92,6 +92,11 @@
   } else if (newChars.length) {
     btn.href = 'learn.html?flow=1';
     desc.textContent = `今天学 ${newChars.length} 个新字：${newChars.join('、')}`;
+  } else if (todayLog.new.length && !done.learn) {
+    btn.href = 'learn.html?flow=1';
+    icon.textContent = '🎯';
+    title.textContent = '还差一步：新字小测验';
+    desc.textContent = `测一测今天的新字：${todayLog.new.join('、')}`;
   } else if (!done.read) {
     btn.href = 'read.html';
     icon.textContent = '📖';

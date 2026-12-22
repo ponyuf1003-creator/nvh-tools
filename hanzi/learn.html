@@ -38,6 +38,8 @@ async function init() {
   document.getElementById('stars').textContent = s.stars;
   const newLeft = Math.max(0, s.settings.newPerDay - Store.todayLog().new.length);
   queue = SRS.newList(newLeft);
+  // 新字都学了，但上次没做小测验就退出了：接着把小测验做完，今天的「新学」才算完成
+  if (!queue.length && Store.todayLog().new.length && !Store.todayDone().learn) { queue = Store.todayLog().new.slice(); idx = queue.length; return renderQuizIntro(); }
   if (!queue.length) return renderEmpty(newLeft === 0);
   renderDots();
   renderKnow();
@@ -138,6 +140,7 @@ function finishChar() {
 
 /* 第三步：小测验（听音选字巩固今天的新字） */
 function renderQuizIntro() {
+  queue = [...new Set(Store.todayLog().new.concat(queue))]; idx = queue.length;   // 分两次学的，也把今天的新字一起测
   quizChars = shuffle(queue.slice());
   document.getElementById('stage').innerHTML = `
     <div class="card celebrate">

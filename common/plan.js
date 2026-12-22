@@ -86,6 +86,8 @@
       : s.mode === 'daily' ? s.daily : s.week[parse(date).getDay()];
     return PLAN.filter(m => (list || []).includes(m));
   }
+  // 某一科下一次排在哪天（14 天内），门户用来说明"今天没安排"
+  function nextDay(mod) { for (let i = 1; i <= 14; i++) { const d = shift(today(), i); if (planFor(d).includes(mod)) return d; } return null; }
   const isCustom = date => Object.prototype.hasOwnProperty.call(load().settings.days, date);
   function setDay(date, list) {   // list = null → 恢复默认
     load(); if (list) P.settings.days[date] = PLAN.filter(m => list.includes(m)); else delete P.settings.days[date];
@@ -102,9 +104,10 @@
     d = d || today();
     if (mod === 'hanzi') {
       const s = read('hanzi_island_v1'), x = (s && s.done && s.done[d]) || {};
-      const due = Math.min(srsDue(s), (s && s.settings && s.settings.reviewCap) || 20), nn = (s && s.settings && s.settings.newPerDay) || 3;
+      const due = Math.min(srsDue(s), (s && s.settings && s.settings.reviewCap) || 20), nn = (s && s.settings && s.settings.newPerDay) || 3,
+        got = ((s && s.log && s.log[d] && s.log[d].new) || []).length;
       return [{ t: x.review ? '复习' : due ? `复习 ${due} 个字` : '复习（今天没有）', ok: !!x.review || !due },
-              { t: `新学 ${nn} 个字`, ok: !!x.learn }, { t: '每日一读', ok: !!x.read }];
+              { t: `新学 ${nn} 个字` + (x.learn || !got ? '' : got >= nn ? '（还差小测验）' : `（已学 ${got} 个）`), ok: !!x.learn }, { t: '每日一读', ok: !!x.read }];
     }
     // 英语、数学：和模块里「每日一课」的环节一一对应 —— 先复习学过的，再学今天的新内容
     if (mod === 'english') {
@@ -113,17 +116,18 @@
       if (pd) return [{ t: '复习学过的单词', ok: true }, { t: '今天的拼读课', ok: true }];
       const m = ph.nextMode || (ph.day === 2 ? 'practice' : 'learn');
       if (m === 'all') return [{ t: '复习 10 个学过的单词', ok: false }];
-      return [{ t: '复习 5 个学过的单词', ok: false },
-              { t: (m === 'practice' ? '练一练：' : m === 'review' ? '单元复习：' : '新学：') + ph.label + (ph.prog && ph.prog.d === d && ph.prog.step > 0 ? '（做到一半）' : ''), ok: false }];
+      const mid = !!(ph.prog && ph.prog.d === d && ph.prog.mode === m && ph.prog.step > 0);   // 热身复习做完了，后面的课还没做完
+      return [{ t: '复习 5 个学过的单词', ok: mid },
+              { t: (m === 'practice' ? '练一练：' : m === 'review' ? '单元复习：' : '新学：') + ph.label + (mid ? '（做到一半）' : ''), ok: false }];
     }
     if (mod === 'math') {
-      const s = read('math_kingdom_v1'), x = !!(s && s.done && s.done[d]), info = read('plan_info_math');
+      const s = read('math_kingdom_v1'), x = !!(s && s.done && s.done[d]), info = (s && s.plan) || read('plan_info_math');
       if (!info) return [{ t: localStorage.getItem('plan_hint_math') || '今日一课 + 练习', ok: x }];
       const fluDone = !!(s && s.flu && (s.flu.hist || []).some(h => h.d === d));
       const wrong = x ? 0 : ((s && s.wrongQ) || []).filter(w => w.due <= d).length;
       const out = [{ t: info.flu ? '复习：一分钟口算' : info.build ? '复习：凑十热身' : '复习：热身', ok: x || (info.flu && fluDone) }];
       if (wrong) out.push({ t: `复习：错题 ${Math.min(wrong, 3)} 道`, ok: false });
-      out.push({ t: `新学：${info.name}`, ok: x });
+      out.push({ t: `新学：${x && s.last && s.last.d === d ? s.last.name : info.name}`, ok: x });   // 做完后显示今天学的那一关，不是下一关
       return out;
     }
     if (mod === 'pinyin') {
@@ -134,9 +138,13 @@
   }
   const DETECT = {};
   PLAN.forEach(m => { DETECT[m] = d => { const st = steps(m, d); return st.length > 0 && st.every(x => x.ok); }; });
+  // 家长手动打卡 / 直接开放博物馆：开和关都记下时间，后做的算数。
+  // （以前"关"是把记录删掉，和另一台设备一合并又会冒出来，等于撤销不掉）
+  const later = (on, off) => !!on && (on === true ? 1 : on) > (off || 0);
+  const isManual = (mod, date) => { load(); date = date || today(); return later((P.manual[date] || {})[mod], ((P.manualOff || {})[date] || {})[mod]); };
   function isDone(mod, date) {
     date = date || today(); load();
-    if (P.manual[date] && P.manual[date][mod]) return true;
+    if (isManual(mod, date)) return true;
     if (date !== today()) { const r = P.days[date]; return !!(r && r.done.includes(mod)); }
     return DETECT[mod] ? DETECT[mod](date) : false;
   }
@@ -170,7 +178,8 @@
   }
   function setManual(mod, on, date) {
     load(); date = date || today(); P.manual[date] = P.manual[date] || {};
-    if (on) P.manual[date][mod] = true; else delete P.manual[date][mod];
+    if (on) P.manual[date][mod] = Date.now();
+    else { P.manualOff = P.manualOff || {}; P.manualOff[date] = P.manualOff[date] || {}; P.manualOff[date][mod] = Date.now(); }
     if (date !== today()) {   // 过去的日子：打卡记录也一起改，日历和连续天数才会跟着变
       const r = P.days[date] || (P.days[date] = { planned: planFor(date), done: [] });
       if (on && !r.done.includes(mod)) r.done.push(mod);
@@ -182,14 +191,15 @@
   function setHint(mod, text) { try { localStorage.setItem('plan_hint_' + mod, text); } catch (e) {} }
 
   /* ---------- 探索博物馆：计划完成后的奖励时间 ---------- */
+  const exploreOpened = () => { load(); const f = P.flags[today()] || {}; return later(f.exploreOpenAt || f.exploreOpen, f.exploreLockAt); };
   function exploreState() {
     load(); const d = today(), plan = planFor(d), left = plan.filter(m => !isDone(m, d));
-    const flags = P.flags[d] || {}, capS = P.settings.exploreCap * 60, used = seconds('explore');
-    return { unlocked: !left.length || !!flags.exploreOpen, todo: left, used, cap: capS, remain: Math.max(0, capS - used) };
+    const opened = exploreOpened(), capS = P.settings.exploreCap * 60, used = seconds('explore');
+    return { unlocked: !left.length || opened, opened, todo: left, used, cap: capS, remain: Math.max(0, capS - used) };
   }
   // 家长：重置今天的博物馆 → 时间清零，并取消"今天直接开放"，恢复为完成当天学习后才开放
-  function resetExploreToday() { load(); const d = today(); if (P.time[d]) P.time[d].explore = 0; if (P.flags[d]) delete P.flags[d].exploreOpen; save(); }
-  function openExploreToday() { load(); const d = today(); P.flags[d] = P.flags[d] || {}; P.flags[d].exploreOpen = true; save(); }
+  function resetExploreToday() { load(); const d = today(); if (P.time[d]) P.time[d].explore = 0; P.flags[d] = P.flags[d] || {}; P.flags[d].exploreLockAt = Date.now(); save(); }
+  function openExploreToday() { load(); const d = today(); P.flags[d] = P.flags[d] || {}; P.flags[d].exploreOpenAt = Date.now(); save(); }
 
   /* ---------- 语音：爸爸妈妈的鼓励 + 环节衔接提示 ---------- */
   const SELF = document.currentScript && document.currentScript.src;
@@ -220,7 +230,7 @@
   const voice = (key, delay) => setTimeout(() => playUrl(base + 'voice/' + key + '.m4a'), delay || 0);
 
   window.StudyPlan = { MODS, ORDER, PLAN, DEFAULT, load, save, today, shift, parse, planFor, isCustom, setDay, isDone, seconds, hint,
-                       steps, syncToday, dayState, streak, setManual, setHint, addSeconds, cheer, voice, CHEER_N,
+                       steps, isManual, nextDay, syncToday, dayState, streak, setManual, setHint, addSeconds, cheer, voice, CHEER_N,
                        exploreState, openExploreToday, resetExploreToday, reload: () => load(true), get data() { return load(); } };
 
   /* ================= 模块页：计时小标签 + 休息提醒 + 环节衔接 ================= */
@@ -284,7 +294,7 @@
   // 家长按住 2 秒才生效的小按钮（防止孩子随手点掉）
   function holdButton(btn, label, onHold) {
     let t = null;
-    const start = e => { e.preventDefault(); btn.textContent = '继续按住…'; t = setTimeout(onHold, 2000); };
+    const start = e => { e.preventDefault(); btn.textContent = '继续按住…'; t = setTimeout(() => { btn.textContent = label; onHold(); }, 2000); };
     const stop = () => { clearTimeout(t); btn.textContent = label; };
     btn.addEventListener('mousedown', start); btn.addEventListener('touchstart', start, { passive: false });
     ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => btn.addEventListener(ev, stop));
@@ -318,15 +328,31 @@
     }
   }
 
+  let lockBox = null;
   function exploreLock(es) {
+    if (lockBox) lockBox.remove();
     locked = true;
     const todo = es.todo.map(m => `<span>${MODS[m].icon} ${MODS[m].name}</span>`).join('');
     const m = alertBox('🔒', '先完成今天的学习，再来博物馆玩哦', `今天还差：</p><div class="sp-todo">${todo}</div><p style="margin:0">`,
       '去完成今天的学习', () => goMod(es.todo[0]), '家长：按住 2 秒，今天直接开放', true);
+    lockBox = m;
     m.querySelector('.sp-btn').onclick = () => goMod(es.todo[0]);
     const sub = m.querySelector('.sp-sub');
-    holdButton(sub, sub.textContent, () => { openExploreToday(); locked = false; m.remove(); render(); });
+    // 按住 2 秒后还要输家长密码（设置过家长密码的账号），孩子自己按不开
+    holdButton(sub, sub.textContent, () => {
+      const open = () => { openExploreToday(); unlockExplore(); };
+      if (window.CloudSync) CloudSync.gate(open, () => {}, true); else toast('还没加载好，请稍等几秒再试');
+    });
     voice('explore_lock', 400);
+  }
+  function unlockExplore() { if (lockBox) lockBox.remove(); lockBox = null; locked = false; render(); }
+  // 随时复查：页面一直开着过了一夜、从后台切回来、另一台设备同步过来、家长改了计划，都要重新判断能不能玩
+  function guardExplore() {
+    load(true); const es = exploreState();
+    if (!es.unlocked) { if (!lockBox) exploreLock(es); return false; }
+    if (lockBox) unlockExplore();
+    if (es.remain <= 0) { if (!locked) exploreTimeUp(); return false; }
+    return !locked;
   }
   function exploreTimeUp() {
     locked = true;
@@ -337,9 +363,9 @@
 
   function start() {
     if (isExplore) {
-      const es = exploreState();
-      if (!es.unlocked) return exploreLock(es);
-      if (es.remain <= 0) return exploreTimeUp();
+      ['pageshow', 'cloudsync'].forEach(ev => addEventListener(ev, guardExplore));
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') guardExplore(); });
+      if (!guardExplore()) return;
     }
     render();
   }
@@ -351,6 +377,7 @@
   ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lastAct = Date.now(); });
   setInterval(() => {
+    if (isExplore && document.visibilityState === 'visible' && !guardExplore()) return;
     if (document.visibilityState !== 'visible' || locked || window.SP_PAUSE || Date.now() - lastAct > IDLE) return;
     addSeconds(me, TICK);
     const s = seconds(me);

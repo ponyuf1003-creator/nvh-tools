@@ -124,6 +124,11 @@ function render() {
       <div class="st">${st}</div></a>`;
   }).join('');
 
+  // 今天没排的科目说清楚，免得以为漏学了（做完上面排好的几项，博物馆就会开放）
+  const off = SP.PLAN.filter(m => !plan.includes(m)).map(m => [m, SP.nextDay(m)]).filter(x => x[1]);
+  const offToday = off.length ? `<p class="muted" style="margin-top:12px;text-align:center">今天没有安排：${off.map(([m, n]) =>
+    `${M[m].icon} ${M[m].name}（下次 ${n === SP.shift(d, 1) ? '明天' : '周' + WEEK[SP.parse(n).getDay()]}）`).join('、')}</p>` : '';
+
   const week = [];
   const mon = SP.shift(d, -((dt.getDay() + 6) % 7));
   for (let i = 0; i < 7; i++) {
@@ -142,6 +147,7 @@ function render() {
         ${allDone ? `<div class="stamp"><span class="s">⭐</span><div style="font-weight:900;margin-top:4px">今天盖章啦！明天继续加油 💪</div></div>${museumBtn}`
           : `<button class="go" id="go">▶ 开始：${M[next].icon} ${M[next].name}</button>`}`
         : `<div class="stamp"><span class="s">😴</span><div style="font-weight:900">今天是休息日，好好玩吧！</div></div>${museumBtn}`}
+      ${offToday}
     </div>
 
     <div class="card">
@@ -242,8 +248,8 @@ function parentSheet() {
     <div class="card"><div class="sec-h"><span>✅ 今天手动打卡</span></div>
       <p class="muted">做了纸质练习、或在别处完成了任务，可以在这里手动打卡。</p>
       ${SP.planFor(d).map(k => `<div class="row"><div class="l">${M[k].icon} ${M[k].name}</div><div class="seg" style="flex:1">
-        <button data-man="${k}" data-v="1" class="${P.manual[d] && P.manual[d][k] ? 'on' : ''}">已完成</button>
-        <button data-man="${k}" data-v="0" class="${P.manual[d] && P.manual[d][k] ? '' : 'on'}">自动判断</button></div></div>`).join('') || '<p class="muted">今天没有安排任务</p>'}
+        <button data-man="${k}" data-v="1" class="${SP.isManual(k) ? 'on' : ''}">已完成</button>
+        <button data-man="${k}" data-v="0" class="${SP.isManual(k) ? '' : 'on'}">自动判断</button></div></div>`).join('') || '<p class="muted">今天没有安排任务</p>'}
     </div>
     <div class="card"><div class="sec-h"><span>📅 学习安排</span><span class="muted">建议每天 2 项</span></div>
       <div class="seg" style="margin-bottom:10px"><button data-mode="week" class="${set.mode !== 'daily' ? 'on' : ''}">按周安排</button><button data-mode="daily" class="${set.mode === 'daily' ? 'on' : ''}">每天一样</button></div>
@@ -269,8 +275,9 @@ function parentSheet() {
         <a class="link-btn" href="explore/catalog.html" style="flex:1;padding:12px;text-align:center;text-decoration:none">📋 内容总览</a></div>
       <p class="muted">预览时不上锁、不计时，也不会改动孩子的进度，退出预览或关掉页面就恢复。</p>
       <button class="link-btn" id="exReset" style="margin-top:8px;width:100%;padding:12px">🔭 重置今天的博物馆（已用 ${Math.round(SP.seconds('explore') / 60)} 分钟）</button>
-      <p class="muted">${(() => { const e = SP.exploreState(), open = (SP.data.flags[SP.today()] || {}).exploreOpen;
+      <p class="muted">${(() => { const e = SP.exploreState(), open = e.opened;
         return !e.todo.length ? '今天的学习已全部完成，博物馆已开放。' : open ? '⚠️ 今天的学习还没完成，但博物馆被家长直接开放了。' : '今天的学习还没完成，博物馆锁着。'; })()}
+        <br>今天的计划：${SP.planFor(d).map(k => M[k].icon + ' ' + M[k].name + (SP.isManual(k) ? '（手动打卡）' : SP.isDone(k) ? '（已学完）' : '（没完成）')).join('、') || '休息日，没有安排'}。没排进今天计划的科目，不影响博物馆开放。<br>
         重置后：已用时间清零，并恢复为完成今天的学习后才能开放。</p>
       <button class="link-btn" id="reset" style="margin-top:10px;width:100%;padding:12px">恢复默认计划</button>
     </div>`);

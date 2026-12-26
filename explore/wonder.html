@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script src="../common/preview.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>世界奇迹 · 探索博物馆</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗿</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#EEF3FB; --ink:#232B3D; --muted:#6B7690; --green:#5E8C6A; --green-d:#43674D;
+        --blue:#3E6FE0; --gold:#D9A93A; --red:#E05555; --radius:22px; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--ink); min-height:100vh; user-select:none; }
+.wrap { max-width:560px; margin:0 auto; padding:16px 16px 40px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.back { text-decoration:none; color:var(--muted); font-weight:700; font-size:1.1rem;
+        background:#fff; border-radius:999px; padding:10px 20px; box-shadow:0 3px 0 rgba(0,0,0,.06); }
+.title { font-weight:900; font-size:1.15rem; }
+.stars-chip { background:#fff; border-radius:999px; padding:8px 14px; font-weight:800;
+              box-shadow:0 2px 0 rgba(0,0,0,.05); color:#E8A100; }
+.stars-chip.pop { animation:chippop .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes chippop { 50% { transform:scale(1.35); } }
+.card { background:#fff; border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 4px 0 rgba(0,0,0,.05); }
+.btn { display:block; width:100%; border:none; cursor:pointer; border-radius:18px; padding:16px;
+       font-size:1.15rem; font-weight:800; color:#fff; background:var(--green);
+       box-shadow:0 5px 0 var(--green-d); transition:transform .06s; font-family:inherit; }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--green-d); }
+.btn.ghost { background:#EAF3EC; color:var(--green-d); box-shadow:0 5px 0 #C8DECE; }
+.btn.blue { background:var(--blue); box-shadow:0 5px 0 #2C52B3; }
+.btn + .btn { margin-top:12px; }
+.btn-hero { display:flex; align-items:center; gap:18px; background:linear-gradient(135deg,#5E8C6A,#9CC2A6);
+            border-radius:var(--radius); padding:24px 22px; margin-bottom:14px; color:#fff;
+            box-shadow:0 6px 0 var(--green-d); transition:transform .08s; cursor:pointer; text-decoration:none; display:flex; }
+.btn-hero:active { transform:translateY(4px); box-shadow:0 2px 0 var(--green-d); }
+.btn-hero .icon { font-size:3.2rem; line-height:1; }
+.btn-hero .t { font-size:1.35rem; font-weight:900; }
+.btn-hero .d { opacity:.95; font-size:.94rem; margin-top:5px; font-weight:600; }
+.btn-hero.gold { background:linear-gradient(135deg,#D9A93A,#F0C563); box-shadow:0 6px 0 #B3862A; }
+.emoji-big { text-align:center; font-size:5.6rem; line-height:1.1; margin-bottom:4px; }
+.card-title { text-align:center; font-weight:900; font-size:1.35rem; margin-bottom:10px; }
+.narr-box { font-size:1.12rem; line-height:1.85; color:var(--ink); background:#F5F8FC; border-radius:16px;
+            padding:16px; cursor:pointer; }
+.fact-box { margin-top:12px; background:#FFF7E3; border-radius:16px; padding:14px 16px; font-size:1.02rem;
+            line-height:1.7; cursor:pointer; border:2px dashed #E9CE85; }
+.fact-box b { color:var(--gold); }
+.speaker { display:block; margin:14px auto 4px; border:none; cursor:pointer; width:78px; height:78px;
+           border-radius:50%; background:var(--blue); color:#fff; font-size:2rem; box-shadow:0 5px 0 #2C52B3; }
+.speaker:active { transform:translateY(3px); box-shadow:0 2px 0 #2C52B3; }
+.dots { display:flex; gap:7px; justify-content:center; margin:0 0 10px; flex-wrap:wrap; }
+.dot { width:11px; height:11px; border-radius:50%; background:#DCE3F0; }
+.dot.on { background:var(--green); } .dot.now { background:var(--blue); transform:scale(1.3); }
+.q-title { text-align:center; font-weight:800; font-size:1.2rem; margin-bottom:4px; }
+.opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+.opt { background:#fff; border:3px solid #E3E8F2; border-radius:18px; font-size:1.2rem; font-weight:800;
+       padding:16px 8px; text-align:center; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.04); }
+.opt .oe { font-size:1.7rem; display:block; margin-bottom:2px; }
+.opt:active { transform:scale(.97); }
+.opt.right { background:#E7F6EC; border-color:var(--green); animation:pop .35s; }
+.opt.wrong { background:#FCEAEA; border-color:var(--red); animation:shake .4s; }
+.opt.wait { opacity:.35; pointer-events:none; }
+.opt.reading { opacity:1; border-color:#FFB020; background:#FFF6DF; transform:scale(1.04); transition:transform .2s; }
+@keyframes pop { 50% { transform:scale(1.08); } }
+@keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+.pbar { height:12px; background:#E3E8F2; border-radius:999px; overflow:hidden; margin-bottom:14px; }
+.pbar > i { display:block; height:100%; background:linear-gradient(90deg,#5E8C6A,#9CC2A6); border-radius:999px; transition:width .4s; }
+.celebrate { text-align:center; padding:34px 10px; }
+.celebrate .big { font-size:4.6rem; animation:bounce 1s infinite alternate; }
+@keyframes bounce { to { transform:translateY(-12px); } }
+.celebrate h2 { margin:12px 0 6px; } .celebrate p { color:var(--muted); margin-bottom:20px; }
+.badge-wall { display:flex; gap:10px; justify-content:center; margin-top:10px; font-size:2.4rem; }
+.badge-wall span.locked { filter:grayscale(1); opacity:.3; }
+.topic-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.topic-row { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; background:#F5F8FC; cursor:pointer; }
+.topic-row .e { font-size:1.6rem; } .topic-row .t { flex:1; font-size:.95rem; font-weight:700; }
+.topic-row .st { font-size:1.1rem; }
+.coin-fly { position:fixed; width:48px; height:48px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFE566,#F5A623 55%,#B45309);
+  box-shadow:0 0 0 3px #F5A623,0 6px 18px rgba(245,166,35,.6);
+  display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:250;
+  animation:coinfly .85s cubic-bezier(.4,0,.2,1) forwards; }
+.coin-fly::after { content:'★'; font-size:22px; color:#92400E; font-weight:900; }
+@keyframes coinfly { 0%{transform:translate(0,0) scale(1.3) rotate(-15deg);opacity:1}
+  40%{transform:translate(calc(var(--tx)*.4),calc(var(--ty)*.3)) scale(1.6) rotate(25deg);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(.3) rotate(360deg);opacity:0} }
+.muted { color:var(--muted); font-size:.9rem; }
+.series { font-weight:900; color:var(--green-d); font-size:.95rem; margin:12px 2px 2px; }
+.series:first-child { margin-top:2px; }
+.series .new { background:#FFE7D6; color:#D9480F; border-radius:999px; padding:2px 10px; font-size:.75rem; margin-left:6px; }
+.bw { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:84px; }
+.bw small { font-size:.78rem; font-weight:800; color:var(--muted); }
+.bw.locked span { filter:grayscale(1); opacity:.3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="index.html">⬅️ 博物馆</a>
+    <div class="title">🗿 世界奇迹</div>
+    <div class="stars-chip">⭐ <span id="stars">0</span></div>
+  </div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const CARDS = [{"id": "wo01", "emoji": "🌟", "title": "古代的七大奇迹", "narr": "两千多年前，希腊人把他们知道的最了不起的七座建筑和雕像排在一起，叫七大奇迹。经过地震、大火和漫长的时间，现在只剩下埃及的胡夫金字塔还站在那里。", "fact": "胡夫金字塔已经有四千五百多岁了。"}, {"id": "wo02", "emoji": "🌿", "title": "空中花园真的存在吗？", "narr": "传说古代的巴比伦有一座空中花园，花草树木种在一层一层高高的台子上，远远看去像飘在空中。可是到现在，考古学家还没有找到它。", "fact": "巴比伦在今天的伊拉克。它到底有没有，还是一个谜。"}, {"id": "wo03", "emoji": "🗼", "title": "亚历山大灯塔", "narr": "大约两千三百年前，埃及的亚历山大港边，有一座一百米左右高的大灯塔，差不多有三十多层楼高。晚上塔顶点着火，给大海上的船指路。", "fact": "后来灯塔被几次大地震震倒了，海底还能找到它的大石块。"}, {"id": "wo04", "emoji": "🦁", "title": "狮身人面像", "narr": "埃及的金字塔旁边，趴着一座巨大的石像，身体是狮子，头是人，叫狮身人面像。它有七十多米长，大部分是用一整块大岩石雕出来的。", "fact": "它的鼻子不见了，人们有很多种猜想。"}, {"id": "wo05", "emoji": "🏟️", "title": "罗马斗兽场", "narr": "意大利的罗马有一座椭圆形的大看台，叫斗兽场，快两千岁了，能坐五万人左右。古时候，人们在里面看角斗士比赛。现在，它只用来参观了。", "fact": "它有八十个大门洞，几万人很快就能走进走出，像今天的体育场。"}, {"id": "wo06", "emoji": "🌹", "title": "玫瑰色的佩特拉古城", "narr": "约旦的沙漠里，藏着一座佩特拉古城。人们直接在粉红色的山崖上，雕刻出高高的大门和柱子。要走过一条又窄又长的峡谷，才能看见它。", "fact": "峡谷最窄的地方只有几米宽，走着走着，古城突然就出现在眼前。"}, {"id": "wo07", "emoji": "🤍", "title": "泰姬陵：白色的大理石", "narr": "印度的泰姬陵是用白色大理石建成的。三百多年前，国王沙贾汗特别想念去世的王后，就为她建了这座美丽的陵墓，用了大约二十年。", "fact": "早上、中午和晚上，光线不一样，泰姬陵看起来颜色也会变。"}, {"id": "wo08", "emoji": "⛰️", "title": "云里的马丘比丘", "narr": "南美洲秘鲁的高山上，有一座石头小城，叫马丘比丘，常常被云雾围着。印加人把大石头磨得严丝合缝，不用水泥，也能紧紧拼在一起。", "fact": "它建在两千四百多米高的山上，五百多年了，墙还好好的。"}, {"id": "wo09", "emoji": "🐍", "title": "玛雅人的羽蛇神金字塔", "narr": "墨西哥有一座玛雅人建的金字塔。它四面都有楼梯，加上最上面的平台，刚好三百六十五级，和一年的天数一样！玛雅人很会看天上的星星和太阳。", "fact": "每年春天和秋天的某几天，阳光照在楼梯边上，影子像一条大蛇慢慢爬下来。"}, {"id": "wo10", "emoji": "🙌", "title": "里约的基督像", "narr": "巴西里约热内卢的山顶上，站着一座巨大的雕像，张开双臂，好像要拥抱整座城市。它高三十米，两只手之间差不多有二十八米宽。", "fact": "它站得太高，常常被闪电打中，所以也装了避雷针。"}, {"id": "wo11", "emoji": "🪨", "title": "巨石阵：石头围成圈", "narr": "英国的大草地上，站着一圈巨大的石头，最重的比四头大象还重，已经有四五千年了。那时候没有吊车，人们到底是怎么搬来的呢？科学家还在研究。", "fact": "夏天白天最长的那一天，太阳正好从巨石阵的一个特别方向升起来。"}, {"id": "wo12", "emoji": "🗿", "title": "复活节岛的大石像", "narr": "太平洋上有一座小岛，叫复活节岛，岛上有将近一千座大石像，长着长长的脸和高高的鼻子。很多石像看起来只有头，其实身体埋在土里呢！", "fact": "一位荷兰人在复活节那天来到这里，所以叫它复活节岛。"}, {"id": "wo13", "emoji": "🛕", "title": "吴哥窟：画在国旗上的宫殿", "narr": "柬埔寨的吴哥窟，是一座用石头建成的巨大寺庙，有五座像莲花花苞一样的高塔。它太有名了，柬埔寨人把它画在了国旗上。", "fact": "附近有的老庙，大树的树根把石头墙都包住了。"}, {"id": "wo14", "emoji": "🏛️", "title": "帕特农神庙", "narr": "希腊雅典的山顶上，有一座两千四百多年的帕特农神庙，是送给智慧女神雅典娜的。它四周立着高高的石柱，柱子中间稍微鼓一点，看起来反而更直。", "fact": "世界上很多银行和博物馆，都学着它的样子盖了大石柱。"}, {"id": "wo15", "emoji": "⛵", "title": "悉尼歌剧院", "narr": "澳大利亚悉尼的海边，有一座像白色船帆，又像大贝壳的房子，这就是悉尼歌剧院。人们在里面听音乐、看表演。它的屋顶上，铺着一百多万块瓷砖。", "fact": "它盖了十四年才完工，一九七三年开放。"}, {"id": "wo16", "emoji": "🎨", "title": "沙漠里的莫高窟", "narr": "甘肃敦煌的沙漠边，山崖上有七百多个洞窟，里面画满了彩色的壁画，还有许多佛像。古人从一千六百多年前开始挖，前前后后画了一千年左右。", "fact": "壁画上飞在空中、飘着彩带的仙女，叫飞天。壁画怕光怕潮，参观时不能用闪光灯。"}, {"id": "wo17", "emoji": "🏯", "title": "高高的布达拉宫", "narr": "西藏拉萨的红山上，有一座白墙和红墙的大宫殿，叫布达拉宫。它建在海拔三千多米的高原上，那里空气稀薄，爬台阶要慢慢走。", "fact": "每年秋天，人们会给它刷上新的白色，涂料里还会加牛奶、蜂蜜和白糖呢！"}, {"id": "wo18", "emoji": "🧘", "title": "乐山大佛：坐着的一座山", "narr": "四川乐山有一尊大佛，是在山崖上凿出来的，坐着就有七十一米高，比二十层楼还高。它的一只脚背上，能坐下一百多个人！", "fact": "大佛的头发里藏着排水的小沟，下雨时能把水引走，所以一千多年还好好的。"}, {"id": "wo19", "emoji": "🌉", "title": "港珠澳大桥：今天的奇迹", "narr": "香港、珠海和澳门之间，隔着宽宽的大海。人们建了一座大约五十五千米长的跨海大桥，中间还有一段钻到海底，成了隧道，让大船从上面开过去。", "fact": "海底隧道是用三十三节巨大的管子，在海底一节一节接起来的。"}, {"id": "wo20", "emoji": "🛡️", "title": "大家一起保护世界遗产", "narr": "全世界把特别珍贵的古迹和自然风景选出来，叫世界遗产，大家一起保护。中国的长城、故宫、黄山、莫高窟，都是世界遗产。", "fact": "参观的时候不乱摸、不乱刻、不乱扔，就是在保护奇迹。"}];
+const QUIZ = [{"id": "woq01", "card": "wo01", "q": "古代七大奇迹里，现在还在的是哪一个？", "opts": [["埃及的胡夫金字塔", "", 1], ["亚历山大灯塔", "", 0], ["空中花园", "", 0], ["宙斯神像", "", 0]]}, {"id": "woq02", "card": "wo02", "q": "传说中的空中花园，为什么像飘在空中？", "opts": [["花草种在一层层高台上", "", 1], ["用气球吊着", "", 0], ["长在云朵上", "", 0], ["有小鸟托着", "", 0]]}, {"id": "woq03", "card": "wo03", "q": "亚历山大灯塔是用来做什么的？", "opts": [["给船指路", "", 1], ["养鸽子", "", 0], ["卖东西", "", 0], ["放电影", "", 0]]}, {"id": "woq04", "card": "wo04", "q": "狮身人面像的身体是什么动物？", "opts": [["狮子", "", 1], ["大象", "", 0], ["骆驼", "", 0], ["鳄鱼", "", 0]]}, {"id": "woq05", "card": "wo05", "q": "罗马斗兽场是什么形状的？", "opts": [["椭圆形", "", 1], ["三角形", "", 0], ["五角星形", "", 0], ["正方形", "", 0]]}, {"id": "woq06", "card": "wo06", "q": "佩特拉古城的建筑是在哪里做出来的？", "opts": [["在山崖上雕刻的", "", 1], ["在大海里搭的", "", 0], ["用冰块堆的", "", 0], ["用竹子编的", "", 0]]}, {"id": "woq07", "card": "wo07", "q": "泰姬陵在哪个国家？", "opts": [["印度", "", 1], ["日本", "", 0], ["法国", "", 0], ["巴西", "", 0]]}, {"id": "woq08", "card": "wo08", "q": "马丘比丘的石头墙有什么厉害的地方？", "opts": [["不用水泥也拼得很紧", "", 1], ["会自己发光", "", 0], ["是用巧克力做的", "", 0], ["能浮在水上", "", 0]]}, {"id": "woq09", "card": "wo09", "q": "羽蛇神金字塔的台阶数，和什么一样？", "opts": [["一年的天数", "", 1], ["一周的天数", "", 0], ["人的手指数", "", 0], ["一天的小时数", "", 0]]}, {"id": "woq10", "card": "wo10", "q": "里约的基督像是什么姿势？", "opts": [["张开双臂", "", 1], ["坐着看书", "", 0], ["躺着睡觉", "", 0], ["弯腰系鞋带", "", 0]]}, {"id": "woq11", "card": "wo11", "q": "巨石阵在哪个国家？", "opts": [["英国", "", 1], ["埃及", "", 0], ["中国", "", 0], ["澳大利亚", "", 0]]}, {"id": "woq12", "card": "wo12", "q": "看起来只有头的石像，身体在哪里？", "opts": [["埋在土里", "", 1], ["沉在海里", "", 0], ["飞走了", "", 0], ["从来没有身体", "", 0]]}, {"id": "woq13", "card": "wo13", "q": "哪个国家的国旗上画着吴哥窟？", "opts": [["柬埔寨", "", 1], ["中国", "", 0], ["英国", "", 0], ["埃及", "", 0]]}, {"id": "woq14", "card": "wo14", "q": "帕特农神庙是送给谁的？", "opts": [["智慧女神雅典娜", "", 1], ["孙悟空", "", 0], ["美人鱼", "", 0], ["圣诞老人", "", 0]]}, {"id": "woq15", "card": "wo15", "q": "悉尼歌剧院看起来像什么？", "opts": [["白色的船帆", "", 1], ["红色的苹果", "", 0], ["绿色的青蛙", "", 0], ["黑色的雨伞", "", 0]]}, {"id": "woq16", "card": "wo16", "q": "莫高窟的壁画上，飘着彩带飞在空中的叫什么？", "opts": [["飞天", "", 1], ["飞机", "", 0], ["飞鱼", "", 0], ["飞碟", "", 0]]}, {"id": "woq17", "card": "wo17", "q": "布达拉宫在哪座城市？", "opts": [["拉萨", "", 1], ["北京", "", 0], ["广州", "", 0], ["杭州", "", 0]]}, {"id": "woq18", "card": "wo18", "q": "乐山大佛是怎么做出来的？", "opts": [["在山崖上凿出来的", "", 1], ["用泥巴捏的", "", 0], ["用木头拼的", "", 0], ["用雪堆的", "", 0]]}, {"id": "woq19", "card": "wo19", "q": "港珠澳大桥为什么有一段钻到海底？", "opts": [["让大船能从上面开过去", "", 1], ["让汽车洗澡", "", 0], ["去找鱼聊天", "", 0], ["桥太重掉下去了", "", 0]]}, {"id": "woq20", "card": "wo20", "q": "参观古迹时应该怎么做？", "opts": [["不乱摸、不乱刻", "", 1], ["刻上自己的名字", "", 0], ["爬上去拍照", "", 0], ["带一块石头回家", "", 0]]}];
+const HALL = {"badges": [{"n": 10, "name": "奇迹探险家", "icon": "🗿🏅"}, {"n": 20, "name": "奇迹小博士", "icon": "🏛️🎓"}]};
+const CMAP = {}; CARDS.forEach(c => CMAP[c.id] = c);
+const SERIES = ['第一辑', '第二辑', '第三辑', '第四辑', '第五辑', '第六辑'];
+const MULTI = HALL.badges.length > 1;
+
+/* ============ 存储 ============ */
+const KEY = 'museum_wonder_v1';
+let S = null;
+function load() { if (S) return S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!S) S = {};
+  S.read = S.read || {};           // cardId -> true
+  S.stars = S.stars || 0;
+  S.badge = S.badge || false;      // 第一辑勋章（第二辑勋章存 badge2）
+  S.bestQuiz = S.bestQuiz || 0;
+  return S; }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ============ 分辑与勋章 ============ */
+const has = t => t === 0 ? !!load().badge : !!load()['badge' + (t + 1)];
+function give(t) { if (t === 0) S.badge = true; else S['badge' + (t + 1)] = true; }
+const tierCards = t => CARDS.slice(t ? HALL.badges[t - 1].n : 0, HALL.badges[t].n);
+const tierRead = t => tierCards(t).every(c => load().read[c.id]);
+const tierOf = id => { const i = CARDS.findIndex(c => c.id === id); return HALL.badges.findIndex(b => i < b.n); };
+function curTier() { for (let t = 0; t < HALL.badges.length; t++) if (!has(t)) return t; return -1; }
+const readNum = () => CARDS.filter(c => load().read[c.id]).length;
+
+/* ============ 语音（预录音频） ============ */
+let _audio = null;
+function speak(id, onEnd) {
+  if (_audio) { try { _audio.pause(); } catch(e) {} _audio = null; }
+  const a = new Audio('audio/' + encodeURIComponent(id) + '.m4a');
+  _audio = a; let fired = false;
+  const end = () => { if (fired || _audio !== a) return; fired = true; if (onEnd) onEnd(); };
+  a.onended = end; a.onerror = end; a.play().catch(end);
+  if (onEnd) setTimeout(end, 15000);     // 个别设备不回调"播完"，兜底继续
+}
+
+/* ============ 特效 ============ */
+function shuffle(a) { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function sfx(ok) { try { const ctx = sfx._c || (sfx._c = new (window.AudioContext||window.webkitAudioContext)());
+  (ok ? [[523,0],[659,.12],[784,.24]] : [[300,0],[240,.16]]).forEach(([f,d]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination);
+    o.type = ok ? 'sine' : 'sawtooth'; o.frequency.value = f; const t = ctx.currentTime + d;
+    g.gain.setValueAtTime(ok ? .25 : .15, t); g.gain.exponentialRampToValueAtTime(.001, t+.25); o.start(t); o.stop(t+.3); });
+  } catch(e) {} }
+function coinBurst(anchor, n) { n = n||3; const dst = document.querySelector('.stars-chip'); if (!anchor || !dst) return;
+  const s = anchor.getBoundingClientRect(), d = dst.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => { sfx(true);
+    const el = document.createElement('div'); el.className = 'coin-fly';
+    const sx = s.left+s.width/2-24+(Math.random()*70-35), sy = s.top+s.height/2-24;
+    el.style.left = sx+'px'; el.style.top = sy+'px';
+    el.style.setProperty('--tx',(d.left+d.width/2-sx-24)+'px'); el.style.setProperty('--ty',(d.top+d.height/2-sy-24)+'px');
+    document.body.appendChild(el);
+    setTimeout(() => { el.remove(); dst.classList.remove('pop'); void dst.offsetWidth; dst.classList.add('pop'); }, 830);
+  }, i*170); }
+function confetti() { const cols = ['#5E8C6A','#3E6FE0','#D9A93A','#E05555','#9CC2A6'];
+  for (let i = 0; i < 30; i++) { const d = document.createElement('div');
+    d.style.cssText = `position:fixed;top:-12px;left:${Math.random()*100}vw;width:10px;height:10px;z-index:98;pointer-events:none;
+      background:${cols[i%cols.length]};border-radius:${Math.random()>.5?'50%':'2px'};transition:transform ${1.6+Math.random()}s ease-in,opacity 2.2s;`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = `translateY(${100+Math.random()*15}vh) rotate(${Math.random()*720}deg)`; d.style.opacity = '0'; });
+    setTimeout(() => d.remove(), 2600); } }
+
+/* ============ 界面 ============ */
+const stage = () => document.getElementById('stage');
+let readIdx = 0, readQueue = [];
+
+function home() {
+  load();
+  document.getElementById('stars').textContent = S.stars;
+  const readCount = readNum(), t = curTier();
+  const unread = CARDS.filter(c => !S.read[c.id]);
+
+  let hero;
+  if (t >= 0 && tierRead(t)) {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🎯</div><div><div class="t">去挑战测验</div><div class="d">${MULTI ? SERIES[t] : ''}全部读完啦，来赢「${HALL.badges[t].name}」勋章吧！</div></div></div>`;
+  } else if (unread.length) {
+    const ut = tierOf(unread[0].id), fresh = ut > 0 && !tierCards(ut).some(c => S.read[c.id]);
+    hero = fresh
+      ? `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">🆕</div><div><div class="t">${SERIES[ut]}开放啦</div><div class="d">有 ${tierCards(ut).length} 张新知识卡，快来探索吧！</div></div></div>`
+      : `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">▶️</div><div><div class="t">${readCount ? '继续探索' : '开始探索'}</div><div class="d">已读 ${readCount} / ${CARDS.length} 个知识卡</div></div></div>`;
+  } else {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🏆</div><div><div class="t">${HALL.badges[HALL.badges.length - 1].name}</div><div class="d">再测一次，挑战满分！</div></div></div>`;
+  }
+
+  const row = c => `
+    <div class="topic-row" onclick="openCard('${c.id}')">
+      <span class="e">${c.emoji}</span><span class="t">${c.title}</span>
+      <span class="st">${S.read[c.id] ? '✅' : '⬜'}</span>
+    </div>`;
+  const rows = HALL.badges.map((b, k) => (MULTI ? `<div class="series">${SERIES[k]}${k && !tierCards(k).some(c => S.read[c.id]) ? '<span class="new">新</span>' : ''}</div>` : '')
+    + tierCards(k).map(row).join('')).join('');
+  const wall = HALL.badges.map((b, k) => `<div class="bw ${has(k) ? '' : 'locked'}"><span>${b.icon}</span><small>${b.name}</small></div>`).join('');
+
+  stage().innerHTML = `${hero}
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px">📚 知识卡片（点击可单独复习）</div>
+      <div class="topic-list">${rows}</div>
+    </div>
+    ${S.badge || MULTI ? `<div class="card" style="text-align:center"><div style="font-weight:800;margin-bottom:8px">🎖️ 我的勋章</div><div class="badge-wall">${wall}</div></div>` : ''}`;
+}
+
+/* —— 阅读流程 —— */
+function startReading() {
+  const unread = CARDS.filter(c => !load().read[c.id]);
+  const t = unread.length ? tierOf(unread[0].id) : 0;
+  readQueue = unread.filter(c => tierOf(c.id) === t); readIdx = 0; renderCard();
+}
+function openCard(id) { readQueue = [CMAP[id]]; readIdx = 0; renderCard(true); }
+
+function dots() { return `<div class="dots">${readQueue.map((_, i) =>
+  `<span class="dot${i < readIdx ? ' on' : i === readIdx ? ' now' : ''}"></span>`).join('')}</div>`; }
+
+function renderCard(single) {
+  if (readIdx >= readQueue.length) return single ? home() : readingDone();
+  const c = readQueue[readIdx];
+  stage().innerHTML = `
+    ${!single ? dots() : ''}
+    <div class="card">
+      <div class="emoji-big">${c.emoji}</div>
+      <div class="card-title">${c.title}</div>
+      <button class="speaker" onclick="speak('${c.id}-narr')">🔊</button>
+      <div class="narr-box" onclick="speak('${c.id}-narr')">${c.narr}</div>
+      <div class="fact-box" onclick="speak('${c.id}-fact')"><b>💡 你知道吗？</b>${c.fact} 🔊</div>
+    </div>
+    <button class="btn" onclick="nextCard('${c.id}', ${!!single})">${single ? '回到列表' : (readIdx < readQueue.length - 1 ? '下一个知识 ➡️' : '读完啦，去下一步 ➡️')}</button>`;
+  setTimeout(() => speak(c.id + '-narr'), 300);
+}
+function museumDay(kind) { try { const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let m = JSON.parse(localStorage.getItem('museum_day_v1')) || {}; if (m.date !== t) m = { date: t, cards: 0, quiz: false };
+  if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
+function nextCard(id, single) {
+  museumDay('card');
+  load(); S.read[id] = true; save();
+  if (single) return home();
+  readIdx++;
+  renderCard();
+}
+function readingDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  confetti();
+  const t = curTier(), ready = t >= 0 && tierRead(t);
+  const all = readNum() >= CARDS.length;
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">🌟</div><h2>今天的探索完成啦！</h2>
+      <p>${ready ? `${MULTI ? SERIES[t] + '的' : ''}知识卡都读完了，快去挑战测验吧！` : all ? '这个展厅的知识卡全读完啦，真了不起！' : '明天再来读更多知识卡～'}</p>
+      ${ready ? `<button class="btn" onclick="startQuiz()">去挑战测验 🎯</button>` : ''}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+/* —— 测验流程 —— */
+let quiz = [], qIdx = 0, qRight = 0, lock = false, quizTier = -1;
+function startQuiz() {
+  const t = curTier();
+  let pool;
+  if (t >= 0 && tierRead(t)) {           // 冲刺本辑勋章：只考这一辑
+    quizTier = t; const ids = new Set(tierCards(t).map(c => c.id));
+    pool = QUIZ.filter(q => ids.has(q.card));
+  } else {                                // 复测：从读过的卡里出题
+    quizTier = -1; pool = QUIZ.filter(q => load().read[q.card]);
+    if (pool.length < 6) pool = QUIZ.filter(q => tierOf(q.card) === 0);
+  }
+  // 勋章测验：随机 10 题；本辑题目不够 10 道时，从前面几辑补题
+  quiz = shuffle(pool).slice(0, 10);
+  if (quiz.length < 10) { const have = new Set(quiz.map(q => q.id));
+    quiz = quiz.concat(shuffle(QUIZ.filter(q => !have.has(q.id) && (quizTier < 0 ? true : tierOf(q.card) < quizTier))).slice(0, 10 - quiz.length)); }
+  quiz = shuffle(quiz); qIdx = 0; qRight = 0; renderQ();
+}
+function renderQ() {
+  lock = false;
+  if (qIdx >= quiz.length) return quizDone();
+  const q = quiz[qIdx];
+  const opts = shuffle(q.opts.slice());
+  const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
+  stage().innerHTML = `
+    <div class="pbar"><i style="width:${(qIdx/quiz.length*100)}%"></i></div>
+    <div class="card">
+      <div class="q-title">${q.q}</div>
+      <button class="speaker" onclick="readQ()">🔊</button>
+      <div class="opt-grid">
+        ${opts.map(([label, emoji, ok]) => `<div class="opt wait" onclick="pickQ(this,${ok},'${label}')">${showIcon ? `<span class="oe">${emoji}</span>` : ''}${label}</div>`).join('')}
+      </div>
+    </div>`;
+  curQ = q; curOpts = opts;
+  setTimeout(readQ, 300);
+}
+// 先读题，再逐个读选项（读到哪个亮哪个），全部读完才能作答 → 必须听完题目
+let curQ = null, curOpts = [], reading = false;
+function readQ() {
+  const idx = qIdx, els = [...document.querySelectorAll('.opt')];
+  if (!curQ || !els.length) return;
+  reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+  speak(curQ.id, () => {
+    let k = 0;
+    const next = () => {
+      if (idx !== qIdx || !reading) return;
+      els.forEach(e => e.classList.remove('reading'));
+      if (k >= curOpts.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+      const el = els[k]; el.classList.remove('wait'); el.classList.add('reading');
+      speak(curOpts[k][0], () => setTimeout(next, 250)); k++;
+    };
+    setTimeout(next, 350);
+  });
+}
+function pickQ(el, ok, label) {
+  if (lock || reading) return;
+  lock = true;
+  if (ok) { el.classList.add('right'); sfx(true); qRight++; speak(label); }
+  else { el.classList.add('wrong'); sfx(false); }
+  setTimeout(() => { qIdx++; renderQ(); }, ok ? 1100 : 1300);
+}
+function quizDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  museumDay('quiz');
+  load();
+  const pct = Math.round(qRight / quiz.length * 100);
+  const passed = pct >= 80;
+  const b = quizTier >= 0 ? HALL.badges[quizTier] : null;
+  let starMsg = '';
+  if (passed) {
+    if (b && !has(quizTier)) { give(quizTier); S.stars += 2; starMsg = `获得「${b.name}」勋章 + 2颗星星！`; }
+    else { S.stars += 1; starMsg = '得到一颗星星！'; }
+  }
+  S.bestQuiz = Math.max(S.bestQuiz, pct);
+  save();
+  document.getElementById('stars').textContent = S.stars;
+  if (passed) { coinBurst(stage(), 3); confetti(); }
+  const more = passed && b && CARDS.some(c => !S.read[c.id]);
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">${passed ? '🏆' : '💪'}</div>
+      <h2>答对 ${qRight} / ${quiz.length} 题！${starMsg}</h2>
+      <p>${passed ? (b ? `你是真正的${b.name}！` : '知识记得真牢，太棒啦！') : '再读一读知识卡，下次一定能拿到勋章～'}</p>
+      ${more ? `<button class="btn" onclick="startReading()">去读新的知识卡 🆕</button>` : `<button class="btn" onclick="startQuiz()">再测一次 🔁</button>`}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+home();
+</script>
+<script src="../common/plan.js" data-module="explore"></script>
+</body>
+</html>

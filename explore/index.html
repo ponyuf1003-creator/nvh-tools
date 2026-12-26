@@ -128,7 +128,8 @@ function hallLabel(h) { const s = hallState(h);
 // ---------- 百科小能手等级 ----------
 const LV = window.MUSEUM_LEVELS || [], HALLS = {}; B.forEach(h => HALLS[h.file] = h);
 const levelDone = L => L.halls.length > 0 && !L.plan.length && L.halls.every(f => HALLS[f] && hallState(HALLS[f]).all);
-function curLevel() { for (const L of LV) if (!levelDone(L)) return L; return LV[LV.length - 1]; }
+// 等级只升不降：学过的级别后来又加了新卡片，不会把孩子退回去（新卡片显示在"学过的展厅有新卡片"里）
+function curLevel() { const seen = read('museum_level_v1').lv || 1; for (const L of LV) if (L.lv >= seen && !levelDone(L)) return L; return LV[LV.length - 1]; }
 function travelInfo() { const t = read('travel_v2'), lit = Object.keys(t.done || {}).length;
   return { lit, today: t.last === ymd(new Date()) }; }
 
@@ -137,7 +138,8 @@ function home() {
   const L = curLevel(), halls = L.halls.map(f => HALLS[f]).filter(Boolean), done = halls.filter(h => hallState(h).all).length;
   const total = halls.length + L.plan.length, past = LV.filter(x => x.lv < L.lv);
   const left = h => h.cards.length - hallState(h).n;
-  const next = halls.find(h => !hallState(h).all && hallState(h).n) || halls.find(h => !hallState(h).all);
+  const more = past.flatMap(x => x.halls.map(f => HALLS[f])).filter(h => h && !hallState(h).all);   // 学过的展厅又加了新卡片
+  const next = more[0] || halls.find(h => !hallState(h).all && hallState(h).n) || halls.find(h => !hallState(h).all);
   try { localStorage.setItem('plan_hint_explore', next ? `${next.icon} ${next.name} · ${left(next) ? '还剩 ' + left(next) + ' 张卡' : '去拿勋章'}` : '✈️ 中国环游记'); } catch (e) {}
   const tv = travelInfo();
   $('#sub').textContent = `百科小能手 · ${L.lv} 级`;
@@ -148,8 +150,8 @@ function home() {
   const soon = p => `<div class="mod soon" style="--accent:#C5CBD8"><span class="badge soon">即将开放</span><div class="icon">${p[0]}</div><h2>${p[1]}</h2><p>正在准备中</p></div>`;
   const travel = `<a class="mod" href="travel.html" style="--accent:#2E8BD8"><span class="badge ${tv.today ? 'on' : 'new'}">${tv.today ? '今天飞过啦' : '✈️ 今日可飞'}</span>
       <div class="icon">🗺️</div><h2>中国环游记</h2><p>已点亮 ${tv.lit} / 34</p><div class="pbar"><i style="width:${tv.lit / 34 * 100}%"></i></div></a>`;
-  const wall = past.map(x => `<div class="wl"><div class="wlh">⭐ ${x.lv} 级 · ${x.title}</div><div class="wg">${x.halls.map(f => { const h = HALLS[f], e = h.tiers ? h.tiers.length : 1;
-      return `<a class="wi" href="${h.file}" style="--accent:${h.color}"><span class="wic">${h.icon}</span><b>${h.name}</b><small>${'🏅'.repeat(e)}</small></a>`; }).join('')}</div></div>`).reverse().join('');
+  const wall = past.map(x => `<div class="wl"><div class="wlh">⭐ ${x.lv} 级 · ${x.title}</div><div class="wg">${x.halls.map(f => { const h = HALLS[f], s = hallState(h), e = s.earned;
+      return `<a class="wi" href="${h.file}" style="--accent:${h.color}"><span class="wic">${h.icon}</span><b>${h.name}</b><small>${'🏅'.repeat(e)}${s.all ? '' : ' 🆕'}</small></a>`; }).join('')}</div></div>`).reverse().join('');
   stage().innerHTML = `
     <div class="lvcard" id="lvcard">
       <div class="lvtop"><div class="lvn">${L.lv}<small>级</small></div><div><div class="lvt">百科小能手 · ${L.title}</div>
@@ -161,6 +163,7 @@ function home() {
       <div class="lvroad" id="lvroad">${LV.map(x => `<div class="${x.lv < L.lv ? 'ok' : x.lv === L.lv ? 'now' : ''}"><b>${x.lv} 级 ${x.title}</b><small>${x.stage}</small>
         <span>${x.halls.map(f => HALLS[f].icon + HALLS[f].name).concat(x.plan.map(p => p[0] + p[1])).join('　')}</span></div>`).join('')}</div>
     </div>
+    ${more.length ? `<div class="sect" id="moreSect">🆕 学过的展厅有新卡片 <small>先来看看新知识，再赢一枚新勋章</small></div><div class="grid">${more.map(tile).join('')}</div>` : ''}
     <div class="sect">📚 本级展厅 <small>每个展厅读完知识卡，再通过 10 道题的勋章测验</small></div>
     <div class="grid">${travel}${halls.map(tile).join('')}${L.plan.map(soon).join('')}</div>
     <div class="chal ${doneWk ? 'done' : ''}" id="chal" style="margin-top:18px"><div class="ci">${doneWk ? '🏆' : '🎯'}</div>

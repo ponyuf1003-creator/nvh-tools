@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script src="../common/preview.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>岩石、矿物与化石 · 探索博物馆</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪨</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#EEF3FB; --ink:#232B3D; --muted:#6B7690; --green:#8A6D55; --green-d:#644E3C;
+        --blue:#3E6FE0; --gold:#D9A93A; --red:#E05555; --radius:22px; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--ink); min-height:100vh; user-select:none; }
+.wrap { max-width:560px; margin:0 auto; padding:16px 16px 40px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.back { text-decoration:none; color:var(--muted); font-weight:700; font-size:1.1rem;
+        background:#fff; border-radius:999px; padding:10px 20px; box-shadow:0 3px 0 rgba(0,0,0,.06); }
+.title { font-weight:900; font-size:1.15rem; }
+.stars-chip { background:#fff; border-radius:999px; padding:8px 14px; font-weight:800;
+              box-shadow:0 2px 0 rgba(0,0,0,.05); color:#E8A100; }
+.stars-chip.pop { animation:chippop .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes chippop { 50% { transform:scale(1.35); } }
+.card { background:#fff; border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 4px 0 rgba(0,0,0,.05); }
+.btn { display:block; width:100%; border:none; cursor:pointer; border-radius:18px; padding:16px;
+       font-size:1.15rem; font-weight:800; color:#fff; background:var(--green);
+       box-shadow:0 5px 0 var(--green-d); transition:transform .06s; font-family:inherit; }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--green-d); }
+.btn.ghost { background:#F4EEE8; color:var(--green-d); box-shadow:0 5px 0 #DDCDBE; }
+.btn.blue { background:var(--blue); box-shadow:0 5px 0 #2C52B3; }
+.btn + .btn { margin-top:12px; }
+.btn-hero { display:flex; align-items:center; gap:18px; background:linear-gradient(135deg,#8A6D55,#BFA28A);
+            border-radius:var(--radius); padding:24px 22px; margin-bottom:14px; color:#fff;
+            box-shadow:0 6px 0 var(--green-d); transition:transform .08s; cursor:pointer; text-decoration:none; display:flex; }
+.btn-hero:active { transform:translateY(4px); box-shadow:0 2px 0 var(--green-d); }
+.btn-hero .icon { font-size:3.2rem; line-height:1; }
+.btn-hero .t { font-size:1.35rem; font-weight:900; }
+.btn-hero .d { opacity:.95; font-size:.94rem; margin-top:5px; font-weight:600; }
+.btn-hero.gold { background:linear-gradient(135deg,#D9A93A,#F0C563); box-shadow:0 6px 0 #B3862A; }
+.emoji-big { text-align:center; font-size:5.6rem; line-height:1.1; margin-bottom:4px; }
+.card-title { text-align:center; font-weight:900; font-size:1.35rem; margin-bottom:10px; }
+.narr-box { font-size:1.12rem; line-height:1.85; color:var(--ink); background:#F5F8FC; border-radius:16px;
+            padding:16px; cursor:pointer; }
+.fact-box { margin-top:12px; background:#FFF7E3; border-radius:16px; padding:14px 16px; font-size:1.02rem;
+            line-height:1.7; cursor:pointer; border:2px dashed #E9CE85; }
+.fact-box b { color:var(--gold); }
+.speaker { display:block; margin:14px auto 4px; border:none; cursor:pointer; width:78px; height:78px;
+           border-radius:50%; background:var(--blue); color:#fff; font-size:2rem; box-shadow:0 5px 0 #2C52B3; }
+.speaker:active { transform:translateY(3px); box-shadow:0 2px 0 #2C52B3; }
+.dots { display:flex; gap:7px; justify-content:center; margin:0 0 10px; flex-wrap:wrap; }
+.dot { width:11px; height:11px; border-radius:50%; background:#DCE3F0; }
+.dot.on { background:var(--green); } .dot.now { background:var(--blue); transform:scale(1.3); }
+.q-title { text-align:center; font-weight:800; font-size:1.2rem; margin-bottom:4px; }
+.opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+.opt { background:#fff; border:3px solid #E3E8F2; border-radius:18px; font-size:1.2rem; font-weight:800;
+       padding:16px 8px; text-align:center; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.04); }
+.opt .oe { font-size:1.7rem; display:block; margin-bottom:2px; }
+.opt:active { transform:scale(.97); }
+.opt.right { background:#E7F6EC; border-color:var(--green); animation:pop .35s; }
+.opt.wrong { background:#FCEAEA; border-color:var(--red); animation:shake .4s; }
+.opt.wait { opacity:.35; pointer-events:none; }
+.opt.reading { opacity:1; border-color:#FFB020; background:#FFF6DF; transform:scale(1.04); transition:transform .2s; }
+@keyframes pop { 50% { transform:scale(1.08); } }
+@keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+.pbar { height:12px; background:#E3E8F2; border-radius:999px; overflow:hidden; margin-bottom:14px; }
+.pbar > i { display:block; height:100%; background:linear-gradient(90deg,#8A6D55,#BFA28A); border-radius:999px; transition:width .4s; }
+.celebrate { text-align:center; padding:34px 10px; }
+.celebrate .big { font-size:4.6rem; animation:bounce 1s infinite alternate; }
+@keyframes bounce { to { transform:translateY(-12px); } }
+.celebrate h2 { margin:12px 0 6px; } .celebrate p { color:var(--muted); margin-bottom:20px; }
+.badge-wall { display:flex; gap:10px; justify-content:center; margin-top:10px; font-size:2.4rem; }
+.badge-wall span.locked { filter:grayscale(1); opacity:.3; }
+.topic-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.topic-row { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; background:#F5F8FC; cursor:pointer; }
+.topic-row .e { font-size:1.6rem; } .topic-row .t { flex:1; font-size:.95rem; font-weight:700; }
+.topic-row .st { font-size:1.1rem; }
+.coin-fly { position:fixed; width:48px; height:48px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFE566,#F5A623 55%,#B45309);
+  box-shadow:0 0 0 3px #F5A623,0 6px 18px rgba(245,166,35,.6);
+  display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:250;
+  animation:coinfly .85s cubic-bezier(.4,0,.2,1) forwards; }
+.coin-fly::after { content:'★'; font-size:22px; color:#92400E; font-weight:900; }
+@keyframes coinfly { 0%{transform:translate(0,0) scale(1.3) rotate(-15deg);opacity:1}
+  40%{transform:translate(calc(var(--tx)*.4),calc(var(--ty)*.3)) scale(1.6) rotate(25deg);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(.3) rotate(360deg);opacity:0} }
+.muted { color:var(--muted); font-size:.9rem; }
+.series { font-weight:900; color:var(--green-d); font-size:.95rem; margin:12px 2px 2px; }
+.series:first-child { margin-top:2px; }
+.series .new { background:#FFE7D6; color:#D9480F; border-radius:999px; padding:2px 10px; font-size:.75rem; margin-left:6px; }
+.bw { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:84px; }
+.bw small { font-size:.78rem; font-weight:800; color:var(--muted); }
+.bw.locked span { filter:grayscale(1); opacity:.3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="index.html">⬅️ 博物馆</a>
+    <div class="title">🪨 岩石、矿物与化石</div>
+    <div class="stars-chip">⭐ <span id="stars">0</span></div>
+  </div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const CARDS = [{"id": "rk01", "emoji": "🪨", "title": "石头也分三大家", "narr": "地球上的石头很多很多，按照它们是怎么来的，可以分成三大家：岩浆变冷变成的岩浆岩，泥沙压紧变成的沉积岩，还有被高温和压力改变过的变质岩。", "fact": "地球最外面的一层硬壳，就是由岩石组成的，叫地壳。壳在这里读“俏”。"}, {"id": "rk02", "emoji": "🌋", "title": "花岗岩：慢慢变冷的石头", "narr": "地底下滚烫的岩浆，在很深的地方一点一点变冷，就成了花岗岩。它很硬，上面有黑、白、粉红的小颗粒，常用来铺台阶、做石碑。", "fact": "黄山和华山那些陡陡的山峰，主要就是花岗岩。"}, {"id": "rk03", "emoji": "🔷", "title": "玄武岩：六边形的柱子", "narr": "岩浆流到地面上，很快变冷，就成了黑黑的玄武岩。变冷的时候会缩小、裂开，有时裂成一根根六边形的石柱，整整齐齐，像有人排好的一样。", "fact": "英国北爱尔兰有个“巨人之路”，那里有大约四万根这样的石柱。"}, {"id": "rk04", "emoji": "🏖️", "title": "沉积岩：一层一层的石头", "narr": "河水把泥沙带到湖里和海里，一层盖一层，越压越紧，过了很多很多年，就变成了石头，叫沉积岩。它像千层蛋糕，一层一层的。", "fact": "砂岩、石灰岩都是沉积岩。大多数化石，都是在沉积岩里找到的。"}, {"id": "rk05", "emoji": "🏛️", "title": "变质岩：大变身的石头", "narr": "石头被埋到很深的地下，又热又挤，就会慢慢变成另一种石头，叫变质岩。石灰岩变一变，就成了漂亮的大理石，可以做雕像、盖宫殿。", "fact": "大理石这个名字，来自中国云南的大理。"}, {"id": "rk06", "emoji": "♻️", "title": "石头也会循环", "narr": "高山上的石头，被风吹、雨打、太阳晒，慢慢碎成泥沙；泥沙压紧又变成石头；石头掉进很深的地下，熔化成岩浆，冷了又变成新的石头。", "fact": "这个大圈转一圈，要好几百万年，甚至更久。"}, {"id": "rk07", "emoji": "🔬", "title": "矿物是什么？", "narr": "仔细看一块花岗岩，会发现里面有不同颜色的小颗粒，它们就是矿物。岩石就像一块水果蛋糕，矿物就是里面的葡萄干和核桃。", "fact": "世界上已经发现的矿物，有六千多种。"}, {"id": "rk08", "emoji": "💪", "title": "矿物比比谁更硬", "narr": "用硬的东西去划软的东西，会留下一道印子。科学家用这个办法，给矿物的硬度排了十级。最软的是滑石，指甲就能划动；最硬的是金刚石。", "fact": "工人在铁板上画线用的滑石笔，就是用软软的滑石做的。"}, {"id": "rk09", "emoji": "🔮", "title": "水晶和沙子是一家", "narr": "亮晶晶的水晶，是一种叫石英的矿物。沙滩上的沙子，大部分也是石英的小碎粒。人们还用含石英的沙子做玻璃呢！", "fact": "紫色的水晶叫紫水晶，粉色的叫芙蓉石，它们都是石英。"}, {"id": "rk10", "emoji": "🧂", "title": "盐也是一种矿物", "narr": "我们吃的盐，也是一种矿物，叫石盐。用放大镜看，盐粒是一个个小方块。很久以前的海水晒干了，盐留在地下，就成了盐矿。", "fact": "盐可以从海水里晒出来，也可以从盐矿、盐湖和盐井里得到。"}, {"id": "rk11", "emoji": "💎", "title": "铅笔芯和钻石是亲戚", "narr": "铅笔芯里黑黑软软的石墨，和闪闪发光、非常坚硬的钻石，竟然都是由碳组成的！只是里面的小颗粒排队的方法不一样，样子就完全不同。", "fact": "铅笔芯里没有铅，是石墨和黏土做的。"}, {"id": "rk12", "emoji": "💍", "title": "宝石为什么有颜色？", "narr": "红宝石和蓝宝石，其实是同一种矿物，叫刚玉。纯净的刚玉没有颜色，里面混进一点点别的东西，就变成了红色或蓝色。", "fact": "宝石刚挖出来的时候不太亮，要经过切割和打磨，才会闪闪发光。"}, {"id": "rk13", "emoji": "🟢", "title": "中国人喜欢的玉", "narr": "玉摸起来又细又润。中国人喜欢玉，已经有好几千年了，古时候用它做玉佩、玉环和酒杯。新疆的和田玉特别有名。", "fact": "有个成语叫“玉不琢，不成器”，意思是好玉也要雕琢，人也要好好学习。"}, {"id": "rk14", "emoji": "⚙️", "title": "石头里炼出钢铁", "narr": "铁不是一块块长在地里的，它藏在铁矿石里。人们把铁矿石和焦炭放进高高的炉子里，烧到很热很热，铁水就流出来了，再炼成钢，造大桥、火车和高楼。", "fact": "炼铁炉里的温度，能超过一千五百摄氏度。"}, {"id": "rk15", "emoji": "⬛", "title": "煤：古代的森林", "narr": "几亿年前，大片大片的树木倒在沼泽里，被泥沙盖住，越埋越深，又热又挤，慢慢就变成了黑黑的煤。所以煤也叫“太阳石”，里面藏着古代的阳光。", "fact": "煤用掉就很难再有了，而且烧煤会产生废气，所以人们现在多用风和太阳光发电。"}, {"id": "rk16", "emoji": "🛢️", "title": "石油：黑色的宝贝", "narr": "很久以前，海里的小小生物死后沉到海底，被泥沙盖住，经过几百万年，慢慢变成了石油。汽车用的汽油，还有很多塑料，都是用石油做出来的。", "fact": "黑龙江的大庆油田，是中国很有名的大油田。"}, {"id": "rk17", "emoji": "🟠", "title": "琥珀里的小虫子", "narr": "几千万年前，松树一类的树流下黏黏的树脂，正好把一只小虫子包住了。树脂埋在地下，慢慢变硬，成了透明的琥珀，小虫子还像活着一样！", "fact": "琥珀读作“虎破”。科学家在缅甸的琥珀里，还发现过带羽毛的恐龙尾巴。"}, {"id": "rk18", "emoji": "🐾", "title": "脚印也能变成化石", "narr": "化石不只有骨头。恐龙踩在软泥上留下的脚印、下的蛋，甚至便便，都可能变成化石。看脚印的大小和距离，能猜出恐龙有多大、走得快不快。", "fact": "河南的西峡，发现过很多很多恐龙蛋化石。"}, {"id": "rk19", "emoji": "🪲", "title": "三叶虫：比恐龙还早", "narr": "五亿多年前，海里爬着许多三叶虫，身体从左到右分成三部分，像三片叶子。它们比恐龙早出现两亿多年，在恐龙出现以前就灭绝了。", "fact": "石头里有哪种化石，能帮科学家猜出这块石头有多老。"}, {"id": "rk20", "emoji": "🧺", "title": "做一个小小石头收藏家", "narr": "出去玩的时候，看看脚边的石头：是什么颜色？光滑还是粗糙？有没有一层一层的花纹？捡一两块，洗干净，写上在哪里捡到的，就是你的石头博物馆！", "fact": "景区、保护区里的石头和化石不能拿走。河边和悬崖下要和大人一起去。"}];
+const QUIZ = [{"id": "rkq01", "card": "rk01", "q": "石头按照怎么来的，可以分成几大家？", "opts": [["三大家", "", 1], ["一大家", "", 0], ["十大家", "", 0], ["一百大家", "", 0]]}, {"id": "rkq02", "card": "rk02", "q": "花岗岩是什么变冷以后形成的？", "opts": [["岩浆", "", 1], ["牛奶", "", 0], ["海水", "", 0], ["雨水", "", 0]]}, {"id": "rkq03", "card": "rk03", "q": "玄武岩的石柱常常是什么形状？", "opts": [["六边形", "", 1], ["星形", "", 0], ["心形", "", 0], ["圆球形", "", 0]]}, {"id": "rkq04", "card": "rk04", "q": "沉积岩看起来像什么？", "opts": [["一层层的千层蛋糕", "", 1], ["一团棉花", "", 0], ["一个气球", "", 0], ["一根面条", "", 0]]}, {"id": "rkq05", "card": "rk05", "q": "石灰岩在地下大变身，变成了什么？", "opts": [["大理石", "", 1], ["玻璃球", "", 0], ["木头", "", 0], ["泥巴", "", 0]]}, {"id": "rkq06", "card": "rk06", "q": "高山上的石头经过风吹雨打，会慢慢变成什么？", "opts": [["泥沙", "", 1], ["白云", "", 0], ["糖果", "", 0], ["小草", "", 0]]}, {"id": "rkq07", "card": "rk07", "q": "如果岩石像水果蛋糕，矿物像什么？", "opts": [["里面的葡萄干和核桃", "", 1], ["装蛋糕的盒子", "", 0], ["切蛋糕的刀", "", 0], ["吃蛋糕的人", "", 0]]}, {"id": "rkq08", "card": "rk08", "q": "自然界里常见的矿物，哪一种最硬？", "opts": [["金刚石", "", 1], ["滑石", "", 0], ["石膏", "", 0], ["石墨", "", 0]]}, {"id": "rkq09", "card": "rk09", "q": "玻璃主要是用什么做出来的？", "opts": [["含石英的沙子", "", 1], ["冰块", "", 0], ["白糖", "", 0], ["牛奶", "", 0]]}, {"id": "rkq10", "card": "rk10", "q": "用放大镜看，盐粒像什么？", "opts": [["小方块", "", 1], ["小圆圈", "", 0], ["小星星", "", 0], ["小月亮", "", 0]]}, {"id": "rkq11", "card": "rk11", "q": "铅笔芯里黑黑的东西主要是什么？", "opts": [["石墨", "", 1], ["巧克力", "", 0], ["铅", "", 0], ["煤灰", "", 0]]}, {"id": "rkq12", "card": "rk12", "q": "红宝石和什么是同一种矿物？", "opts": [["蓝宝石", "", 1], ["珍珠", "", 0], ["水晶", "", 0], ["石盐", "", 0]]}, {"id": "rkq13", "card": "rk13", "q": "哪里的和田玉特别有名？", "opts": [["新疆", "", 1], ["海南", "", 0], ["上海", "", 0], ["台湾", "", 0]]}, {"id": "rkq14", "card": "rk14", "q": "铁是从什么里面炼出来的？", "opts": [["铁矿石", "", 1], ["石榴", "", 0], ["树叶", "", 0], ["贝壳", "", 0]]}, {"id": "rkq15", "card": "rk15", "q": "煤是由什么变成的？", "opts": [["古代的树木和植物", "", 1], ["古代的铁锅", "", 0], ["黑色的颜料", "", 0], ["烧焦的面包", "", 0]]}, {"id": "rkq16", "card": "rk16", "q": "下面哪一样是用石油做出来的？", "opts": [["塑料", "", 1], ["面粉", "", 0], ["羊毛", "", 0], ["竹子", "", 0]]}, {"id": "rkq17", "card": "rk17", "q": "琥珀是由什么变成的？", "opts": [["树脂", "", 1], ["蜂蜜", "", 0], ["橙汁", "", 0], ["玻璃", "", 0]]}, {"id": "rkq18", "card": "rk18", "q": "科学家看恐龙脚印化石，能猜出什么？", "opts": [["恐龙有多大、走得快不快", "", 1], ["恐龙叫什么小名", "", 0], ["恐龙喜欢什么歌", "", 0], ["恐龙今天在哪里", "", 0]]}, {"id": "rkq19", "card": "rk19", "q": "三叶虫生活在哪里？", "opts": [["海里", "", 1], ["树上", "", 0], ["沙漠里", "", 0], ["月亮上", "", 0]]}, {"id": "rkq20", "card": "rk20", "q": "收藏石头时，最好写上什么？", "opts": [["在哪里捡到的", "", 1], ["石头几岁生日", "", 0], ["石头爱吃什么", "", 0], ["石头的电话", "", 0]]}];
+const HALL = {"badges": [{"n": 10, "name": "石头收藏家", "icon": "🪨🏅"}, {"n": 20, "name": "地质小博士", "icon": "💎🎓"}]};
+const CMAP = {}; CARDS.forEach(c => CMAP[c.id] = c);
+const SERIES = ['第一辑', '第二辑', '第三辑', '第四辑', '第五辑', '第六辑'];
+const MULTI = HALL.badges.length > 1;
+
+/* ============ 存储 ============ */
+const KEY = 'museum_rock_v1';
+let S = null;
+function load() { if (S) return S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!S) S = {};
+  S.read = S.read || {};           // cardId -> true
+  S.stars = S.stars || 0;
+  S.badge = S.badge || false;      // 第一辑勋章（第二辑勋章存 badge2）
+  S.bestQuiz = S.bestQuiz || 0;
+  return S; }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ============ 分辑与勋章 ============ */
+const has = t => t === 0 ? !!load().badge : !!load()['badge' + (t + 1)];
+function give(t) { if (t === 0) S.badge = true; else S['badge' + (t + 1)] = true; }
+const tierCards = t => CARDS.slice(t ? HALL.badges[t - 1].n : 0, HALL.badges[t].n);
+const tierRead = t => tierCards(t).every(c => load().read[c.id]);
+const tierOf = id => { const i = CARDS.findIndex(c => c.id === id); return HALL.badges.findIndex(b => i < b.n); };
+function curTier() { for (let t = 0; t < HALL.badges.length; t++) if (!has(t)) return t; return -1; }
+const readNum = () => CARDS.filter(c => load().read[c.id]).length;
+
+/* ============ 语音（预录音频） ============ */
+let _audio = null;
+function speak(id, onEnd) {
+  if (_audio) { try { _audio.pause(); } catch(e) {} _audio = null; }
+  const a = new Audio('audio/' + encodeURIComponent(id) + '.m4a');
+  _audio = a; let fired = false;
+  const end = () => { if (fired || _audio !== a) return; fired = true; if (onEnd) onEnd(); };
+  a.onended = end; a.onerror = end; a.play().catch(end);
+  if (onEnd) setTimeout(end, 15000);     // 个别设备不回调"播完"，兜底继续
+}
+
+/* ============ 特效 ============ */
+function shuffle(a) { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function sfx(ok) { try { const ctx = sfx._c || (sfx._c = new (window.AudioContext||window.webkitAudioContext)());
+  (ok ? [[523,0],[659,.12],[784,.24]] : [[300,0],[240,.16]]).forEach(([f,d]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination);
+    o.type = ok ? 'sine' : 'sawtooth'; o.frequency.value = f; const t = ctx.currentTime + d;
+    g.gain.setValueAtTime(ok ? .25 : .15, t); g.gain.exponentialRampToValueAtTime(.001, t+.25); o.start(t); o.stop(t+.3); });
+  } catch(e) {} }
+function coinBurst(anchor, n) { n = n||3; const dst = document.querySelector('.stars-chip'); if (!anchor || !dst) return;
+  const s = anchor.getBoundingClientRect(), d = dst.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => { sfx(true);
+    const el = document.createElement('div'); el.className = 'coin-fly';
+    const sx = s.left+s.width/2-24+(Math.random()*70-35), sy = s.top+s.height/2-24;
+    el.style.left = sx+'px'; el.style.top = sy+'px';
+    el.style.setProperty('--tx',(d.left+d.width/2-sx-24)+'px'); el.style.setProperty('--ty',(d.top+d.height/2-sy-24)+'px');
+    document.body.appendChild(el);
+    setTimeout(() => { el.remove(); dst.classList.remove('pop'); void dst.offsetWidth; dst.classList.add('pop'); }, 830);
+  }, i*170); }
+function confetti() { const cols = ['#8A6D55','#3E6FE0','#D9A93A','#E05555','#BFA28A'];
+  for (let i = 0; i < 30; i++) { const d = document.createElement('div');
+    d.style.cssText = `position:fixed;top:-12px;left:${Math.random()*100}vw;width:10px;height:10px;z-index:98;pointer-events:none;
+      background:${cols[i%cols.length]};border-radius:${Math.random()>.5?'50%':'2px'};transition:transform ${1.6+Math.random()}s ease-in,opacity 2.2s;`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = `translateY(${100+Math.random()*15}vh) rotate(${Math.random()*720}deg)`; d.style.opacity = '0'; });
+    setTimeout(() => d.remove(), 2600); } }
+
+/* ============ 界面 ============ */
+const stage = () => document.getElementById('stage');
+let readIdx = 0, readQueue = [];
+
+function home() {
+  load();
+  document.getElementById('stars').textContent = S.stars;
+  const readCount = readNum(), t = curTier();
+  const unread = CARDS.filter(c => !S.read[c.id]);
+
+  let hero;
+  if (t >= 0 && tierRead(t)) {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🎯</div><div><div class="t">去挑战测验</div><div class="d">${MULTI ? SERIES[t] : ''}全部读完啦，来赢「${HALL.badges[t].name}」勋章吧！</div></div></div>`;
+  } else if (unread.length) {
+    const ut = tierOf(unread[0].id), fresh = ut > 0 && !tierCards(ut).some(c => S.read[c.id]);
+    hero = fresh
+      ? `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">🆕</div><div><div class="t">${SERIES[ut]}开放啦</div><div class="d">有 ${tierCards(ut).length} 张新知识卡，快来探索吧！</div></div></div>`
+      : `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">▶️</div><div><div class="t">${readCount ? '继续探索' : '开始探索'}</div><div class="d">已读 ${readCount} / ${CARDS.length} 个知识卡</div></div></div>`;
+  } else {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🏆</div><div><div class="t">${HALL.badges[HALL.badges.length - 1].name}</div><div class="d">再测一次，挑战满分！</div></div></div>`;
+  }
+
+  const row = c => `
+    <div class="topic-row" onclick="openCard('${c.id}')">
+      <span class="e">${c.emoji}</span><span class="t">${c.title}</span>
+      <span class="st">${S.read[c.id] ? '✅' : '⬜'}</span>
+    </div>`;
+  const rows = HALL.badges.map((b, k) => (MULTI ? `<div class="series">${SERIES[k]}${k && !tierCards(k).some(c => S.read[c.id]) ? '<span class="new">新</span>' : ''}</div>` : '')
+    + tierCards(k).map(row).join('')).join('');
+  const wall = HALL.badges.map((b, k) => `<div class="bw ${has(k) ? '' : 'locked'}"><span>${b.icon}</span><small>${b.name}</small></div>`).join('');
+
+  stage().innerHTML = `${hero}
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px">📚 知识卡片（点击可单独复习）</div>
+      <div class="topic-list">${rows}</div>
+    </div>
+    ${S.badge || MULTI ? `<div class="card" style="text-align:center"><div style="font-weight:800;margin-bottom:8px">🎖️ 我的勋章</div><div class="badge-wall">${wall}</div></div>` : ''}`;
+}
+
+/* —— 阅读流程 —— */
+function startReading() {
+  const unread = CARDS.filter(c => !load().read[c.id]);
+  const t = unread.length ? tierOf(unread[0].id) : 0;
+  readQueue = unread.filter(c => tierOf(c.id) === t); readIdx = 0; renderCard();
+}
+function openCard(id) { readQueue = [CMAP[id]]; readIdx = 0; renderCard(true); }
+
+function dots() { return `<div class="dots">${readQueue.map((_, i) =>
+  `<span class="dot${i < readIdx ? ' on' : i === readIdx ? ' now' : ''}"></span>`).join('')}</div>`; }
+
+function renderCard(single) {
+  if (readIdx >= readQueue.length) return single ? home() : readingDone();
+  const c = readQueue[readIdx];
+  stage().innerHTML = `
+    ${!single ? dots() : ''}
+    <div class="card">
+      <div class="emoji-big">${c.emoji}</div>
+      <div class="card-title">${c.title}</div>
+      <button class="speaker" onclick="speak('${c.id}-narr')">🔊</button>
+      <div class="narr-box" onclick="speak('${c.id}-narr')">${c.narr}</div>
+      <div class="fact-box" onclick="speak('${c.id}-fact')"><b>💡 你知道吗？</b>${c.fact} 🔊</div>
+    </div>
+    <button class="btn" onclick="nextCard('${c.id}', ${!!single})">${single ? '回到列表' : (readIdx < readQueue.length - 1 ? '下一个知识 ➡️' : '读完啦，去下一步 ➡️')}</button>`;
+  setTimeout(() => speak(c.id + '-narr'), 300);
+}
+function museumDay(kind) { try { const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let m = JSON.parse(localStorage.getItem('museum_day_v1')) || {}; if (m.date !== t) m = { date: t, cards: 0, quiz: false };
+  if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
+function nextCard(id, single) {
+  museumDay('card');
+  load(); S.read[id] = true; save();
+  if (single) return home();
+  readIdx++;
+  renderCard();
+}
+function readingDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  confetti();
+  const t = curTier(), ready = t >= 0 && tierRead(t);
+  const all = readNum() >= CARDS.length;
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">🌟</div><h2>今天的探索完成啦！</h2>
+      <p>${ready ? `${MULTI ? SERIES[t] + '的' : ''}知识卡都读完了，快去挑战测验吧！` : all ? '这个展厅的知识卡全读完啦，真了不起！' : '明天再来读更多知识卡～'}</p>
+      ${ready ? `<button class="btn" onclick="startQuiz()">去挑战测验 🎯</button>` : ''}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+/* —— 测验流程 —— */
+let quiz = [], qIdx = 0, qRight = 0, lock = false, quizTier = -1;
+function startQuiz() {
+  const t = curTier();
+  let pool;
+  if (t >= 0 && tierRead(t)) {           // 冲刺本辑勋章：只考这一辑
+    quizTier = t; const ids = new Set(tierCards(t).map(c => c.id));
+    pool = QUIZ.filter(q => ids.has(q.card));
+  } else {                                // 复测：从读过的卡里出题
+    quizTier = -1; pool = QUIZ.filter(q => load().read[q.card]);
+    if (pool.length < 6) pool = QUIZ.filter(q => tierOf(q.card) === 0);
+  }
+  // 勋章测验：随机 10 题；本辑题目不够 10 道时，从前面几辑补题
+  quiz = shuffle(pool).slice(0, 10);
+  if (quiz.length < 10) { const have = new Set(quiz.map(q => q.id));
+    quiz = quiz.concat(shuffle(QUIZ.filter(q => !have.has(q.id) && (quizTier < 0 ? true : tierOf(q.card) < quizTier))).slice(0, 10 - quiz.length)); }
+  quiz = shuffle(quiz); qIdx = 0; qRight = 0; renderQ();
+}
+function renderQ() {
+  lock = false;
+  if (qIdx >= quiz.length) return quizDone();
+  const q = quiz[qIdx];
+  const opts = shuffle(q.opts.slice());
+  const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
+  stage().innerHTML = `
+    <div class="pbar"><i style="width:${(qIdx/quiz.length*100)}%"></i></div>
+    <div class="card">
+      <div class="q-title">${q.q}</div>
+      <button class="speaker" onclick="readQ()">🔊</button>
+      <div class="opt-grid">
+        ${opts.map(([label, emoji, ok]) => `<div class="opt wait" onclick="pickQ(this,${ok},'${label}')">${showIcon ? `<span class="oe">${emoji}</span>` : ''}${label}</div>`).join('')}
+      </div>
+    </div>`;
+  curQ = q; curOpts = opts;
+  setTimeout(readQ, 300);
+}
+// 先读题，再逐个读选项（读到哪个亮哪个），全部读完才能作答 → 必须听完题目
+let curQ = null, curOpts = [], reading = false;
+function readQ() {
+  const idx = qIdx, els = [...document.querySelectorAll('.opt')];
+  if (!curQ || !els.length) return;
+  reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+  speak(curQ.id, () => {
+    let k = 0;
+    const next = () => {
+      if (idx !== qIdx || !reading) return;
+      els.forEach(e => e.classList.remove('reading'));
+      if (k >= curOpts.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+      const el = els[k]; el.classList.remove('wait'); el.classList.add('reading');
+      speak(curOpts[k][0], () => setTimeout(next, 250)); k++;
+    };
+    setTimeout(next, 350);
+  });
+}
+function pickQ(el, ok, label) {
+  if (lock || reading) return;
+  lock = true;
+  if (ok) { el.classList.add('right'); sfx(true); qRight++; speak(label); }
+  else { el.classList.add('wrong'); sfx(false); }
+  setTimeout(() => { qIdx++; renderQ(); }, ok ? 1100 : 1300);
+}
+function quizDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  museumDay('quiz');
+  load();
+  const pct = Math.round(qRight / quiz.length * 100);
+  const passed = pct >= 80;
+  const b = quizTier >= 0 ? HALL.badges[quizTier] : null;
+  let starMsg = '';
+  if (passed) {
+    if (b && !has(quizTier)) { give(quizTier); S.stars += 2; starMsg = `获得「${b.name}」勋章 + 2颗星星！`; }
+    else { S.stars += 1; starMsg = '得到一颗星星！'; }
+  }
+  S.bestQuiz = Math.max(S.bestQuiz, pct);
+  save();
+  document.getElementById('stars').textContent = S.stars;
+  if (passed) { coinBurst(stage(), 3); confetti(); }
+  const more = passed && b && CARDS.some(c => !S.read[c.id]);
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">${passed ? '🏆' : '💪'}</div>
+      <h2>答对 ${qRight} / ${quiz.length} 题！${starMsg}</h2>
+      <p>${passed ? (b ? `你是真正的${b.name}！` : '知识记得真牢，太棒啦！') : '再读一读知识卡，下次一定能拿到勋章～'}</p>
+      ${more ? `<button class="btn" onclick="startReading()">去读新的知识卡 🆕</button>` : `<button class="btn" onclick="startQuiz()">再测一次 🔁</button>`}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+home();
+</script>
+<script src="../common/plan.js" data-module="explore"></script>
+</body>
+</html>

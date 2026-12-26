@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script src="../common/preview.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>电与磁 · 探索博物馆</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔋</text></svg>">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --bg:#EEF3FB; --ink:#232B3D; --muted:#6B7690; --green:#3D7DD8; --green-d:#2A5A9E;
+        --blue:#3E6FE0; --gold:#D9A93A; --red:#E05555; --radius:22px; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg); color:var(--ink); min-height:100vh; user-select:none; }
+.wrap { max-width:560px; margin:0 auto; padding:16px 16px 40px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.back { text-decoration:none; color:var(--muted); font-weight:700; font-size:1.1rem;
+        background:#fff; border-radius:999px; padding:10px 20px; box-shadow:0 3px 0 rgba(0,0,0,.06); }
+.title { font-weight:900; font-size:1.15rem; }
+.stars-chip { background:#fff; border-radius:999px; padding:8px 14px; font-weight:800;
+              box-shadow:0 2px 0 rgba(0,0,0,.05); color:#E8A100; }
+.stars-chip.pop { animation:chippop .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes chippop { 50% { transform:scale(1.35); } }
+.card { background:#fff; border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 4px 0 rgba(0,0,0,.05); }
+.btn { display:block; width:100%; border:none; cursor:pointer; border-radius:18px; padding:16px;
+       font-size:1.15rem; font-weight:800; color:#fff; background:var(--green);
+       box-shadow:0 5px 0 var(--green-d); transition:transform .06s; font-family:inherit; }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--green-d); }
+.btn.ghost { background:#E6EFFC; color:var(--green-d); box-shadow:0 5px 0 #C3D7F5; }
+.btn.blue { background:var(--blue); box-shadow:0 5px 0 #2C52B3; }
+.btn + .btn { margin-top:12px; }
+.btn-hero { display:flex; align-items:center; gap:18px; background:linear-gradient(135deg,#3D7DD8,#86B0EC);
+            border-radius:var(--radius); padding:24px 22px; margin-bottom:14px; color:#fff;
+            box-shadow:0 6px 0 var(--green-d); transition:transform .08s; cursor:pointer; text-decoration:none; display:flex; }
+.btn-hero:active { transform:translateY(4px); box-shadow:0 2px 0 var(--green-d); }
+.btn-hero .icon { font-size:3.2rem; line-height:1; }
+.btn-hero .t { font-size:1.35rem; font-weight:900; }
+.btn-hero .d { opacity:.95; font-size:.94rem; margin-top:5px; font-weight:600; }
+.btn-hero.gold { background:linear-gradient(135deg,#D9A93A,#F0C563); box-shadow:0 6px 0 #B3862A; }
+.emoji-big { text-align:center; font-size:5.6rem; line-height:1.1; margin-bottom:4px; }
+.card-title { text-align:center; font-weight:900; font-size:1.35rem; margin-bottom:10px; }
+.narr-box { font-size:1.12rem; line-height:1.85; color:var(--ink); background:#F5F8FC; border-radius:16px;
+            padding:16px; cursor:pointer; }
+.fact-box { margin-top:12px; background:#FFF7E3; border-radius:16px; padding:14px 16px; font-size:1.02rem;
+            line-height:1.7; cursor:pointer; border:2px dashed #E9CE85; }
+.fact-box b { color:var(--gold); }
+.speaker { display:block; margin:14px auto 4px; border:none; cursor:pointer; width:78px; height:78px;
+           border-radius:50%; background:var(--blue); color:#fff; font-size:2rem; box-shadow:0 5px 0 #2C52B3; }
+.speaker:active { transform:translateY(3px); box-shadow:0 2px 0 #2C52B3; }
+.dots { display:flex; gap:7px; justify-content:center; margin:0 0 10px; flex-wrap:wrap; }
+.dot { width:11px; height:11px; border-radius:50%; background:#DCE3F0; }
+.dot.on { background:var(--green); } .dot.now { background:var(--blue); transform:scale(1.3); }
+.q-title { text-align:center; font-weight:800; font-size:1.2rem; margin-bottom:4px; }
+.opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+.opt { background:#fff; border:3px solid #E3E8F2; border-radius:18px; font-size:1.2rem; font-weight:800;
+       padding:16px 8px; text-align:center; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.04); }
+.opt .oe { font-size:1.7rem; display:block; margin-bottom:2px; }
+.opt:active { transform:scale(.97); }
+.opt.right { background:#E7F6EC; border-color:var(--green); animation:pop .35s; }
+.opt.wrong { background:#FCEAEA; border-color:var(--red); animation:shake .4s; }
+.opt.wait { opacity:.35; pointer-events:none; }
+.opt.reading { opacity:1; border-color:#FFB020; background:#FFF6DF; transform:scale(1.04); transition:transform .2s; }
+@keyframes pop { 50% { transform:scale(1.08); } }
+@keyframes shake { 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+.pbar { height:12px; background:#E3E8F2; border-radius:999px; overflow:hidden; margin-bottom:14px; }
+.pbar > i { display:block; height:100%; background:linear-gradient(90deg,#3D7DD8,#86B0EC); border-radius:999px; transition:width .4s; }
+.celebrate { text-align:center; padding:34px 10px; }
+.celebrate .big { font-size:4.6rem; animation:bounce 1s infinite alternate; }
+@keyframes bounce { to { transform:translateY(-12px); } }
+.celebrate h2 { margin:12px 0 6px; } .celebrate p { color:var(--muted); margin-bottom:20px; }
+.badge-wall { display:flex; gap:10px; justify-content:center; margin-top:10px; font-size:2.4rem; }
+.badge-wall span.locked { filter:grayscale(1); opacity:.3; }
+.topic-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.topic-row { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; background:#F5F8FC; cursor:pointer; }
+.topic-row .e { font-size:1.6rem; } .topic-row .t { flex:1; font-size:.95rem; font-weight:700; }
+.topic-row .st { font-size:1.1rem; }
+.coin-fly { position:fixed; width:48px; height:48px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFE566,#F5A623 55%,#B45309);
+  box-shadow:0 0 0 3px #F5A623,0 6px 18px rgba(245,166,35,.6);
+  display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:250;
+  animation:coinfly .85s cubic-bezier(.4,0,.2,1) forwards; }
+.coin-fly::after { content:'★'; font-size:22px; color:#92400E; font-weight:900; }
+@keyframes coinfly { 0%{transform:translate(0,0) scale(1.3) rotate(-15deg);opacity:1}
+  40%{transform:translate(calc(var(--tx)*.4),calc(var(--ty)*.3)) scale(1.6) rotate(25deg);opacity:1}
+  100%{transform:translate(var(--tx),var(--ty)) scale(.3) rotate(360deg);opacity:0} }
+.muted { color:var(--muted); font-size:.9rem; }
+.series { font-weight:900; color:var(--green-d); font-size:.95rem; margin:12px 2px 2px; }
+.series:first-child { margin-top:2px; }
+.series .new { background:#FFE7D6; color:#D9480F; border-radius:999px; padding:2px 10px; font-size:.75rem; margin-left:6px; }
+.bw { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:84px; }
+.bw small { font-size:.78rem; font-weight:800; color:var(--muted); }
+.bw.locked span { filter:grayscale(1); opacity:.3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="index.html">⬅️ 博物馆</a>
+    <div class="title">🔋 电与磁</div>
+    <div class="stars-chip">⭐ <span id="stars">0</span></div>
+  </div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const CARDS = [{"id": "el01", "emoji": "💡", "title": "电是什么？", "narr": "所有东西里面，都有很小很小的、带电的小颗粒。电线里的小颗粒排着队，朝一个方向慢慢走，就成了电流。电流能让灯亮起来，让电风扇转起来。", "fact": "小颗粒自己走得很慢，但是一按开关，整条线里的小颗粒几乎同时动起来，所以灯马上就亮。"}, {"id": "el02", "emoji": "➕", "title": "正电和负电", "narr": "电有两种，一种叫正电，一种叫负电。它们的脾气很有趣：一样的会互相推开，不一样的会互相吸引。", "fact": "冬天脱毛衣时噼噼啪啪响，就是身上的正电和负电碰到了一起。"}, {"id": "el03", "emoji": "🔄", "title": "电要跑一个圈", "narr": "想让小灯泡亮起来，要用电线把电池和灯泡连成一个完整的圈，电从电池一头出来，经过灯泡，再回到另一头。这个圈叫电路，断开一点点，灯就不亮了。", "fact": "只能用小电池做实验，墙上的插座绝对不能碰。"}, {"id": "el04", "emoji": "🔋", "title": "电池里装着什么？", "narr": "电池里装的是特别的化学材料，它们慢慢变化，就会送出电来。电池有两头，凸出来的一头是正极，平平的一头是负极，装的时候不能装反。", "fact": "小小的纽扣电池很危险，千万不能放进嘴里。万一吞下去，要马上告诉大人去医院。"}, {"id": "el05", "emoji": "🎚️", "title": "开关是做什么的？", "narr": "开关就像一座小桥。按下开关，小桥接上了，电能跑过去，灯就亮。再按一下，小桥断开了，电过不去，灯就灭了。", "fact": "离开房间随手关灯，能节约很多电。"}, {"id": "el06", "emoji": "🥄", "title": "导体和绝缘体", "narr": "铜、铁这些金属，电很容易通过，叫导体。塑料、橡胶、干木头，电很难通过，叫绝缘体。所以电线里面是铜，外面包着一层塑料。", "fact": "人的身体和平常的水也会导电，所以湿手不能摸开关和插头。"}, {"id": "el07", "emoji": "🏮", "title": "两盏灯怎么连？", "narr": "两盏灯像排队一样连成一串，叫串联，一盏坏了，另一盏也不亮。两盏灯各走各的路，叫并联，一盏关了，另一盏还亮着。家里的灯都是并联的。", "fact": "所以关掉厨房的灯，你房间的灯不会跟着灭。"}, {"id": "el08", "emoji": "🏭", "title": "家里的电从哪里来？", "narr": "电是从发电厂送来的。有的用煤烧水，有的用大坝里的水，有的用风，有的用太阳光，都能发电。电沿着长长的电线，跑到我们家里。", "fact": "湖北的三峡水电站，是世界上最大的水电站。"}, {"id": "el09", "emoji": "🐦", "title": "小鸟站在电线上为什么没事？", "narr": "小鸟的两只脚站在同一根电线上，电没有必要从小鸟身上绕路，所以它没事。但是人站在地上碰到电线，电会穿过身体跑到地里，非常危险！", "fact": "看见掉在地上的电线，要离得远远的，马上告诉大人。"}, {"id": "el10", "emoji": "🗼", "title": "高楼上的避雷针", "narr": "闪电也是电，而且特别强。高楼顶上有一根尖尖的金属杆，叫避雷针。闪电来的时候，电会顺着它和粗粗的导线跑进大地，楼房就安全了。", "fact": "避雷针是两百多年前美国的富兰克林发明的。"}, {"id": "el11", "emoji": "🧲", "title": "磁铁的南极和北极", "narr": "每块磁铁都有两头，一头叫南极，一头叫北极。两个一样的极碰在一起，会互相推开；一个南极、一个北极碰在一起，就会啪的一声吸住。", "fact": "把一块磁铁掰成两半，每一半又会有自己的南极和北极！"}, {"id": "el12", "emoji": "🌀", "title": "看不见的磁场", "narr": "磁铁没有碰到回形针，怎么就把它吸过来了？因为磁铁周围有看不见的磁场。在磁铁上面放一张纸，撒上铁屑，铁屑会排出一圈圈漂亮的弯线。", "fact": "铁屑很细，不要用嘴吹，也不要揉眼睛。"}, {"id": "el13", "emoji": "🌍", "title": "地球是一块大磁铁", "narr": "地球自己就像一块大磁铁，周围也有磁场，所以指南针不管放在哪里，都会乖乖地指着南北方向。", "fact": "地球的磁场还像一把大伞，帮我们挡住很多从太阳飞来的带电小颗粒。"}, {"id": "el14", "emoji": "📎", "title": "磁铁只喜欢谁？", "narr": "磁铁能吸住铁做的东西，比如回形针和铁钉。铜、铝、金、银虽然也是金属，却吸不住。木头、纸和塑料也吸不住。", "fact": "除了铁，磁铁还能吸住两种金属，叫钴和镍。钴读“古”，镍读“聂”。"}, {"id": "el15", "emoji": "🪡", "title": "把铁钉变成磁铁", "narr": "用磁铁朝着一个方向，在铁钉上摩擦几十下，铁钉也能吸起小小的回形针！这叫磁化。不过它的磁性比较弱，过一阵子就会变小。", "fact": "磁铁怕摔、怕高温，磁性会因此变弱。"}, {"id": "el16", "emoji": "🧪", "title": "电能生出磁", "narr": "两百多年前，丹麦科学家奥斯特发现，电线一通电，旁边的小磁针就转动了！原来有电流的地方，周围也会有磁场。电和磁是一对好朋友。", "fact": "奥斯特是在上课做实验的时候，注意到这个现象的。"}, {"id": "el17", "emoji": "🏗️", "title": "听话的电磁铁", "narr": "把电线一圈圈绕在铁钉上，接上电池，铁钉就变成了磁铁；一断电，磁性就没有了。这叫电磁铁。废铁场的大吊车，就用它吸起又放下沉沉的铁块。", "fact": "电线绕的圈数越多，电磁铁的力气通常越大。"}, {"id": "el18", "emoji": "🌪️", "title": "电动机：会转的本领", "narr": "电风扇、洗衣机、电动小汽车为什么会转？因为里面都有电动机。它让电流和磁铁互相推来推去，轴就不停地转起来了。", "fact": "电动机也叫马达。家里会转的电器，大多都有它。"}, {"id": "el19", "emoji": "🚲", "title": "磁也能生出电", "narr": "英国科学家法拉第想：电能生磁，磁能不能生电呢？他试了将近十年，终于发现，让磁铁和线圈动起来，就能产生电。发电机就是这样来的。", "fact": "法拉第小时候家里很穷，在书店当学徒，一边装订书一边读书，后来成了大科学家。"}, {"id": "el20", "emoji": "🚄", "title": "会“飘”起来的火车", "narr": "磁悬浮列车用磁铁的力量，让车厢浮在轨道上面一点点，不碰到轨道，摩擦就小得多，所以能跑得飞快。", "fact": "上海的磁悬浮列车，最快曾经一小时跑到四百多千米，去浦东机场只要大约八分钟。"}];
+const QUIZ = [{"id": "elq01", "card": "el01", "q": "电线里带电的小颗粒排队往前走，叫什么？", "opts": [["电流", "", 1], ["水流", "", 0], ["气流", "", 0], ["车流", "", 0]]}, {"id": "elq02", "card": "el02", "q": "正电和负电碰到一起会怎样？", "opts": [["互相吸引", "", 1], ["互相推开", "", 0], ["谁也不理谁", "", 0], ["一起唱歌", "", 0]]}, {"id": "elq03", "card": "el03", "q": "电路断开了，小灯泡会怎样？", "opts": [["不亮了", "", 1], ["更亮了", "", 0], ["变成红色", "", 0], ["跑得更快", "", 0]]}, {"id": "elq04", "card": "el04", "q": "普通电池凸出来的那一头叫什么？", "opts": [["正极", "", 1], ["北极", "", 0], ["南极", "", 0], ["负极", "", 0]]}, {"id": "elq05", "card": "el05", "q": "关灯的时候，开关做了什么？", "opts": [["把电路断开", "", 1], ["把灯泡藏起来", "", 0], ["把电吃掉", "", 0], ["把电池变大", "", 0]]}, {"id": "elq06", "card": "el06", "q": "电线外面为什么要包一层塑料？", "opts": [["塑料不容易导电，更安全", "", 1], ["塑料会发光", "", 0], ["塑料能让电更甜", "", 0], ["塑料比铜重", "", 0]]}, {"id": "elq07", "card": "el07", "q": "家里的灯是怎么连的？", "opts": [["并联，各走各的路", "", 1], ["串联，一盏灭全都灭", "", 0], ["没有连起来", "", 0], ["用绳子绑起来", "", 0]]}, {"id": "elq08", "card": "el08", "q": "三峡水电站用什么来发电？", "opts": [["流下来的水", "", 1], ["木头", "", 0], ["糖果", "", 0], ["月光", "", 0]]}, {"id": "elq09", "card": "el09", "q": "看见掉在地上的电线应该怎么办？", "opts": [["离得远远的，告诉大人", "", 1], ["捡起来玩", "", 0], ["用脚踩一踩", "", 0], ["用湿手摸一摸", "", 0]]}, {"id": "elq10", "card": "el10", "q": "避雷针把闪电的电送到哪里去？", "opts": [["大地里", "", 1], ["云朵里", "", 0], ["冰箱里", "", 0], ["灯泡里", "", 0]]}, {"id": "elq11", "card": "el11", "q": "两块磁铁的北极碰在一起会怎样？", "opts": [["互相推开", "", 1], ["紧紧吸住", "", 0], ["变成木头", "", 0], ["发出亮光", "", 0]]}, {"id": "elq12", "card": "el12", "q": "磁铁周围看不见的东西叫什么？", "opts": [["磁场", "", 1], ["操场", "", 0], ["菜场", "", 0], ["广场", "", 0]]}, {"id": "elq13", "card": "el13", "q": "指南针为什么能指南北？", "opts": [["地球像一块大磁铁", "", 1], ["指南针里有小鸟", "", 0], ["太阳在推它", "", 0], ["它记住了路", "", 0]]}, {"id": "elq14", "card": "el14", "q": "磁铁能吸住下面哪一样？", "opts": [["铁钉", "", 1], ["铝箔", "", 0], ["木头筷子", "", 0], ["橡皮", "", 0]]}, {"id": "elq15", "card": "el15", "q": "用磁铁摩擦铁钉时，应该怎么擦？", "opts": [["朝着一个方向擦", "", 1], ["来回乱擦", "", 0], ["用水泡着擦", "", 0], ["只擦一下", "", 0]]}, {"id": "elq16", "card": "el16", "q": "奥斯特发现通电的电线旁边，什么东西会转动？", "opts": [["小磁针", "", 1], ["小木棍", "", 0], ["铅笔", "", 0], ["纸飞机", "", 0]]}, {"id": "elq17", "card": "el17", "q": "电磁铁断电以后会怎样？", "opts": [["磁性没有了", "", 1], ["磁性更强了", "", 0], ["变成金子", "", 0], ["自己走开", "", 0]]}, {"id": "elq18", "card": "el18", "q": "电风扇里面，让它转起来的是什么？", "opts": [["电动机", "", 1], ["小老鼠", "", 0], ["弹簧", "", 0], ["橡皮筋", "", 0]]}, {"id": "elq19", "card": "el19", "q": "法拉第发现，怎样能产生电？", "opts": [["让磁铁和线圈动起来", "", 1], ["把磁铁放在冰箱里", "", 0], ["给磁铁涂颜色", "", 0], ["对着磁铁唱歌", "", 0]]}, {"id": "elq20", "card": "el20", "q": "磁悬浮列车为什么能跑得很快？", "opts": [["浮起来不碰轨道，摩擦很小", "", 1], ["车上有很多匹马", "", 0], ["车轮特别多", "", 0], ["它长着翅膀", "", 0]]}];
+const HALL = {"badges": [{"n": 10, "name": "电路小工程师", "icon": "🔋🏅"}, {"n": 20, "name": "磁铁小博士", "icon": "🧲🎓"}]};
+const CMAP = {}; CARDS.forEach(c => CMAP[c.id] = c);
+const SERIES = ['第一辑', '第二辑', '第三辑', '第四辑', '第五辑', '第六辑'];
+const MULTI = HALL.badges.length > 1;
+
+/* ============ 存储 ============ */
+const KEY = 'museum_electric_v1';
+let S = null;
+function load() { if (S) return S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  if (!S) S = {};
+  S.read = S.read || {};           // cardId -> true
+  S.stars = S.stars || 0;
+  S.badge = S.badge || false;      // 第一辑勋章（第二辑勋章存 badge2）
+  S.bestQuiz = S.bestQuiz || 0;
+  return S; }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ============ 分辑与勋章 ============ */
+const has = t => t === 0 ? !!load().badge : !!load()['badge' + (t + 1)];
+function give(t) { if (t === 0) S.badge = true; else S['badge' + (t + 1)] = true; }
+const tierCards = t => CARDS.slice(t ? HALL.badges[t - 1].n : 0, HALL.badges[t].n);
+const tierRead = t => tierCards(t).every(c => load().read[c.id]);
+const tierOf = id => { const i = CARDS.findIndex(c => c.id === id); return HALL.badges.findIndex(b => i < b.n); };
+function curTier() { for (let t = 0; t < HALL.badges.length; t++) if (!has(t)) return t; return -1; }
+const readNum = () => CARDS.filter(c => load().read[c.id]).length;
+
+/* ============ 语音（预录音频） ============ */
+let _audio = null;
+function speak(id, onEnd) {
+  if (_audio) { try { _audio.pause(); } catch(e) {} _audio = null; }
+  const a = new Audio('audio/' + encodeURIComponent(id) + '.m4a');
+  _audio = a; let fired = false;
+  const end = () => { if (fired || _audio !== a) return; fired = true; if (onEnd) onEnd(); };
+  a.onended = end; a.onerror = end; a.play().catch(end);
+  if (onEnd) setTimeout(end, 15000);     // 个别设备不回调"播完"，兜底继续
+}
+
+/* ============ 特效 ============ */
+function shuffle(a) { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function sfx(ok) { try { const ctx = sfx._c || (sfx._c = new (window.AudioContext||window.webkitAudioContext)());
+  (ok ? [[523,0],[659,.12],[784,.24]] : [[300,0],[240,.16]]).forEach(([f,d]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination);
+    o.type = ok ? 'sine' : 'sawtooth'; o.frequency.value = f; const t = ctx.currentTime + d;
+    g.gain.setValueAtTime(ok ? .25 : .15, t); g.gain.exponentialRampToValueAtTime(.001, t+.25); o.start(t); o.stop(t+.3); });
+  } catch(e) {} }
+function coinBurst(anchor, n) { n = n||3; const dst = document.querySelector('.stars-chip'); if (!anchor || !dst) return;
+  const s = anchor.getBoundingClientRect(), d = dst.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => { sfx(true);
+    const el = document.createElement('div'); el.className = 'coin-fly';
+    const sx = s.left+s.width/2-24+(Math.random()*70-35), sy = s.top+s.height/2-24;
+    el.style.left = sx+'px'; el.style.top = sy+'px';
+    el.style.setProperty('--tx',(d.left+d.width/2-sx-24)+'px'); el.style.setProperty('--ty',(d.top+d.height/2-sy-24)+'px');
+    document.body.appendChild(el);
+    setTimeout(() => { el.remove(); dst.classList.remove('pop'); void dst.offsetWidth; dst.classList.add('pop'); }, 830);
+  }, i*170); }
+function confetti() { const cols = ['#3D7DD8','#3E6FE0','#D9A93A','#E05555','#86B0EC'];
+  for (let i = 0; i < 30; i++) { const d = document.createElement('div');
+    d.style.cssText = `position:fixed;top:-12px;left:${Math.random()*100}vw;width:10px;height:10px;z-index:98;pointer-events:none;
+      background:${cols[i%cols.length]};border-radius:${Math.random()>.5?'50%':'2px'};transition:transform ${1.6+Math.random()}s ease-in,opacity 2.2s;`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = `translateY(${100+Math.random()*15}vh) rotate(${Math.random()*720}deg)`; d.style.opacity = '0'; });
+    setTimeout(() => d.remove(), 2600); } }
+
+/* ============ 界面 ============ */
+const stage = () => document.getElementById('stage');
+let readIdx = 0, readQueue = [];
+
+function home() {
+  load();
+  document.getElementById('stars').textContent = S.stars;
+  const readCount = readNum(), t = curTier();
+  const unread = CARDS.filter(c => !S.read[c.id]);
+
+  let hero;
+  if (t >= 0 && tierRead(t)) {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🎯</div><div><div class="t">去挑战测验</div><div class="d">${MULTI ? SERIES[t] : ''}全部读完啦，来赢「${HALL.badges[t].name}」勋章吧！</div></div></div>`;
+  } else if (unread.length) {
+    const ut = tierOf(unread[0].id), fresh = ut > 0 && !tierCards(ut).some(c => S.read[c.id]);
+    hero = fresh
+      ? `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">🆕</div><div><div class="t">${SERIES[ut]}开放啦</div><div class="d">有 ${tierCards(ut).length} 张新知识卡，快来探索吧！</div></div></div>`
+      : `<div class="btn-hero" onclick="startReading()">
+      <div class="icon">▶️</div><div><div class="t">${readCount ? '继续探索' : '开始探索'}</div><div class="d">已读 ${readCount} / ${CARDS.length} 个知识卡</div></div></div>`;
+  } else {
+    hero = `<div class="btn-hero gold" onclick="startQuiz()">
+      <div class="icon">🏆</div><div><div class="t">${HALL.badges[HALL.badges.length - 1].name}</div><div class="d">再测一次，挑战满分！</div></div></div>`;
+  }
+
+  const row = c => `
+    <div class="topic-row" onclick="openCard('${c.id}')">
+      <span class="e">${c.emoji}</span><span class="t">${c.title}</span>
+      <span class="st">${S.read[c.id] ? '✅' : '⬜'}</span>
+    </div>`;
+  const rows = HALL.badges.map((b, k) => (MULTI ? `<div class="series">${SERIES[k]}${k && !tierCards(k).some(c => S.read[c.id]) ? '<span class="new">新</span>' : ''}</div>` : '')
+    + tierCards(k).map(row).join('')).join('');
+  const wall = HALL.badges.map((b, k) => `<div class="bw ${has(k) ? '' : 'locked'}"><span>${b.icon}</span><small>${b.name}</small></div>`).join('');
+
+  stage().innerHTML = `${hero}
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:6px">📚 知识卡片（点击可单独复习）</div>
+      <div class="topic-list">${rows}</div>
+    </div>
+    ${S.badge || MULTI ? `<div class="card" style="text-align:center"><div style="font-weight:800;margin-bottom:8px">🎖️ 我的勋章</div><div class="badge-wall">${wall}</div></div>` : ''}`;
+}
+
+/* —— 阅读流程 —— */
+function startReading() {
+  const unread = CARDS.filter(c => !load().read[c.id]);
+  const t = unread.length ? tierOf(unread[0].id) : 0;
+  readQueue = unread.filter(c => tierOf(c.id) === t); readIdx = 0; renderCard();
+}
+function openCard(id) { readQueue = [CMAP[id]]; readIdx = 0; renderCard(true); }
+
+function dots() { return `<div class="dots">${readQueue.map((_, i) =>
+  `<span class="dot${i < readIdx ? ' on' : i === readIdx ? ' now' : ''}"></span>`).join('')}</div>`; }
+
+function renderCard(single) {
+  if (readIdx >= readQueue.length) return single ? home() : readingDone();
+  const c = readQueue[readIdx];
+  stage().innerHTML = `
+    ${!single ? dots() : ''}
+    <div class="card">
+      <div class="emoji-big">${c.emoji}</div>
+      <div class="card-title">${c.title}</div>
+      <button class="speaker" onclick="speak('${c.id}-narr')">🔊</button>
+      <div class="narr-box" onclick="speak('${c.id}-narr')">${c.narr}</div>
+      <div class="fact-box" onclick="speak('${c.id}-fact')"><b>💡 你知道吗？</b>${c.fact} 🔊</div>
+    </div>
+    <button class="btn" onclick="nextCard('${c.id}', ${!!single})">${single ? '回到列表' : (readIdx < readQueue.length - 1 ? '下一个知识 ➡️' : '读完啦，去下一步 ➡️')}</button>`;
+  setTimeout(() => speak(c.id + '-narr'), 300);
+}
+function museumDay(kind) { try { const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let m = JSON.parse(localStorage.getItem('museum_day_v1')) || {}; if (m.date !== t) m = { date: t, cards: 0, quiz: false };
+  if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
+function nextCard(id, single) {
+  museumDay('card');
+  load(); S.read[id] = true; save();
+  if (single) return home();
+  readIdx++;
+  renderCard();
+}
+function readingDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  confetti();
+  const t = curTier(), ready = t >= 0 && tierRead(t);
+  const all = readNum() >= CARDS.length;
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">🌟</div><h2>今天的探索完成啦！</h2>
+      <p>${ready ? `${MULTI ? SERIES[t] + '的' : ''}知识卡都读完了，快去挑战测验吧！` : all ? '这个展厅的知识卡全读完啦，真了不起！' : '明天再来读更多知识卡～'}</p>
+      ${ready ? `<button class="btn" onclick="startQuiz()">去挑战测验 🎯</button>` : ''}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+/* —— 测验流程 —— */
+let quiz = [], qIdx = 0, qRight = 0, lock = false, quizTier = -1;
+function startQuiz() {
+  const t = curTier();
+  let pool;
+  if (t >= 0 && tierRead(t)) {           // 冲刺本辑勋章：只考这一辑
+    quizTier = t; const ids = new Set(tierCards(t).map(c => c.id));
+    pool = QUIZ.filter(q => ids.has(q.card));
+  } else {                                // 复测：从读过的卡里出题
+    quizTier = -1; pool = QUIZ.filter(q => load().read[q.card]);
+    if (pool.length < 6) pool = QUIZ.filter(q => tierOf(q.card) === 0);
+  }
+  // 勋章测验：随机 10 题；本辑题目不够 10 道时，从前面几辑补题
+  quiz = shuffle(pool).slice(0, 10);
+  if (quiz.length < 10) { const have = new Set(quiz.map(q => q.id));
+    quiz = quiz.concat(shuffle(QUIZ.filter(q => !have.has(q.id) && (quizTier < 0 ? true : tierOf(q.card) < quizTier))).slice(0, 10 - quiz.length)); }
+  quiz = shuffle(quiz); qIdx = 0; qRight = 0; renderQ();
+}
+function renderQ() {
+  lock = false;
+  if (qIdx >= quiz.length) return quizDone();
+  const q = quiz[qIdx];
+  const opts = shuffle(q.opts.slice());
+  const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
+  stage().innerHTML = `
+    <div class="pbar"><i style="width:${(qIdx/quiz.length*100)}%"></i></div>
+    <div class="card">
+      <div class="q-title">${q.q}</div>
+      <button class="speaker" onclick="readQ()">🔊</button>
+      <div class="opt-grid">
+        ${opts.map(([label, emoji, ok]) => `<div class="opt wait" onclick="pickQ(this,${ok},'${label}')">${showIcon ? `<span class="oe">${emoji}</span>` : ''}${label}</div>`).join('')}
+      </div>
+    </div>`;
+  curQ = q; curOpts = opts;
+  setTimeout(readQ, 300);
+}
+// 先读题，再逐个读选项（读到哪个亮哪个），全部读完才能作答 → 必须听完题目
+let curQ = null, curOpts = [], reading = false;
+function readQ() {
+  const idx = qIdx, els = [...document.querySelectorAll('.opt')];
+  if (!curQ || !els.length) return;
+  reading = true; els.forEach(e => { e.classList.add('wait'); e.classList.remove('reading'); });
+  speak(curQ.id, () => {
+    let k = 0;
+    const next = () => {
+      if (idx !== qIdx || !reading) return;
+      els.forEach(e => e.classList.remove('reading'));
+      if (k >= curOpts.length) { reading = false; els.forEach(e => e.classList.remove('wait')); return; }
+      const el = els[k]; el.classList.remove('wait'); el.classList.add('reading');
+      speak(curOpts[k][0], () => setTimeout(next, 250)); k++;
+    };
+    setTimeout(next, 350);
+  });
+}
+function pickQ(el, ok, label) {
+  if (lock || reading) return;
+  lock = true;
+  if (ok) { el.classList.add('right'); sfx(true); qRight++; speak(label); }
+  else { el.classList.add('wrong'); sfx(false); }
+  setTimeout(() => { qIdx++; renderQ(); }, ok ? 1100 : 1300);
+}
+function quizDone() {
+  if (window.StudyPlan) StudyPlan.cheer();
+  museumDay('quiz');
+  load();
+  const pct = Math.round(qRight / quiz.length * 100);
+  const passed = pct >= 80;
+  const b = quizTier >= 0 ? HALL.badges[quizTier] : null;
+  let starMsg = '';
+  if (passed) {
+    if (b && !has(quizTier)) { give(quizTier); S.stars += 2; starMsg = `获得「${b.name}」勋章 + 2颗星星！`; }
+    else { S.stars += 1; starMsg = '得到一颗星星！'; }
+  }
+  S.bestQuiz = Math.max(S.bestQuiz, pct);
+  save();
+  document.getElementById('stars').textContent = S.stars;
+  if (passed) { coinBurst(stage(), 3); confetti(); }
+  const more = passed && b && CARDS.some(c => !S.read[c.id]);
+  stage().innerHTML = `
+    <div class="card celebrate">
+      <div class="big">${passed ? '🏆' : '💪'}</div>
+      <h2>答对 ${qRight} / ${quiz.length} 题！${starMsg}</h2>
+      <p>${passed ? (b ? `你是真正的${b.name}！` : '知识记得真牢，太棒啦！') : '再读一读知识卡，下次一定能拿到勋章～'}</p>
+      ${more ? `<button class="btn" onclick="startReading()">去读新的知识卡 🆕</button>` : `<button class="btn" onclick="startQuiz()">再测一次 🔁</button>`}
+      <button class="btn ghost" onclick="home()">回到博物馆</button>
+    </div>`;
+}
+
+home();
+</script>
+<script src="../common/plan.js" data-module="explore"></script>
+</body>
+</html>

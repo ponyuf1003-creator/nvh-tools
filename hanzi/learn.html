@@ -6,6 +6,9 @@
 <title>学新字 · 小小识字岛</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -22,7 +25,9 @@
 <script src="js/hanzi-writer.min.js"></script>
 <script src="data/chars.js"></script>
 <script src="data/strokes.js" defer></script>
+<script src="data/similar.js"></script>
 <script src="js/core.js"></script>
+<script src="js/ask.js"></script>
 <script>
 function strokesReady() {
   return new Promise(res => {
@@ -32,17 +37,54 @@ function strokesReady() {
 }
 let queue = [], idx = 0, writer = null, quizChars = [], quizLock = false;
 
+/* 今天的顺序：① 确认（以前考对过一次的，换一种题再考）→ ② 先考再学（按字表往下考，不会的才学）→ ③ 学不会的字 → ④ 小测验
+ * 考到哪、还有哪些字要学都记在当天的 log 里（sc 已考几个，todo 要学的字），中途退出能接着来 */
+const $stage = () => document.getElementById('stage');
+let passed = 0;
 async function init() {
   await AppData.load();
-  const s = Store.load();
+  const s = Store.load(), L = Store.todayLog();
   document.getElementById('stars').textContent = s.stars;
-  const newLeft = Math.max(0, s.settings.newPerDay - Store.todayLog().new.length);
-  queue = SRS.newList(newLeft);
-  // 新字都学了，但上次没做小测验就退出了：接着把小测验做完，今天的「新学」才算完成
-  if (!queue.length && Store.todayLog().new.length && !Store.todayDone().learn) { queue = Store.todayLog().new.slice(); idx = queue.length; return renderQuizIntro(); }
-  if (!queue.length) return renderEmpty(newLeft === 0);
-  renderDots();
-  renderKnow();
+  if (Store.todayDone().learn) return renderEmpty(true);
+  L.sc = L.sc || 0; L.todo = (L.todo || []).filter(c => !s.srs[c]);
+  if (!L.todo.length && !L.new.length && !L.sc && !SRS.hasMore()) {
+    if (Object.keys(s.probe).some(c => !s.srs[c])) return renderAllDone();      // 只剩今天刚考对、等明天确认的字
+    return renderEmpty(false);
+  }
+  if (L.sc || L.todo.length || L.new.length) return nextStep();
+  $stage().innerHTML = `<div class="card celebrate"><div class="big">🔍</div><h2>认字小侦探</h2>
+    <p>先看看哪些字你已经会了，<br>会的字今天就不用学啦！</p>
+    <button class="btn" onclick="nextStep()">开始找一找</button></div>`;
+}
+function room() { const L = Store.todayLog(); return SRS.teachMax() - L.new.length - L.todo.length; }
+function nextStep() {
+  const s = Store.load(), L = Store.todayLog(), conf = SRS.confirmList();
+  if (conf.length && (L.cf || 0) < s.settings.scan) return ask('read', conf[0], '再确认一次');
+  while (room() > 0) {                                    // 认字墙上点过「不认识」的字直接学，不再考
+    const u = SRS.unkList().find(c => !L.todo.includes(c)); if (!u) break; L.todo.push(u);
+  }
+  const nx = SRS.newList(L.todo.length + 1).find(c => !L.todo.includes(c));
+  if (room() > 0 && L.sc < s.settings.scan && nx) { Store.save(); return ask('hear', nx, '先看看你会不会'); }
+  Store.save();
+  if (L.todo.length) { queue = L.new.concat(L.todo); idx = L.new.length; renderDots(); return renderKnow(); }
+  if (L.new.length) { queue = L.new.slice(); idx = queue.length; return renderQuizIntro(); }
+  renderAllDone();
+}
+function ask(kind, c, tag) {
+  document.getElementById('dots').innerHTML = '';
+  askChar($stage(), kind, c, { tag }, res => {
+    const s = Store.load(), L = Store.todayLog();
+    if (kind === 'read') {                                // 第二次确认
+      L.cf = (L.cf || 0) + 1;
+      if (res === 'ok') { SRS.setKnown(c, true, 7); passed++; }
+      else { delete s.probe[c]; if (room() > 0) L.todo.push(c); else s.unk[c] = 1; }
+    } else {
+      L.sc++;
+      if (res === 'ok') { s.probe[c] = { d: Store.today() }; passed++; }
+      else L.todo.push(c);
+    }
+    Store.save(); nextStep();
+  });
 }
 
 function renderDots() {
@@ -56,6 +98,7 @@ function renderDots() {
 }
 
 function renderEmpty(doneToday) {
+  if (!doneToday) { Store.todayDone().learn = true; Store.save(); }      // 没有可学的字了，也算完成今天这一步
   document.getElementById('stage').innerHTML = `
     <div class="card celebrate">
       <div class="big">${doneToday ? '🎉' : '🏆'}</div>
@@ -131,7 +174,7 @@ function startQuiz() {
 function finishChar() {
   const c = queue[idx];
   SRS.onLearned(c);
-  Store.todayLog().new.push(c);
+  const L = Store.todayLog(); L.todo = (L.todo || []).filter(x => x !== c); if (!L.new.includes(c)) L.new.push(c);
   Store.save();
   idx++;
   if (idx < queue.length) renderKnow();
@@ -156,7 +199,7 @@ function renderQuiz() {
   quizLock = false;
   if (!quizChars.length) return renderAllDone();
   const c = quizChars[0];
-  const distract = sample(AppData.chars.map(x => x.c), 3, [c]);
+  const distract = lookAlikes(c, 3);
   const opts = shuffle([c, ...distract]);
   document.getElementById('stage').innerHTML = `
     <div class="card">
@@ -166,7 +209,7 @@ function renderQuiz() {
         ${opts.map(o => `<div class="opt" data-c="${o}" onclick="pickQuiz(this,'${o}','${c}')">${o}</div>`).join('')}
       </div>
     </div>`;
-  setTimeout(() => Speech.speak(c), 250);
+  setTimeout(() => Speech.seq([c].concat((AppData.map[c].w || []).slice(0, 1))), 250);
 }
 
 function pickQuiz(el, picked, answer) {
@@ -184,6 +227,7 @@ function pickQuiz(el, picked, answer) {
 }
 
 function renderAllDone() {
+  const newOnes = Store.todayLog().new;
   if (window.StudyPlan) StudyPlan.cheer();
   const done = Store.todayDone();
   if (!done.learn) { done.learn = true; Store.addStar(1); }
@@ -193,7 +237,7 @@ function renderAllDone() {
     <div class="card celebrate">
       <div class="big">🌟</div>
       <h2>太棒了！得到一颗星星！</h2>
-      <p>今天认识了 ${queue.length} 个新字：${queue.join('、')}</p>
+      <p>${newOnes.length ? `今天学会了 ${newOnes.length} 个新字：${newOnes.join('、')}` : passed ? `考了 ${passed} 个字，你全都会！` : '今天的字都看过啦'}</p>
       <button class="btn" onclick="location.href='read.html'">下一步：每日一读 📖</button>
       <button class="btn ghost" onclick="location.href='index.html'">回家 🏠</button>
     </div>`;

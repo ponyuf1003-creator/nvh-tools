@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<script src="../common/backup.js"></script>
 <script src="../common/preview.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>地球与天气 · 探索博物馆</title>
@@ -91,6 +92,8 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .bw small { font-size:.78rem; font-weight:800; color:var(--muted); }
 .bw.locked span { filter:grayscale(1); opacity:.3; }
 </style>
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -243,6 +246,7 @@ function museumDay(kind) { try { const d = new Date(), t = d.getFullYear() + '-'
   if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
 function nextCard(id, single) {
   museumDay('card');
+  if (window.MM) MM.read(id);
   load(); S.read[id] = true; save();
   if (single) return home();
   readIdx++;
@@ -319,6 +323,7 @@ function readQ() {
 function pickQ(el, ok, label) {
   if (lock || reading) return;
   lock = true;
+  if (window.MM && curQ) MM.answer(curQ.card, !!ok);
   if (ok) { el.classList.add('right'); sfx(true); qRight++; speak(label); }
   else { el.classList.add('wrong'); sfx(false); }
   setTimeout(() => { qIdx++; renderQ(); }, ok ? 1100 : 1300);
@@ -352,6 +357,7 @@ function quizDone() {
 
 home();
 </script>
+<script src="mem.js"></script>
 <script src="../common/plan.js" data-module="explore"></script>
 </body>
 </html>

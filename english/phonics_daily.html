@@ -71,6 +71,9 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 @keyframes pop { 50% { transform:scale(1.06); } }
 @keyframes shake { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
 </style>
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -81,8 +84,9 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 </div>
 <script src="phonics_course.js"></script>
 <script src="listen_data.js"></script>
+<script src="phonics_new.js"></script>
 <script>
-/* 每天一课：热身复习（第 1、2 册短元音 + 学过的词，按遗忘曲线）→ 新音 → 拼读新词 → 听音选词 → 读句子
+/* 每天一课：热身复习（按发音规则，见 warmPlan）→ 先试试（全会就跳过第 1 天）→ 新音 → 拼读新词 → 听音选词 → 读句子
  * 听音选词首次答对 ≥ 4/6 才进入下一课，否则第二天再练同一课 */
 const C = window.PHONICS_COURSE, KEY = 'phonics_daily_v1', $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -94,6 +98,7 @@ const GAPS = [1, 2, 4, 7, 15, 30];
 let S;
 function load() { try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
   S.cur = S.cur || 0; S.words = S.words || {}; S.done = S.done || {}; S.stars = S.stars || 0; S.err = S.err || {}; S.hist = S.hist || {};
+  S.pr = S.pr || {}; S.redo = S.redo || {}; S.nw = S.nw || {}; S.skip = S.skip || {};   // 规则复习 / 错词 / 没教过的词 / 先测跳过的课
   if (S.v !== 3) { S.v = 3; S.cur = 0; S.day = 1; }   // 2026-12 按《Oxford Phonics World 3》重排课程，从 Unit 1 重新开始
   S.day = S.day || 1; return S; }
 // 学完一个单元（最后一课的练习通过）→ 单元小故事排进下一次英语任务，由 common/plan.js 的 englishStory 安排
@@ -155,8 +160,11 @@ const patLabel = p => p.replace('_', ' _ ');
 function similar(a, b) { a = a.toLowerCase(); b = b.toLowerCase(); let s = -Math.abs(a.length - b.length) * 1.5;
   for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] === b[i]) s += 1;
   for (let i = 1; i <= Math.min(a.length, b.length); i++) if (a[a.length - i] === b[b.length - i]) s += .8; return s; }
+// 同音词不能同时当选项（听起来一样，就有两个正确答案）
+const HOMO = 'right write|son sun|sea see|meat meet|tail tale|bear bare|blue blew|road rode|dew due do|bee be|new knew|night knight|ate eight|four for|two to too|hair hare|pear pair|board bored|wait weight|week weak|mail male|sail sale|mane main|die dye|deer dear|horse hoarse|flower flour|hi high|by buy bye|no know|one won|cent sent|eye i|rose rows|toad towed|wood would|plane plain|here hear|wear where|or oar|tide tied|sun son|cheep cheap|red read|led lead|cell sell|its it\'s'.split('|').map(x => x.split(' '));
+const sameSound = (a, b) => { a = a.toLowerCase(); b = b.toLowerCase(); return a === b || HOMO.some(g => g.includes(a) && g.includes(b)); };
 function distractors(target, pool, n) {
-  const cand = [...new Set(pool.filter(w => w.toLowerCase() !== target.toLowerCase()))];
+  const cand = [...new Set(pool.filter(w => !sameSound(w, target)))];
   const top = cand.map(w => [w, similar(target, w) + Math.random() * 1.2]).sort((x, y) => y[1] - x[1]).slice(0, n + 3).map(x => x[0]);
   return shuffle(top).slice(0, n);
 }
@@ -165,7 +173,7 @@ const allLearned = () => C.lessons.slice(0, S.cur).flatMap(l => l.words.map(w =>
 /* ---------- 流程 ----------
    每课学两天：第 1 天「学新课」（新音 → 拼读 → 听音选词 → 读句子），第 2 天「练习」（看图选词 → 拼一拼 → 听音选词 → 读句子），
    练习日听音选词首次答对 ≥ 总数-2 才进下一课；复习课（课本 Review）一天，过关就往下走。 */
-const FLOWS = { learn: ['热身', '新音', '拼读', '听音选词', '读句子'], practice: ['热身', '看图选词', '拼一拼', '听音选词', '读句子'],
+const FLOWS = { learn: ['热身', '先试试', '新音', '拼读', '听音选词', '读句子'], practice: ['热身', '看图选词', '拼一拼', '听音选词', '读句子'],
                 review: ['热身', '看图选词', '听音选词', '读句子'], all: ['复习'] };
 let step = 0, firstRight = 0, quizN = 0, mode = 'learn';
 const modeNow = () => { const l = lesson(); return !l ? 'all' : l.review ? 'review' : S.day === 2 ? 'practice' : 'learn'; };
@@ -174,7 +182,7 @@ function header() { const l = lesson(); if (!l) { $('#prog').textContent = '复�
   const inB = C.lessons.filter(x => x.book === l.book), k = inB.indexOf(l);
   $('#prog').textContent = `第 ${l.book} 册 · ${k + 1} / ${inB.length}`; }
 const MODE_TXT = { learn: '第 1 天 · 学新课', practice: '第 2 天 · 练一练', review: '复习课', all: '复习课' };
-const MODE_SUB = { learn: '大约 7 分钟：热身复习 → 学新音 → 拼读新词 → 听音选词 → 读句子', practice: '大约 7 分钟：热身 → 看图选词 → 拼一拼 → 听音选词（长短音对比）→ 读句子，练熟了就学下一课',
+const MODE_SUB = { learn: '大约 7 分钟：热身复习 → 先试试（全会就跳过）→ 学新音 → 拼读新词 → 听音选词 → 读句子', practice: '大约 7 分钟：热身 → 看图选词 → 拼一拼 → 听音选词（长短音对比）→ 读句子，练熟了就学下一课',
                    review: '把这两个单元的单词混在一起练一练', all: '从学过的所有单词里抽题复习' };
 
 // 做完拼读课以后的按钮：今天还要听的故事 → 今天刚解锁的故事 → 故事列表
@@ -207,25 +215,70 @@ function home() {
 // 记下今天做到哪一步：中途离开（时间到、退出、刷新）回来可以接着做，不用从头再来
 const saveProg = () => { S.prog = { d: today(), mode, step, fr: firstRight, qn: quizN }; save(); };
 const nextStep = () => { step++; saveProg(); const name = FLOWS[mode][step];
-  ({ '新音': intro, '拼读': () => blend(0), '听音选词': lessonQuiz, '读句子': sentence, '看图选词': picChoose, '拼一拼': () => spell(0) })[name](); };
+  ({ '先试试': pretest, '新音': intro, '拼读': () => blend(0), '听音选词': lessonQuiz, '读句子': sentence, '看图选词': picChoose, '拼一拼': () => spell(0) })[name](); };
 
-// 热身：到期的词优先，不够从第 1、2 册的词里补（第 2 册短元音多抽一些）
-function warmUp() {
-  dots(); const t = today(), N = mode === 'all' ? 10 : 5, l = lesson();
-  const due = Object.keys(S.words).filter(w => S.words[w].due <= t);
+/* 热身：按发音规则复习。S.pr[课id] = {b,due}：每课一条规则，到期就从这一课里抽一个词来考。
+ * 顺序：错词（最多 3 个）→ 最急的规则 → 第 1、2 册的旧词；最后加 1 个没教过、但按学过的规则能读出来的词 */
+const taught = () => C.lessons.slice(0, S.cur).filter(l => !l.review);
+const dayN = x => Date.parse(x + 'T00:00:00') / 864e5;
+// 以前学过的课：从单词记录换算出这条规则的复习日期（_u:0 表示换算来的，任何一次真正的复习都比它新）
+function ensureRules() {
+  taught().forEach(l => { if (S.pr[l.id]) return;
+    const es = l.words.map(w => S.words[w[0]]).filter(Boolean);
+    S.pr[l.id] = { b: es.length ? Math.min(...es.map(e => e.b || 0)) : 0, due: es.length ? es.map(e => e.due).sort()[0] : today(), _u: 0 }; });
+}
+const dueRules = () => { const t = today(), urg = l => (dayN(t) - dayN(S.pr[l.id].due) + 1) / GAPS[S.pr[l.id].b];
+  return taught().filter(l => S.pr[l.id].due <= t).sort((a, b) => urg(b) - urg(a)); };
+// 从一课里挑考哪个词：错得多的 → 考得少的
+const wordOf = (l, skip) => shuffle(l.words.map(w => w[0]).filter(w => !skip.includes(w)))
+  .sort((a, b) => ((S.redo[b] || {}).st ? 1 : 0) - ((S.redo[a] || {}).st ? 1 : 0) || ((S.words[a] || {}).n || 0) - ((S.words[b] || {}).n || 0))[0];
+// 错词：下一次英语课先考，答对后过 4 天再考一次，再对就结束（st:0；不删记录，免得和另一台设备合并后又冒出来）
+const miss = w => { S.redo[w] = { st: 1, due: addDays(1), _u: Date.now() }; };
+function warmPlan(N) {
+  ensureRules(); const t = today(), out = [];      // out: [{w, id?, nw?}]
+  const has = w => out.some(x => x.w.toLowerCase() === w.toLowerCase());
+  Object.keys(S.redo).filter(w => S.redo[w].st && S.redo[w].due <= t).sort((a, b) => S.redo[a].st - S.redo[b].st || (S.redo[a].due < S.redo[b].due ? -1 : 1)).slice(0, 3)
+    .forEach(w => out.push({ w, id: (taught().find(l => l.words.some(x => x[0] === w)) || {}).id }));
+  for (const l of dueRules()) { if (out.length >= N) break; if (out.some(x => x.id === l.id)) continue;
+    const w = wordOf(l, out.map(x => x.w)); if (w) out.push({ w, id: l.id }); }
   const b2 = C.review.slice(0, C.nBook2).map(r => r[0]), b1 = C.review.slice(C.nBook2).map(r => r[0]);
-  const base = shuffle(b2).slice(0, 6).concat(shuffle(b1).slice(0, 2));
-  const pickFrom = shuffle(due).concat(shuffle(base.concat(allLearned()).filter(w => !due.includes(w))));
-  const targets = [...new Set(pickFrom)].slice(0, N);
+  for (const w of shuffle(shuffle(b2).slice(0, 8).concat(shuffle(b1).slice(0, 3)))) { if (out.length >= N) break; if (!has(w)) out.push({ w }); }
+  const fresh = shuffle(taught()).flatMap(l => ((window.PHONICS_NEW || {})[l.id] || []).filter(w => !(w in S.nw)).slice(0, 1));
+  const res = shuffle(out); if (fresh.length) res.push({ w: fresh[0], nw: 1 });
+  return res;
+}
+function onWarm(x, ok) {
+  const w = x.w;
+  if (x.nw) { S.nw[w] = ok ? 1 : 0; return; }
+  const e = S.words[w] || { b: 0 }; e.n = (e.n || 0) + 1;
+  if (ok) e.b = Math.min((e.b || 0) + 1, GAPS.length - 1); else { e.b = 0; S.err[w] = (S.err[w] || 0) + 1; }
+  e.due = addDays(GAPS[e.b]); S.words[w] = e;
+  const r = S.redo[w];
+  if (!ok) miss(w); else if (r && r.st) S.redo[w] = r.st === 1 ? { st: 2, due: addDays(4), _u: Date.now() } : { st: 0, due: '', _u: Date.now() };
+  const p = x.id && S.pr[x.id];
+  if (p) { const b = ok ? Math.min(p.b + (p.due <= today() ? 1 : 0), GAPS.length - 1) : 0; S.pr[x.id] = { b, due: addDays(GAPS[b]), _u: Date.now() }; }
+}
+function warmUp() {
+  dots(); const l = lesson(), plan = warmPlan(mode === 'all' ? 10 : 6), of = {}; plan.forEach(x => { of[x.w] = x; });
   const pool = C.review.map(r => r[0]).concat(allLearned(), C.lessons.flatMap(l => l.contrast));
-  const begin = () => quiz(targets, w => distractors(w, pool, 2), (w, ok) => {
-    const e = S.words[w] || { b: 0 };
-    if (ok) e.b = Math.min((e.b || 0) + 1, GAPS.length - 1); else { e.b = 0; S.err[w] = (S.err[w] || 0) + 1; }
-    e.due = addDays(GAPS[e.b]); S.words[w] = e;
-  }, () => { if (mode === 'all') finish(true); else nextStep(); }, true);
+  const begin = () => quiz(plan.map(x => x.w), w => distractors(w, pool, 2), (w, ok) => { onWarm(of[w], ok); save(); }, () => { if (mode === 'all') finish(true); else nextStep(); }, true);
   if (mode === 'review') sayPc(l.id + '_intro', () => setTimeout(() => sayPc('ui_warm', begin), 300));
   else if (mode === 'practice') sayPc('ui_day2', () => setTimeout(() => sayPc('ui_warm', begin), 300));
   else { sayPc('ui_warm'); begin(); }
+}
+
+// 先测再学：新课的 4 个词 + 2 个短元音对比词。全对 → 跳过第 1 天，直接做第 2 天的练习；错一个就停，开始上课
+function pretest() {
+  const l = lesson(), lw = l.words.map(w => w[0]), pool = lw.concat(l.contrast), ts = shuffle(lw.slice(0, 4).concat(shuffle(l.contrast).slice(0, 2)));
+  let bad = false;
+  sayPc('ui_quiz');
+  quiz(ts, w => distractors(w, pool, 2), (w, ok) => { if (!ok) bad = true; }, () => {
+    if (bad || ts.length < 6) return nextStep();
+    lw.forEach(w => { if (!S.words[w]) S.words[w] = { b: 0, due: addDays(1) }; });
+    S.skip[l.id] = today(); S.day = 2; mode = 'practice'; step = 0;
+    $('#stage').innerHTML = `<div class="card"><div class="big">🚀</div><h2>这些词你都会读！</h2><p class="muted">不用上第 1 天的课，直接来练一练。</p><button class="btn" id="next">继续 →</button></div>`;
+    sfxOk(); $('#next').onclick = nextStep;
+  }, false, null, { tag: '先试试看', stop: () => bad });
 }
 
 function intro() {
@@ -292,7 +345,8 @@ function spell(i) {
     <div class="tiles">${letters.map((x, k) => `<button data-k="${k}">${x.c}</button>`).join('')}</div>
     <button class="speaker" id="spk">🔊</button></div>`;
   const slots = [...document.querySelectorAll('.slots span')];
-  $('#spk').onclick = () => sayW(w);
+  const hear = () => { if (pos < w.length) sayW(w); };   // 拼完以后不再重读，否则会打断进入下一个词
+  $('#spk').onclick = hear;
   document.querySelectorAll('.tiles button').forEach(b => b.onclick = () => {
     const x = letters[+b.dataset.k];
     if (b.disabled) return;
@@ -300,7 +354,7 @@ function spell(i) {
       if (pos >= w.length) { sfxOk(); sayW(w, () => setTimeout(() => spell(i + 1), 500)); } }
     else { b.classList.add('wrong'); sfxBad(); setTimeout(() => b.classList.remove('wrong'), 400); }
   });
-  if (i === 0) sayPc('ui_spell', () => setTimeout(() => sayW(w), 300)); else setTimeout(() => sayW(w), 300);
+  if (i === 0) sayPc('ui_spell', () => setTimeout(hear, 300)); else setTimeout(hear, 300);
 }
 
 // 听音选词：本课单词 + 第 2 册的短元音对比词（tap / tape），干扰项也从这两组里挑
@@ -308,28 +362,28 @@ function lessonQuiz() {
   const l = lesson(), lw = l.words.map(w => w[0]), pool = lw.concat(l.contrast);
   const targets = l.review ? shuffle(lw).slice(0, 8) : shuffle(shuffle(lw).slice(0, 4).concat(shuffle(l.contrast).slice(0, 2)));
   sayPc('ui_quiz');
-  quiz(targets, w => distractors(w, pool, 2), (w, ok) => { quizN++; if (ok) firstRight++; else S.err[w] = (S.err[w] || 0) + 1; }, nextStep, false);   // 选项不高亮字母组合，避免提示长短音
+  quiz(targets, w => distractors(w, pool, 2), (w, ok) => { quizN++; if (ok) firstRight++; else { S.err[w] = (S.err[w] || 0) + 1; miss(w); } save(); }, nextStep, false);   // 选项不高亮字母组合，避免提示长短音
 }
 
 // 通用听音选词：先读单词，读完才能点；选项只有文字，必须真的会拼读
-function quiz(targets, makeOpts, onAnswer, done, isWarm, pats) {
+function quiz(targets, makeOpts, onAnswer, done, isWarm, pats, o2) {
   let i = 0;
   const one = () => {
     dots();
-    if (i >= targets.length) return done();
+    if (i >= targets.length || (o2 && o2.stop())) return done();
     const w = targets[i], opts = shuffle([w].concat(makeOpts(w)));
     let first = true, lock = false;
     $('#stage').innerHTML = `<div class="card"><div class="pbar"><i style="width:${i / targets.length * 100}%"></i></div>
-      <p class="muted">${isWarm ? '热身' : '听音选词'} · 第 ${i + 1} / ${targets.length} 题</p>
+      <p class="muted">${o2 ? o2.tag : isWarm ? '热身' : '听音选词'} · 第 ${i + 1} / ${targets.length} 题</p>
       <button class="speaker" id="spk">🔊</button>
       <div class="opts">${opts.map(o => `<div class="opt wait" data-w="${o}">${pats ? mark(o, pats) : o}</div>`).join('')}</div></div>`;
     const els = [...document.querySelectorAll('.opt')];
-    const hear = () => { els.forEach(e => e.classList.add('wait')); sayW(w, () => els.forEach(e => e.classList.remove('wait'))); };
+    const hear = () => { if (lock) return; els.forEach(e => e.classList.add('wait')); sayW(w, () => els.forEach(e => e.classList.remove('wait'))); };
     $('#spk').onclick = hear; setTimeout(hear, i === 0 ? 2200 : 400);
     els.forEach(el => el.onclick = () => {
       if (lock) return; const o = el.dataset.w;
       if (o === w) { lock = true; el.classList.add('right'); sfxOk(); onAnswer(w, first); i++; sayW(w, () => setTimeout(one, 400)); }
-      else { first = false; el.classList.add('wrong'); sfxBad(); setTimeout(() => el.classList.remove('wrong'), 450); setTimeout(hear, 600); }
+      else { first = false; el.classList.add('wrong'); sfxBad(); setTimeout(() => el.classList.remove('wrong'), 450); setTimeout(hear, 600); }   // hear 里判断过：已经点对了就不再重读，否则会打断进入下一题
     });
   };
   one();

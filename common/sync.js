@@ -65,6 +65,8 @@
   const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
   function deep(a, b, aNewer) {
     if (isObj(a) && isObj(b)) {
+      // 带 _u（改动时间）的小记录是一个整体：两边都有就整条取新的，不能各取最大（否则「忘了、退回重学」会被旧的一边盖掉）
+      if (typeof a._u === 'number' && typeof b._u === 'number') return a._u >= b._u ? a : b;
       const o = {};
       new Set(Object.keys(a).concat(Object.keys(b))).forEach(k => { o[k] = !(k in b) ? a[k] : !(k in a) ? b[k]
         : k === 'settings' ? (aNewer ? a[k] : b[k])      // 家长的计划设置：整体以较新的一次为准
@@ -109,6 +111,7 @@
         const first = !meta.last;
         const rows = await api('/rest/v1/progress?select=data,ver', {}, tok);
         const row = rows && rows[0], R = (row && row.data && row.data.keys) || {}, ver = row ? row.ver : 0;
+        if (window.ProgressBackup) ProgressBackup.fromCloud(R);      // 云端还是旧规则的进度：合并之前先在本机存一份
         const L = localAll(), out = {}, changed = []; let push = false;
         new Set(Object.keys(L).concat(Object.keys(R))).forEach(k => {
           if (SKIP(k)) return;
@@ -544,7 +547,28 @@
       return r;
     });
   }
+  /* ---------- 访问量：只给「今天的次数」加一，不带账号、不带任何编号（后台见 visit_daily） ----------
+   * 没开通、断网、被拦都不影响使用，也不提示 */
+  function visit() {
+    try {
+      if (!/^(www\.)?eps-nvh-tools\.com$/.test(location.hostname) || window.SP_PREVIEW || navigator.webdriver || /bot|spider|crawl|headless/i.test(navigator.userAgent)) return;
+      const p = (location.pathname.match(/^\/(hanzi|math|english|pinyin|explore)\//) || [, 'home'])[1];
+      const now = Date.now(), k = 'sync_vis:' + location.pathname;
+      if (now - (+sessionStorage.getItem(k) || 0) < 30000) return;      // 同步后自动刷新、连点刷新只算一次
+      sessionStorage.setItem(k, now);
+      const day = new Date(now + 8 * 3600000).toISOString().slice(0, 10), seen = localStorage.getItem('sync_seen');   // 和后台一样按北京时间分天
+      const touch = matchMedia('(pointer:coarse)').matches, d = !touch ? 'pc' : Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet';
+      api('/rest/v1/rpc/track_visit', { method: 'POST', keepalive: true, body: JSON.stringify({ p, d, v: seen !== day, f: !seen }) })
+        .then(() => localStorage.setItem('sync_seen', day)).catch(() => {});
+    } catch (e) {}
+  }
+  const isAdmin = () => (prof() || {}).role === 'admin';      // 只决定按钮显不显示；数据给不给由后台判断
+  async function stats() {
+    try { return await api('/rest/v1/rpc/visit_stats', { method: 'POST', body: '{}' }, await token()); }
+    catch (e) { throw new Error(e.status === 404 ? '后台还没开通访问统计' : e.code === '42501' || e.status === 403 ? '这个账号不是管理员' : ZH(e.message || String(e))); }
+  }
   function start() {
+    visit();
     const link = enabled() ? fromLink() : null;
     if (link === 'recovery') { open('newpw'); return; }
     if (link) toast('已登录 ✓');
@@ -563,6 +587,7 @@
   }
 
   window.CloudSync = {
+    stats, isAdmin,
     open, gate, sync: () => sync(() => false), signIn, signUp, signOut, migrate,
     state: () => { const a = auth(), p = prof() || {}; const email = a ? a.email : '';
       return { enabled: enabled(), email, username: nameOf(email), legacy: !!email && !isInternal(email), nickname: p.nickname || '', avatar: p.avatar || '', pin: hasPin(), last: meta.last, err }; },

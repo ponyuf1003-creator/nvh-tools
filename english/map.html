@@ -36,6 +36,9 @@ table { width:100%; border-collapse:collapse; font-size:.88rem; } td, th { paddi
 .btn { display:block; text-align:center; text-decoration:none; border:none; border-radius:16px; padding:13px; font-size:1rem; font-weight:800; color:#fff; background:var(--purple); box-shadow:0 4px 0 var(--purple-d); margin-top:10px; font-family:inherit; cursor:pointer; width:100%; }
 .btn.ghost { background:#EFEAF9; color:var(--purple); box-shadow:0 4px 0 #D9CCF4; }
 </style>
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -101,7 +104,7 @@ function englishDaysPerWeek() {
 }
 function report() {
   window.SP_PAUSE = true;   // 家长看报告的时间不算孩子的学习时间
-  const S = PD(), cur = Math.min(S.cur || 0, C.lessons.length), l = C.lessons[cur], hist = S.hist || {}, err = S.err || {};
+  const S = PD(), cur = Math.min(S.cur || 0, C.lessons.length), l = C.lessons[cur], hist = S.hist || {}, err = S.err || {}, nw = Object.values(S.nw || {});
   const left = C.lessons.slice(cur).reduce((a, x, i) => a + (x.review ? 1 : (i === 0 && S.day === 2 ? 1 : 2)), 0);
   const per = englishDaysPerWeek(), weeks = left / per;
   const finish = new Date(); finish.setDate(finish.getDate() + Math.ceil(weeks * 7));
@@ -116,7 +119,7 @@ function report() {
       <p class="muted">现在：${l ? `Oxford Phonics World ${l.book} · ${l.title} · ${l.review ? '复习课' : S.day === 2 ? '第 2 天（练一练）' : '第 1 天（学新课）'}` : '课本全部学完了'}</p>
       <p class="muted" style="margin-top:6px">按每周 ${per} 天英语、每课两天算：第 3 册 ${bookEnd(3)}，第 4 册 ${bookEnd(4)}，第 5 册 ${bookEnd(5)} 学完${l ? `（全部约 ${finish.getFullYear()} 年 ${finish.getMonth() + 1} 月）` : ''}。</p></div>
     <div class="card"><h2>🔴 最近容易错的词</h2><p class="muted">热身和听音选词里第一次没选对的次数，点一下可以听。答错的词第二天热身会再出现。</p>
-      ${errs.length ? `<div class="errs">${errs.map(([w, n]) => { const x = allWords[w] || [w, '', '']; return `<button class="w" data-w="${w}" data-z="${x[2]}"><i>${x[1]}</i>${w}<span>×${n}</span></button>`; }).join('')}</div>` : '<p class="muted">还没有记录。</p>'}</div>
+      ${errs.length ? `<div class="errs">${errs.map(([w, n]) => { const x = allWords[w] || [w, '', '']; return `<button class="w" data-w="${w}" data-z="${x[2]}"><i>${x[1]}</i>${w}<span>×${n}</span></button>`; }).join('')}</div>` : '<p class="muted">还没有记录。</p>'}</div>${nw.length ? `<div class="card"><h3>没教过的词</h3><p class="muted">按学过的规则能读出来的新词，一次就选对 ${nw.filter(Boolean).length} / ${nw.length} 个（希望 70% 以上，说明学会的是规则，不是背下来的词）。</p></div>` : ''}
     <div class="card"><h2>📝 最近每课成绩</h2><p class="muted">听音选词第一次就答对的题数。第 2 天最多错 2 题才进下一课。</p>
       ${rows.length ? `<table><tr><th>课</th><th>日期</th><th>结果</th></tr>${rows.map(r => r.h.slice().reverse().map(h => `<tr><td>${r.x.title}<br><span class="muted">第 ${r.x.book} 册</span></td><td>${h.d.slice(5)}</td><td class="${h.r >= h.n - 2 ? 'good' : 'bad'}">${h.m === 'learn' ? '学新课' : h.m === 'practice' ? '练一练' : '复习'} ${h.r}/${h.n}</td></tr>`).join('')).join('')}</table>` : '<p class="muted">还没有记录（这次改版之后开始记录）。</p>'}</div>
     <a class="btn ghost" href="phonics_daily.html#pick">调整课程进度（跳到某一课）</a>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>亲子认字墙 · 小小识字岛</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.wgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.wc { aspect-ratio:1; border-radius:20px; background:#fff; border:3px solid #EFE7D6; font-family:var(--hanzi-font); font-size:clamp(2.2rem,11vw,4rem); display:grid; place-items:center; cursor:pointer; padding:0; color:inherit; }
+.wc.x { background:#FFE9D2; border-color:#FF9F43; }
+.wtip { text-align:center; font-weight:800; margin:6px 0 14px; }
+</style>
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="parent.html">← 家长中心</a>
+    <div class="title">👨‍👩‍👧 认字墙</div>
+    <div class="stars-chip"><span id="cnt">0</span></div>
+  </div>
+  <div id="stage"></div>
+</div>
+<script src="data/chars.js"></script>
+<script src="js/core.js"></script>
+<script src="../common/sync.js"></script>
+<script>
+/* 亲子认字墙：孩子看字读出来，家长点出不认识的。点「下一页」才记录：
+ * 没点的 → 已认识（7–90 天里随机一天抽查）；点了的 → 之后每天的「不会的字」从这里先学 */
+const PER = 12; let page = [], bad = new Set(), last = null, seen = 0, know = 0;
+if (window.CloudSync) CloudSync.gate(() => {}, () => { location.href = 'index.html'; });
+const todo = () => { const s = Store.load(); return AppData.chars.map(e => e.c).filter(c => !s.srs[c] && !s.unk[c]); };
+function render() {
+  const left = todo(), st = document.getElementById('stage'); bad = new Set(); page = left.slice(0, PER);
+  document.getElementById('cnt').textContent = `还剩 ${left.length}`;
+  if (!page.length) { st.innerHTML = `<div class="card celebrate"><div class="big">🏆</div><h2>全部看完啦！</h2>
+    <p>这次认识 ${know} 个字${seen - know ? `，${seen - know} 个留着慢慢学` : ''}</p><button class="btn" onclick="location.href='parent.html'">回家长中心</button></div>`; return; }
+  st.innerHTML = `<div class="card"><div class="wtip">请孩子一个一个读，点出不认识的字</div>
+    <div class="wgrid">${page.map(c => `<button class="wc">${c}</button>`).join('')}</div>
+    <p class="muted" style="text-align:center;margin-top:12px">${seen ? `这次看了 ${seen} 个，认识 ${know} 个（${Math.round(know / seen * 100)}%）` : '读错、想很久才读出来的，也点一下'}</p></div>
+    <button class="btn" id="nx">这一页读完了，下一页 →</button>
+    ${last ? '<button class="btn ghost" id="un">↩︎ 点错了，回上一页</button>' : ''}
+    <button class="btn ghost" id="none">这一页都不认识</button>`;
+  document.querySelectorAll('.wc').forEach((b, i) => b.onclick = () => { const c = page[i]; bad.has(c) ? bad.delete(c) : bad.add(c); b.classList.toggle('x', bad.has(c)); });
+  const next = () => {
+    const s = Store.load(); last = page.map(c => [c, s.probe[c]]);
+    page.forEach(c => { if (bad.has(c)) { delete s.probe[c]; s.unk[c] = 1; } else { SRS.setKnown(c, true, 7 + Math.floor(Math.random() * 84)); know++; } });
+    seen += page.length; last.know = page.length - bad.size; Store.save(); render(); scrollTo(0, 0);
+  };
+  document.getElementById('nx').onclick = next;
+  document.getElementById('none').onclick = () => { bad = new Set(page); next(); };
+  if (last) document.getElementById('un').onclick = () => { const s = Store.load();
+    last.forEach(([c, p]) => { delete s.srs[c]; delete s.unk[c]; if (p) s.probe[c] = p; }); seen -= last.length; know -= last.know; last = null; Store.save(); render(); };
+}
+AppData.load().then(render);
+</script>
+</body>
+</html>

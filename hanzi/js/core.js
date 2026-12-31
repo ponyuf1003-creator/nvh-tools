@@ -30,7 +30,10 @@ const Store = {
     s.stars = s.stars || 0;
     s.log = s.log || {};          // date -> {new:[], rev:0, stars:0}
     s.done = s.done || {};        // date -> {learn,review,game}
-    s.settings = Object.assign({ newPerDay: 3, reviewCap: 20, speechRate: 0.6 }, s.settings || {});
+    s.probe = s.probe || {};      // 先测再学：char -> {d: 第一次考对的日期}，换一天再考对一次才算「认识」
+    s.unk = s.unk || {};          // 认字墙上点了「不认识」、还没学的字
+    // teach：每天最多学几个不会的字；scan：每天最多先考几个没学过的字
+    s.settings = Object.assign({ newPerDay: 3, reviewCap: 20, speechRate: 0.6, teach: 5, scan: 15 }, s.settings || {});
     return s;
   },
   save() { localStorage.setItem(this.KEY, JSON.stringify(this.state)); },
@@ -63,8 +66,9 @@ const Store = {
     const s = this.load();
     let n = 0, d = this.today();
     // 今天有记录也算
-    if (!s.log[d] || (!s.log[d].new.length && !s.log[d].rev)) d = this.addDays(d, -1);
-    while (s.log[d] && (s.log[d].new.length || s.log[d].rev)) { n++; d = this.addDays(d, -1); }
+    const on = x => x && ((x.new || []).length || x.rev || x.sc);
+    if (!on(s.log[d])) d = this.addDays(d, -1);
+    while (on(s.log[d])) { n++; d = this.addDays(d, -1); }
     return n;
   }
 };
@@ -76,49 +80,82 @@ const SRS = {
   isKnown(c) { const e = this.entry(c); return e && e.k; },
   isLearned(c) { return !!this.entry(c); },   // 学过（含已认识/毕业）
 
-  /* 今日到期复习 */
+  /* 今日到期复习：最急的（拖得最久、间隔最短的）排在前面 */
   dueList() {
-    const t = Store.today(), s = Store.load();
+    const t = Store.today(), s = Store.load(), day = x => Date.parse(x + 'T00:00:00') / 864e5;
+    const urg = c => (day(t) - day(s.srs[c].due) + 1) / this.INTERVALS[Math.max(0, s.srs[c].lv - 1)];
     return Object.keys(s.srs).filter(c => {
       const e = s.srs[c];
       return !e.k && e.lv <= 5 && e.due && e.due <= t;
-    });
+    }).sort((a, b) => urg(b) - urg(a));
   },
-  /* 今日新字：按字表顺序取还没学过的 */
+  /* 「已认识」的字到了抽查日期 */
+  spotList() {
+    const t = Store.today(), s = Store.load();
+    return Object.keys(s.srs).filter(c => s.srs[c].k && s.srs[c].chk && s.srs[c].chk <= t).sort((a, b) => s.srs[a].chk < s.srs[b].chk ? -1 : 1);
+  },
+  /* 今天复习哪些字：到期的优先，再加 2–5 个抽查（common/plan.js 的 steps 用同一个算法算个数） */
+  reviewQueue() {
+    const cap = Store.load().settings.reviewCap, due = this.dueList(), sp = this.spotList();
+    const n = Math.min(sp.length, Math.max(2, Math.min(5, cap - due.length)));
+    return due.slice(0, cap - n).concat(sp.slice(0, n));
+  },
+  /* 今天最多学几个不会的字：还有超过 10 个到期的字没复习完，就只学 2 个 */
+  teachMax() {
+    const st = Store.load().settings, left = this.dueList().length - (Store.todayDone().review ? 0 : st.reviewCap);
+    return left > 10 ? Math.min(2, st.teach) : st.teach;
+  },
+  /* 昨天或更早考对过一次、今天要换一种题再确认的字 */
+  confirmList() { const s = Store.load(), t = Store.today(); return Object.keys(s.probe).filter(c => AppData.map[c] && !s.srs[c] && s.probe[c].d < t); },
+  /* 认字墙上点过「不认识」的字，按字表顺序 */
+  unkList() { const s = Store.load(); return AppData.chars.map(e => e.c).filter(c => s.unk[c] && !s.srs[c]); },
+  /* 按字表顺序，还没学过、也没考过的字 */
   newList(n) {
     const s = Store.load();
     const out = [];
-    if (!(n > 0)) return out;      // 今天的名额用完了就是 0 个（以前会多给 1 个）
+    if (!(n > 0)) return out;
     for (const e of AppData.chars) {
-      if (!s.srs[e.c]) { out.push(e.c); if (out.length >= n) break; }
+      if (!s.srs[e.c] && !s.probe[e.c] && !s.unk[e.c]) { out.push(e.c); if (out.length >= n) break; }
     }
     return out;
   },
+  /* 还有没有可学的字（没学过的、等确认的、认字墙上点出来的） */
+  hasMore() { return this.newList(1).length + this.unkList().length + this.confirmList().length > 0; },
   /* 学会一个新字 → 明天首次复习 */
   onLearned(c) {
     const s = Store.load();
-    if (!s.srs[c]) s.srs[c] = { lv: 0, due: Store.addDays(Store.today(), 1), wrong: 0 };
+    if (!s.srs[c]) s.srs[c] = { lv: 0, due: Store.addDays(Store.today(), 1), wrong: 0, n: 1, _u: Date.now() };   // n：考过确实不会才学的字
+    delete s.unk[c]; delete s.probe[c];
     Store.save();
   },
+  /* 以前没先考就学的字，一次都没错过 → 换一种题再考对，就当作本来就认识 */
+  maybeKnown(c) { const e = this.entry(c); return !!e && !e.k && !e.n && !e.wrong && e.lv >= 1 && e.lv <= 5; },
   /* 复习一次 */
   onReview(c, correct) {
-    const s = Store.load(), e = s.srs[c];
-    if (!e || e.k) return;
-    if (correct) {
+    const s = Store.load(), e = s.srs[c], t = Store.today();
+    if (!e) return;
+    if (e.k) {                                             // 抽查：第 7 天一次，再过 23 天一次
+      if (correct) { e.cs = (e.cs || 0) + 1; e.chk = e.cs < 2 ? Store.addDays(t, 23) : ''; }
+      else s.srs[c] = { lv: 0, due: Store.addDays(t, 1), wrong: (e.wrong || 0) + 1, n: 1 };
+    } else if (correct && this.maybeKnown(c)) {
+      s.srs[c] = { lv: 6, due: '', wrong: 0, k: 1, chk: Store.addDays(t, 7) };
+    } else if (correct) {
       if (e.lv >= 5) { e.lv = 6; e.due = ''; }          // 毕业
-      else { e.due = Store.addDays(Store.today(), this.INTERVALS[e.lv]); e.lv += 1; }
+      else { e.due = Store.addDays(t, this.INTERVALS[e.lv]); e.lv += 1; }
     } else {
       e.wrong = (e.wrong || 0) + 1;
       e.lv = Math.max(0, e.lv - 1);
-      e.due = Store.addDays(Store.today(), 1);
+      e.due = Store.addDays(t, 1);
     }
+    s.srs[c]._u = Date.now();
     Store.save();
   },
-  /* 家长摸底：标记已认识/取消 */
-  setKnown(c, known) {
+  /* 标记已认识/取消；chk：几天后抽查（不填就不抽查） */
+  setKnown(c, known, chk) {
     const s = Store.load();
-    if (known) s.srs[c] = { lv: 6, due: '', wrong: 0, k: 1 };
+    if (known) { s.srs[c] = { lv: 6, due: '', wrong: 0, k: 1, _u: Date.now() }; if (chk) s.srs[c].chk = Store.addDays(Store.today(), chk); }
     else delete s.srs[c];
+    delete s.probe[c]; delete s.unk[c];
     Store.save();
   },
   /* 学习字池（游戏用）：所有学过的字 */
@@ -158,7 +195,8 @@ const Speech = {
   },
   _audio: null,
   /* 预录音频优先（各设备统一标准普通话），TTS 兜底 */
-  speak(text, rate) {
+  speak(text, rate, inSeq) {
+    if (!inSeq) this._n = (this._n || 0) + 1;
     if (this._audio) { try { this._audio.pause(); } catch (e) {} this._audio = null; }
     try { speechSynthesis.cancel(); } catch (e) {}
     const a = new Audio('audio/' + encodeURIComponent(text) + '.m4a');
@@ -167,7 +205,14 @@ const Speech = {
     a.playbackRate = Math.max(0.8, Math.min(1.3, r));
     this._audio = a;
     a.onerror = () => { this._audio = null; this.tts(text, rate); };
-    a.play().catch(() => { this._audio = null; this.tts(text, rate); });
+    a.play().catch(e => { if (e && e.name === 'AbortError') return; this._audio = null; this.tts(text, rate); });
+    return a;
+  },
+  /* 连着读几段（字 + 词），后一次点击会打断前一次 */
+  seq(list) {
+    const n = this._n = (this._n || 0) + 1; let i = 0;
+    const next = () => { if (n !== this._n || i >= list.length) return; const a = this.speak(list[i++], 0, true); if (a) a.onended = () => setTimeout(next, 200); };
+    next();
   },
   tts(text, rate) {
     try {

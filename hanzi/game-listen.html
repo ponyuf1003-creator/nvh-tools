@@ -26,6 +26,9 @@
   .fruit.no { animation: shake .4s; }
   .basket { text-align: center; font-size: 2rem; margin-top: 14px; font-weight: 800; color: #4C7B54; }
 </style>
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -55,7 +58,8 @@ function renderRound() {
   lock = false;
   if (round >= ROUNDS) return renderDone();
   const answer = pool[Math.floor(Math.random() * pool.length)];
-  const distract = sample(pool.length >= 4 ? pool : AppData.chars.map(e => e.c), 3, [answer]);
+  const py = c => (AppData.map[c] || {}).p, diff = l => l.filter(c => py(c) !== py(answer));      // 同音字不能当选项，否则有两个正确答案
+  const near = diff(pool), distract = sample(near.length >= 3 ? near : diff(AppData.chars.map(e => e.c)), 3, [answer]);
   const opts = shuffle([answer, ...distract]);
   document.getElementById('stage').innerHTML = `
     <div class="card" style="padding:12px 20px;display:flex;justify-content:space-between;font-weight:800">

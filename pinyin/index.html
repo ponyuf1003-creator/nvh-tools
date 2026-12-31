@@ -131,6 +131,9 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .plan-row { display:flex; gap:10px; padding:8px 0; border-bottom:1px dashed #E6E2F8; font-size:.92rem; line-height:1.5; }
 .plan-row b { min-width:92px; }
 </style>
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -229,7 +232,9 @@ function srsAnswer(k, ok) {
   else { e.wrong++; e.lv = Math.max(0, e.lv - 1); e.due = addDays(1); }
   save();
 }
-function dueList() { load(); const t = today(); return Object.keys(S.srs).filter(k => S.srs[k].lv <= 5 && S.srs[k].due && S.srs[k].due <= t); }
+function dueList() { load(); const t = today(); return Object.keys(S.srs).filter(k => S.srs[k].lv <= 5 && S.srs[k].due && S.srs[k].due <= t).sort((a, b) => urgOf(b, t) - urgOf(a, t)); }
+// 有多急：拖了几天 ÷ 本来隔几天；最急的先复习
+function urgOf(k, t) { const n = x => Date.parse(x + 'T00:00:00') / 864e5, e = S.srs[k]; return (n(t) - n(e.due) + 1) / IV[Math.max(0, e.lv - 1)]; }
 const learnedLetters = () => Object.keys(load().srs).filter(k => k.startsWith('L:')).map(k => k.slice(2));
 const learnedBases = () => Object.keys(load().srs).filter(k => k.startsWith('S:')).map(k => k.slice(2));
 const unlocked = i => load().settings.unlockAll || i === 0 || !!S.done[i - 1] || !!S.done[i];
@@ -350,7 +355,7 @@ function home() {
 function startDaily() {
   load();
   if (Object.keys(S.done).length >= D.lessons.length && !dueList().length) return runLesson(D.lessons.length - 1, home);
-  const due = shuffle(dueList()).slice(0, 12), nl = nextLessons();
+  const due = dueList().slice(0, 12), nl = nextLessons();
   if (!due.length && !nl.length) { return S.done[3] ? gameTone() : home(); }
   let k = 0;
   const afterReview = () => {

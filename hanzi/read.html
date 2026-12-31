@@ -32,6 +32,9 @@
   .qopt span { font-size: 1.8rem; } .qopt.right { background: #E8F8EC; border-color: var(--green); animation: pop .35s; }
   .qopt.wrong { background: #FDECEC; border-color: var(--red); animation: shake .4s; }
 </style>
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -51,7 +54,7 @@ const isHan = c => /[一-鿿]/.test(c);
 let cur = null, playTok = 0;
 const AUD = new Audio();
 
-function known(c) { return SRS.isLearned(c); }
+function known(c) { return SRS.isLearned(c) || !!Store.load().probe[c]; }
 function coverage(r) {
   const cs = [...new Set(r.lines.join('').split('').filter(isHan))];
   const k = cs.filter(known).length;

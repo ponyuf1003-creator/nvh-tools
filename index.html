@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>学习乐园</title>
+<link rel="stylesheet" href="common/sky.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎪</text></svg>">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -12,21 +13,7 @@
         --green: #3FB27F; --green-d: #2A8A5F; --radius: 24px; }
 body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
        background: var(--bg); color: var(--ink); min-height: 100vh; user-select: none; -webkit-user-select: none; }
-.wrap { max-width: 620px; margin: 0 auto; padding: 18px 16px 44px; }
-.top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.top .cloud { background: #fff; border: none; border-radius: 999px; padding: 8px 12px; font-weight: 900; font-size: .9rem; color: #5B6B8C; cursor: pointer; box-shadow: 0 3px 0 #EADFCF; font-family: inherit; white-space: nowrap; }
-.top .cloud.ok { color: #2A8A5F; } .top .cloud.bad { color: #D9534F; }
-@media (max-width: 480px) { .top .cloud .t { display: none; } .top .cloud { padding: 8px 10px; } .top .fire { padding: 8px 10px; } .top h1 { white-space: nowrap; } }
-.top .mascot { font-size: 3rem; animation: float 3s ease-in-out infinite; }
-@keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
-.top h1 { font-size: 1.5rem; font-weight: 900; } .top p { color: var(--muted); font-size: .92rem; margin-top: 2px; }
-.top .fire { margin-left: auto; background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 900; color: #E8620C;
-             box-shadow: 0 3px 0 rgba(0,0,0,.06); white-space: nowrap; }
 .card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; box-shadow: 0 5px 0 rgba(0,0,0,.05); }
-.plan-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
-.plan-h b { font-size: 1.2rem; font-weight: 900; } .plan-h span { color: var(--muted); font-weight: 700; font-size: .9rem; }
-.ring { display: flex; gap: 6px; margin-bottom: 12px; } .ring i { flex: 1; height: 10px; border-radius: 999px; background: #F1EADB; }
-.ring i.on { background: linear-gradient(90deg, #3FB27F, #79D9A8); }
 .task { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: #FBF7EF; margin-bottom: 10px;
         cursor: pointer; border: 3px solid transparent; text-decoration: none; color: inherit; }
 .task.next { border-color: var(--orange); background: #FFF3E3; }
@@ -41,30 +28,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 .task .tm i { display: block; height: 100%; background: var(--c); border-radius: 999px; }
 .task .st { margin-left: auto; font-weight: 900; font-size: .9rem; white-space: nowrap; padding: 7px 11px; border-radius: 999px; background: #fff; }
 .task.done .st { color: var(--green-d); } .task.next .st { background: var(--orange); color: #fff; }
-.go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; border: none; border-radius: 20px; padding: 18px;
-      font-size: 1.25rem; font-weight: 900; color: #fff; background: linear-gradient(135deg, #FF9F43, #FFBE63); box-shadow: 0 6px 0 var(--orange-d);
-      cursor: pointer; font-family: inherit; margin-top: 4px; }
-.go:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--orange-d); }
-.go.all { background: linear-gradient(135deg, #3FB27F, #79D9A8); box-shadow: 0 6px 0 var(--green-d); }
-.stamp { text-align: center; padding: 6px 0 2px; }
-.stamp .s { display: inline-block; font-size: 3.6rem; animation: stampin .6s cubic-bezier(.3,1.6,.5,1); }
-@keyframes stampin { 0% { transform: scale(2.4) rotate(-30deg); opacity: 0 } 100% { transform: scale(1) rotate(-8deg); opacity: 1 } }
-.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
-.week .d { border-radius: 14px; padding: 6px 0; background: #FBF7EF; }
-.week .d.today { outline: 3px solid var(--orange); }
-.week .d small { display: block; color: var(--muted); font-size: .72rem; font-weight: 700; }
-.week .d b { font-size: 1.4rem; line-height: 1.5; }
 .sec-h { display: flex; justify-content: space-between; align-items: center; font-weight: 900; margin-bottom: 10px; }
 .sec-h button, .link-btn { border: none; background: #F1EADB; color: var(--muted); border-radius: 999px; padding: 6px 12px; font-weight: 800;
        font-size: .82rem; cursor: pointer; font-family: inherit; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-@media (max-width: 460px) { .grid { grid-template-columns: repeat(3, 1fr); } }
-.mod { background: var(--card); border-radius: 20px; padding: 14px 6px; text-decoration: none; color: var(--ink); text-align: center;
-       box-shadow: 0 4px 0 rgba(0,0,0,.05); border-top: 6px solid var(--accent); }
-.mod:active { transform: scale(.97); }
-.mod .lk { font-size: .72rem; color: var(--muted); font-weight: 700; margin-top: 2px; }
-.mod .icon { font-size: 2.4rem; line-height: 1.1; } .mod h2 { font-size: .98rem; font-weight: 900; margin-top: 6px; }
-.parent { text-align: center; margin-top: 18px; } .parent button { background: none; border: none; color: #B9B29F; font-size: .9rem; cursor: pointer; font-family: inherit; }
 /* 弹层 */
 .mask { position: fixed; inset: 0; background: rgba(40,36,30,.5); z-index: 200; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { background: var(--bg); width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 18px 16px 30px; }
@@ -89,85 +55,188 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 .row .l { min-width: 96px; font-weight: 800; font-size: .92rem; }
 .muted { color: var(--muted); font-size: .85rem; line-height: 1.6; }
 .bar { height: 10px; background: #F1EADB; border-radius: 999px; overflow: hidden; flex: 1; } .bar i { display: block; height: 100%; border-radius: 999px; }
+/* 天空岛首页 */
+html,body{height:100%}body{overflow:hidden;font-family:"Yuanti SC","PingFang SC","Microsoft YaHei",sans-serif;color:#3B2A1E;touch-action:manipulation}
+#w button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}#w button:focus-visible{outline:4px solid #fff;outline-offset:4px;border-radius:24px}#w img{display:block;-webkit-user-drag:none;pointer-events:none}
+#w{position:fixed;inset:0;overflow:hidden;background:linear-gradient(#58B4EE,#A9DDF8 55%,#FFF1DC)}
+.sky{position:absolute;inset:0;opacity:0;transition:opacity 1.6s}.sky.eve{background:linear-gradient(#5A6CC4,#C98BC0 42%,#FFB98A 72%,#FFE2B5)}.sky.ngt{background:linear-gradient(#141C4D,#2F3F8C 50%,#7A6BB8 85%,#C39ACB)}
+[data-t=eve] .sky.eve,[data-t=ngt] .sky.ngt{opacity:1}.stars{position:absolute;inset:0;opacity:0;transition:opacity 1.6s}[data-t=ngt] .stars{opacity:1}.stars i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;animation:tw 3s infinite alternate}
+#sun{position:absolute;right:7%;top:15%;width:clamp(70px,9vw,128px);aspect-ratio:1;border-radius:50%!important;background:radial-gradient(circle at 36% 32%,#FFF6C8,#FFD452 55%,#FFB02E)!important;box-shadow:0 0 70px 22px rgba(255,214,100,.55);transition:box-shadow 1s,transform .3s}#sun:active{transform:scale(.9)}
+[data-t=eve] #sun{background:radial-gradient(circle at 36% 32%,#FFE9B0,#FF9A52 60%,#F56B45)!important;box-shadow:0 0 80px 24px rgba(255,140,80,.5)}[data-t=ngt] #sun{background:radial-gradient(circle at 70% 60%,#D9D3BE 0 9%,transparent 10%),radial-gradient(circle at 38% 68%,#DDD7C2 0 13%,transparent 14%),radial-gradient(circle at 36% 32%,#FFFDF0,#F0E8CC)!important;box-shadow:0 0 70px 18px rgba(230,230,255,.35)}
+.cl{position:absolute;animation:drift linear infinite;filter:drop-shadow(0 14px 18px rgba(70,110,160,.16));opacity:.9;min-width:110px}.cl img{width:100%}.sea{position:absolute;left:-6%;right:-6%;bottom:-9%;height:30%;pointer-events:none}.sea img{position:absolute}
+[data-t=ngt] .cl img,[data-t=ngt] .sea img{filter:brightness(.68) sepia(.25) hue-rotate(195deg) saturate(1.7)}[data-t=eve] .cl img,[data-t=eve] .sea img{filter:sepia(.32) hue-rotate(-28deg) saturate(1.5)}
+#pth{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.isl{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)*-.5) 0 0 calc(var(--s)*-.5);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.isl .fl{animation:float 5.5s ease-in-out infinite;animation-delay:var(--d)}.isl .im{width:100%;filter:drop-shadow(0 22px 16px rgba(50,80,120,.22))}
+.isl:hover{transform:scale(1.05)}.isl:active{transform:scale(.94)}.isl.now .fl{animation-name:floatnow}.isl.hop{animation:squash .5s}
+.sg{position:absolute;left:50%;top:86%;transform:translateX(-50%);white-space:nowrap;text-align:center;padding:9px 20px 10px;border-radius:20px;background:linear-gradient(#FFF9EC,#FFE8BF);box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #EFC98A,0 8px 18px rgba(60,50,40,.22);font-weight:900;font-size:clamp(1rem,2.7vmin,1.6rem);z-index:2}.sg small{display:block;font-weight:700;font-size:.74em;color:#7E6043;margin-top:1px;max-width:11em;overflow:hidden;text-overflow:ellipsis}
+.isl.now .sg{background:linear-gradient(#FFC765,#FF9B2F);box-shadow:inset 0 2px 0 #FFE6B0,inset 0 -5px 0 #DD7414,0 8px 22px rgba(200,100,20,.4)}.isl.now .sg small{color:#5E3105}
+.bdg{position:absolute;right:7%;top:12%;width:30%;opacity:0;transform:scale(0) rotate(-120deg);transition:all .7s cubic-bezier(.3,1.7,.5,1)}.isl.ok .bdg{opacity:1;transform:none}
+#hud{position:absolute;left:0;right:0;top:0;padding:max(18px,env(safe-area-inset-top)) 26px 0;display:flex;gap:14px;align-items:center;pointer-events:none;z-index:7}#hud>*{pointer-events:auto}#hud .sp{flex:1;pointer-events:none}
+#w .gl{background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 8px 26px rgba(50,80,130,.18);border-radius:99px}
+#wk{display:flex;gap:6px;padding:9px 18px;align-items:center;font-weight:900}#wk span{display:grid;justify-items:center;font-size:.86rem;color:#51402F;width:38px}#wk .e img{filter:grayscale(1) brightness(1.25);opacity:.38}#wk b{font-size:1.25rem;margin-left:8px;white-space:nowrap}#wk .td{background:rgba(255,255,255,.75);border-radius:14px}
+.stp{position:relative;display:inline-block;width:36px;height:36px;vertical-align:middle}.stp img{width:100%;height:100%;display:block}.stp.part img:first-child{filter:grayscale(1) brightness(1.25);opacity:.45}.stp.part img+img{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}.stp.rest{display:inline-grid;place-items:center;font-style:normal;font-size:.95rem;font-weight:900;color:#5E7FA8}.stp.none img{filter:grayscale(1) brightness(1.25);opacity:.32}
+#w .rb{width:58px;height:58px;display:grid;place-items:center}.rb svg{width:28px}#cloudBtn{height:58px;padding:0 20px;font-weight:900;white-space:nowrap}#cloudBtn.bad{color:#B3372B}
+#dock{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:8px 16px;border-radius:34px!important;z-index:6}#dock button{width:clamp(60px,6.6vw,94px);text-align:center;font-weight:900;font-size:clamp(.82rem,1.1vw,1rem);white-space:nowrap;transition:transform .25s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 100%}#dock img{aspect-ratio:1;width:78%;object-fit:contain;margin:0 auto -4px}#dock button:hover{transform:scale(1.18) translateY(-4px)}#dock button:active{transform:scale(.92)}
+#bear{position:absolute;width:var(--b);height:var(--b);left:0;top:0;z-index:4;will-change:transform}#bear .sb{position:absolute;inset:0}#bear .pad{position:absolute;left:-12%;width:124%;bottom:-20%}
+#say{position:absolute;z-index:5;width:var(--bw);padding:18px 20px 20px;border-radius:30px;background:#fff;box-shadow:0 14px 34px rgba(50,70,110,.24);text-align:center;font-weight:900;font-size:clamp(1.05rem,2.6vmin,1.5rem);line-height:1.4}#say.in{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}#say:before{content:"";position:absolute;top:56%;width:26px;height:26px;background:#fff;border-radius:6px;transform:rotate(45deg)}#say.l:before{left:-9px}#say.r:before{right:-9px}
+#say.sm ul{display:none}#say ul{list-style:none;margin-top:8px;display:grid;gap:4px;font-size:.72em;text-align:left;color:#6B5238}#say li{display:flex;gap:7px;align-items:center;line-height:1.3}#say li:before{content:"";flex:none;width:.95em;height:.95em;border-radius:50%;border:2.5px solid #E2BE86}#say li.ok{color:#3F8A35}#say li.ok:before{background:#6CC95A;border-color:#459A3B}
+#w .cta{display:block;width:100%;margin-top:12px;min-height:66px;border-radius:26px;font-weight:900;font-size:clamp(1.3rem,3.3vmin,1.9rem);color:#4A2200;background:linear-gradient(#FFD27A,#FF9E30);box-shadow:inset 0 3px 0 #FFEBC0,inset 0 -4px 0 rgba(190,90,0,.25),0 7px 0 #D8761A,0 14px 24px rgba(200,100,20,.35);transition:transform .08s,box-shadow .08s;position:relative;overflow:hidden}#w .cta:active{transform:translateY(6px);box-shadow:inset 0 3px 0 #FFEBC0,0 1px 0 #D8761A}.cta:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.65) 50%,transparent 60%);transform:translateX(-110%);animation:shine 3.6s infinite}
+.fly{position:fixed;z-index:30;pointer-events:none;width:110px;left:0;top:0}.pt{position:fixed;z-index:31;pointer-events:none;left:0;top:0}
+#toast{position:absolute;left:50%;top:16%;transform:translateX(-50%);padding:14px 26px;font-weight:900;font-size:1.15rem;opacity:0;transition:.3s;z-index:9;pointer-events:none;white-space:nowrap}#toast.s{opacity:1}
+@keyframes tw{to{opacity:.25;transform:scale(.6)}}@keyframes drift{from{transform:translateX(-120%)}to{transform:translateX(105vw)}}@keyframes float{50%{transform:translateY(-2.6%)}}@keyframes floatnow{50%{transform:translateY(-5%) scale(1.025)}}@keyframes squash{0%{transform:scale(1.12,.84)}35%{transform:scale(.93,1.09)}65%{transform:scale(1.04,.97)}}@keyframes pop{0%{transform:scale(.3);opacity:0}}@keyframes shine{40%,100%{transform:translateX(110%)}}
+/* 弹层：今天的计划、日历、成长树、家长区 */
+.sheet{background:linear-gradient(#FFF9EC,#FFF1DA);-webkit-user-select:none}.card{background:linear-gradient(#FFFEFA,#FFF9EE);box-shadow:inset 0 2px 0 #fff,0 6px 16px rgba(90,70,40,.10)}
+.task .ic{width:64px}.task .ic img{width:64px;height:64px;object-fit:contain;display:block}.cal .c .stp{width:28px;height:28px;display:grid;margin:2px auto 0;place-items:center}.grow{text-align:center}.grow img{width:min(52vw,230px);margin:0 auto}.stats b{color:#B14F00}
+.vs-ch{display:flex;gap:2px;height:130px;border-bottom:1px solid #D9C7A6}.vs-ch button{flex:1;min-width:0;height:100%;border:0;padding:0;background:none;display:flex;align-items:flex-end;cursor:pointer}.vs-ch i{display:block;width:100%;background:#E3A566;border-radius:4px 4px 0 0}.vs-ch .on i{background:#C4650F}.vs-ax{display:flex;justify-content:space-between;margin-top:4px}
+.vs-t{width:100%;border-collapse:collapse;margin-top:8px;font-size:.88rem;font-variant-numeric:tabular-nums}.vs-t th,.vs-t td{padding:5px 4px;text-align:right;border-bottom:1px solid #F0E4CC}.vs-t th:first-child,.vs-t td:first-child{text-align:left}
+@media(min-width:760px){.mask{align-items:center;padding:24px}.sheet{border-radius:32px;max-width:680px}}
+@media(max-width:699px){#hud{padding-left:12px;padding-right:12px;gap:8px}#wk{padding:6px 8px;gap:0;flex:1;min-width:0;justify-content:space-between}#wk span{width:auto;font-size:.72rem;padding:0 1px}#wk .stp{width:22px;height:22px;font-size:.78rem}#wk b{font-size:.86rem;margin-left:3px}#w .rb{width:46px;height:46px;flex:none}#cloudBtn{height:46px;padding:0 13px;font-size:.86rem;flex:none}#cloudBtn .t{display:none}#hud .sp,#snd{display:none!important}#dock{left:10px;right:10px;transform:none;padding:6px;gap:0;justify-content:space-around}#dock button{flex:1;width:auto;font-size:.8rem}#dock img{width:50px;max-width:92%}#dock .inp{display:none}#dock button:hover{transform:none}.sg{padding:6px 13px 8px;font-size:1rem}#say{padding:12px 14px 16px;font-size:1.02rem}#w .cta{min-height:54px;font-size:1.25rem;margin-top:9px}}
+@media(max-height:560px){#dock img{width:44px}#w .rb,#cloudBtn{height:44px}#w .rb{width:44px}#wk{padding:4px 12px}#wk .stp{width:24px;height:24px}#say ul{display:none}#w .cta{min-height:46px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition-duration:.01s!important}}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"></div>
+<div id="w">
+<div class="sky eve"></div><div class="sky ngt"></div><div class="stars" id="stars"></div><button id="sun" aria-label="换白天、傍晚、夜晚"></button><div id="cls"></div><div class="sea"></div>
+<svg id="pth"></svg><div id="is"></div>
+<div id="hud"><button class="gl" id="wk" aria-label="打卡日历"></button><div class="sp"></div><button class="gl" id="cloudBtn" style="display:none"></button><button class="gl rb" id="snd" aria-label="声音开关"></button><button class="gl rb" id="parentBtn" aria-label="家长区"><svg viewBox="0 0 24 24" fill="none" stroke="#5A4430" stroke-width="2.3" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.4-4 3-6 6.500-6s6 2 6.500 6"/><circle cx="17.500" cy="11" r="2.500"/><path d="M17 15.500c2.700 0 4.300 1.600 4.500 4.500"/></svg></button></div>
+<div id="bear"><img class="pad" src="common/art/cloud.webp" alt=""><div class="sb"></div></div><div id="say"></div>
+<nav id="dock" class="gl"></nav><div id="toast" class="gl"></div></div>
+<script src="common/backup.js"></script>
+<script src="common/sky.js"></script>
 <script src="common/plan.js"></script>
 <script>
-const SP = window.StudyPlan, M = SP.MODS;
+const SP = window.StudyPlan, M = SP.MODS, art = SkyArt;
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
-const STAMP = { full: '⭐', part: '🌗', none: '·', rest: '😴', pre: '' };
-const $ = s => document.querySelector(s);
+const IMG = { hanzi: 'palm', math: 'castle', english: 'owl', pinyin: 'rocket', explore: 'museum1' };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// 打卡印章：全部完成 = 金星；一部分 = 半颗星；休息日 = 休
+const stamp = st => st === 'rest' ? '<i class="stp rest">休</i>' : st === 'pre' || st === '' ? '<i class="stp"></i>'
+  : `<i class="stp ${st}"><img src="${art('star')}" alt="">${st === 'part' ? `<img src="${art('star')}" alt="">` : ''}</i>`;
 
 try { sessionStorage.removeItem('sp_preview'); } catch (e) {}   // 回到首页 = 结束家长预览
+
+/* ---------- 声音（只影响这一页的小音效；sync_ 开头的设置只留在本机，不同步） ---------- */
+let ac, snd = true; try { snd = localStorage.getItem('sync_snd') !== '0'; } catch (e) {}
+function tone(f, t = 0, d = .25, v = .1, ty = 'sine') { if (!snd) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') { ac.resume(); if (!navigator.userActivation || !navigator.userActivation.hasBeenActive) return; }
+  const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + t; o.type = ty; o.frequency.setValueAtTime(f, n); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(v, n + .012); g.gain.exponentialRampToValueAtTime(.0008, n + d); o.connect(g); g.connect(ac.destination); o.start(n); o.stop(n + d); } catch (e) {} }
+const sfx = { tap() { tone(520, 0, .1); tone(780, .04, .12, .07); }, hop() { tone(330, 0, .14); tone(495, .09, .16); }, soft() { tone(300, 0, .18, .08); tone(260, .1, .22, .07); }, win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .1, .6, .09, 'triangle')); } };
+
+/* ---------- 小熊 ---------- */
+const be = $('#bear'), bear = SkyBear($('#bear .sb')), B = { x: 0, y: 0, s: 200 };
+const cls = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+function place(x, y, s) { B.x = x; B.y = y; if (s) { B.s = s; be.style.setProperty('--b', s + 'px'); } be.style.transform = `translate(${x - B.s / 2}px,${y - B.s * .95}px)`; }
+function hop(x, y, s) { return new Promise(res => { if (calm) { place(x, y, s); return res(); }
+  const x0 = B.x, y0 = B.y, s0 = B.s, t0 = performance.now(), n = Math.max(1, Math.round(Math.abs(x - x0) / 260)); s = s || s0;
+  (function f(t) { const k = Math.min(1, Math.max(0, (t - t0) / 1000)); place(x0 + (x - x0) * k, y0 + (y - y0) * k - Math.abs(Math.sin(k * Math.PI * n)) * s * .38, s0 + (s - s0) * k); if (k < 1) requestAnimationFrame(f); else { bear.squash(); sfx.hop(); res(); } })(t0); }); }
+be.onclick = e => { const r = be.getBoundingClientRect(); if ((e.clientY - r.top) / r.height > .58) { bear.giggle(); bear.wave(1); [700, 820, 760, 900].forEach((f, i) => tone(f, i * .07, .1, .07)); } else { sfx.hop(); bear.squash(); bear.wave(2); } burst(e.clientX, e.clientY, 7, ['#FF7FA0', '#FFB3C6'], 1); };
+const CF = ['#FF6B5A', '#FFC83D', '#4DB8F0', '#7BD05A', '#B07BE0'];
+function burst(x, y, n, c, heart) { if (calm) return; for (let i = 0; i < n; i++) { const p = document.createElement('div'), s = 8 + Math.random() * 12; p.className = 'pt';
+  if (heart) p.innerHTML = `<svg width="${s * 2}" viewBox="0 0 24 22"><path d="M12 21C2 13 1 8 3 4.500 5.500.5 10 1.500 12 5c2-3.500 6.500-4.500 9-.5 2 3.500 1 8.500-9 16.500z" fill="${c[i % c.length]}"/></svg>`;
+  else p.style.cssText = `width:${s}px;height:${s * (i % 3 ? 1 : .5)}px;border-radius:${i % 2 ? 50 : 20}%;background:${c[i % c.length]}`;
+  document.body.append(p); const a = heart ? -Math.PI / 2 + (Math.random() - .5) * 1.4 : Math.random() * 6.28, v = 70 + Math.random() * 190, dx = Math.cos(a) * v, dy = Math.sin(a) * v;
+  p.animate([{ transform: `translate(${x}px,${y}px)`, opacity: 1 }, { transform: `translate(${x + dx}px,${y + dy}px) rotate(${Math.random() * 400}deg)`, opacity: 1, offset: .5 }, { transform: `translate(${x + dx * 1.2}px,${y + dy + 160}px) rotate(${Math.random() * 700}deg)`, opacity: 0 }], { duration: 1000 + Math.random() * 500, easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => p.remove(); } }
+function flyStar(a, b) { return new Promise(r => { if (calm || !a || !b) return r(); const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(), i = new Image(); i.src = art('star'); i.className = 'fly'; document.body.append(i);
+  const x = p.left + p.width / 2 - 55, y = p.top + p.height * .35 - 55, X = q.left + q.width / 2 - 55, Y = q.top + q.height / 2 - 55;
+  i.animate([{ transform: `translate(${x}px,${y}px) scale(0)` }, { transform: `translate(${x}px,${y - 70}px) scale(1.5) rotate(180deg)`, offset: .35 }, { transform: `translate(${(x + X) / 2}px,${Math.min(y, Y) - 30}px) scale(1) rotate(420deg)`, offset: .7 }, { transform: `translate(${X}px,${Y}px) scale(.32) rotate(720deg)` }], { duration: 1500, easing: 'ease-in-out' }).onfinish = () => { i.remove(); r(); }; }); }
+function toast(t) { const o = $('#toast'); o.textContent = t; o.classList.add('s'); clearTimeout(toast.t); toast.t = setTimeout(() => o.classList.remove('s'), 2200); }
+
+/* ---------- 今天的状态 ---------- */
+let D = null, busy = false, drawn = '';
+function today() {
+  SP.reload(); const d = SP.today(), plan = SP.planFor(d), rec = SP.syncToday(), es = SP.exploreState();
+  const doneN = plan.filter(m => rec.done.includes(m)).length, open = es.unlocked, left = Math.ceil(es.remain / 60);
+  const st = plan.map(m => { const ok = rec.done.includes(m), s = SP.steps(m), nx = s.find(x => !x.ok); return { m, ok, img: IMG[m], nm: M[m].name, sub: ok ? '走完啦' : nx ? nx.t : '去学习' }; });
+  st.push({ m: 'explore', ok: false, img: open ? 'museum1' : 'museum0', nm: '探索博物馆', sub: !open ? `走完 ${plan.length} 站开门` : left > 0 ? `还能玩 ${left} 分钟` : '明天再来玩' });
+  const now = plan.findIndex(m => !rec.done.includes(m));
+  return { d, dt: SP.parse(d), plan, rec, es, open, left, st, doneN, all: doneN >= plan.length, now: now < 0 ? plan.length : now };
+}
+/* 小岛的位置：横屏一排，竖屏左右错开；今天有几站就摆几座 */
+const dtop = () => innerHeight - ($('#dock').offsetHeight || 104) - 16;
+function geo() {
+  const W = innerWidth, H = innerHeight, n = D.st.length, p = W < 700 || W / H < 1.05;
+  if (p) { const s = Math.min(W * .5, H * (n > 4 ? .135 : .22)), y0 = n < 4 ? .20 : .185, y1 = n < 3 ? .40 : n < 4 ? .46 : .515;
+    return { W, H, p, s, b: Math.min(W * .36, H * .18), bw: Math.min(W * .5, 300), i: D.st.map((_, i) => [n < 2 ? W / 2 : W * (i % 2 ? .74 : .26), n < 2 ? H * .32 : H * (y0 + (y1 - y0) * i / (n - 1))]), bp: D.st.map(() => [W * .22, Math.min(H * .82, dtop() - 6)]) }; }
+  const s = Math.min(W * (n > 4 ? .205 : .255), H * .47), xs = n < 2 ? [.62] : D.st.map((_, i) => (n < 3 ? .27 : n > 4 ? .115 : .135) + i * ((n < 3 ? .73 : n > 4 ? .885 : .865) - (n < 3 ? .27 : n > 4 ? .115 : .135)) / (n - 1));
+  return { W, H, p, s, b: Math.min(W * .2, H * .345), bw: Math.min(W * .215, 310), i: xs.map((x, i) => [x * W, H * (i % 2 ? (n < 4 ? (H < 700 ? .245 : .275) : .32) : .375)]),
+    bp: xs.map((x, i) => [(i === n - 1 ? (n < 2 ? .30 : x - .145) : x + (n > 4 ? .1 : .135)) * W, Math.min(H * .83, dtop() - 8)]) };
+}
 function render() {
-  SP.reload();
-  const d = SP.today(), dt = SP.parse(d), plan = SP.planFor(d), rec = SP.syncToday();
-  const set = SP.data.settings, streak = SP.streak();
-  const h = new Date().getHours();
-  const greet = (h < 12 ? '早上好' : h < 18 ? '下午好' : '晚上好') + '！';
-  const doneN = rec.done.length, allDone = plan.length && doneN >= plan.length;
-  const next = plan.find(m => !rec.done.includes(m));
+  if (busy) return; const was = D; D = today(); const g = geo(), set = document.documentElement.style;
+  const key = JSON.stringify([D.d, D.st, D.now, D.left > 0, innerWidth, innerHeight, SP.streak()]);
+  hud(); if (key === drawn) return; drawn = key;       // 什么都没变就不重画，免得小岛和气泡闪一下
+  set.setProperty('--s', g.s + 'px'); set.setProperty('--bw', g.bw + 'px');
+  $('#is').innerHTML = D.st.map((t, i) => `<button class="isl ${t.ok ? 'ok' : i === D.now ? 'now' : ''}" data-m="${t.m}" style="left:${g.i[i][0]}px;top:${g.i[i][1]}px;--d:${-i * 1.4}s"><div class="fl"><img class="im" src="${art(t.img)}" alt=""><img class="bdg" src="${art('star')}" alt=""></div><div class="sg">${t.nm}<small>${esc(t.sub)}</small></div></button>`).join('');
+  $$('.isl').forEach(b => b.onclick = () => tapIsle(b.dataset.m, b));
+  let d = ''; for (let i = 0; i < D.st.length - 1; i++) { const a = g.i[i], b = g.i[i + 1], my = Math.max(a[1], b[1]) + g.s * (g.p ? .10 : .30);
+    d += `<path d="M${a[0]} ${a[1] + g.s * .12}Q${(a[0] + b[0]) / 2} ${my} ${b[0]} ${b[1] + g.s * .12}" fill="none" stroke="${D.st[i].ok ? '#FFD23F' : 'rgba(255,255,255,.9)'}" stroke-width="${g.p ? 9 : 13}" stroke-linecap="round" stroke-dasharray="1 ${g.p ? 20 : 29}"/>`; } $('#pth').innerHTML = d;
+  // 刚学完一站回来：星星飞进打卡栏，小熊跳到下一站
+  const k = 'sky_n_' + D.d; let before = null; try { before = sessionStorage.getItem(k); sessionStorage.setItem(k, D.rec.done.join()); } catch (e) {}
+  const fresh = before === null ? [] : D.rec.done.filter(m => !before.split(',').includes(m));
+  if (fresh.length) return arrive(g, fresh);
+  place(...g.bp[D.now], g.b); greet(!was);
+}
+async function arrive(g, fresh) {
+  busy = true; $('#say').style.opacity = 0; const i = D.st.findIndex(t => t.m === fresh[fresh.length - 1]), b = $$('.isl')[i];
+  place(...g.bp[i], g.b); bear.wave(1); const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height * .4, 26, CF); cls(b, 'hop');
+  await flyStar(b, $('#td')); await hop(...g.bp[D.now], g.b); bear.wave(2);
+  if (D.all) { sfx.win(); const q = $$('.isl')[D.now].getBoundingClientRect(); burst(q.left + q.width / 2, q.top + q.height / 2, 46, CF); SP.cheer(600); }
+  busy = false; greet(true); if (today().doneN !== D.doneN) { drawn = ''; render(); }
+}
+/* 小熊的气泡：一句话 + 这一站有哪几步 + 一个大按钮 */
+function greet(anim) {
+  const h = new Date().getHours(), st = window.CloudSync ? CloudSync.state() : {}, hi = (st.nickname ? esc(st.nickname) + '，' : '') + (h < 12 ? '早上好！' : h < 18 ? '下午好！' : '晚上好！');
+  const t = D.st[D.now], mins = Math.round(SP.seconds(t.m) / 60);
+  if (!D.all) { const s = SP.steps(t.m); bub(`${D.doneN ? '真棒！下一站' : hi + '<br>先去'}${t.nm}${D.doneN ? '' : '吧'}<ul>${s.map(x => `<li class="${x.ok ? 'ok' : ''}">${esc(x.t)}</li>`).join('')}</ul>`, mins ? '接着学' : '出发', () => goMod(t.m), anim); }
+  else if (D.left > 0) bub(D.plan.length ? '今天的站都走完啦！<br>博物馆开门了' : hi + '<br>今天是休息日，好好玩吧', '进博物馆', () => goMod('explore'), anim);
+  else bub(D.plan.length ? '今天都完成啦！<br>明天再见' : '今天玩好啦，明天见', '看看成长树', grow, anim);
+}
+function bub(h, btn, fn, anim) { const g = geo(), s = $('#say'), p = g.bp[D.now], R = !g.p && p[0] + g.b * .5 + g.bw > g.W - 6;
+  s.innerHTML = h + `<button class="cta">${btn}</button>`; s.className = R ? 'r' : 'l';
+  s.style.width = g.p ? Math.min(420, g.W - p[0] - g.b * .5 - 12) + 'px' : ''; s.style.left = (R ? p[0] - g.b * .52 - g.bw : p[0] + g.b * .5) + 'px';
+  const top = () => { s.style.top = Math.min(p[1] - g.b * (g.p ? .9 : .56), dtop() - s.offsetHeight - 14) + 'px'; };
+  // 地方不够、会盖住小岛的牌子时，收起步骤（点「今天」照样能看到）
+  top(); const l = s.offsetLeft, t0 = s.offsetTop, w = s.offsetWidth;
+  if ($$('.sg').some(e => { const b = e.getBoundingClientRect(); return b.right > l && b.left < l + w && b.bottom > t0 - 4; })) { s.classList.add('sm'); top(); }
+  s.style.opacity = 1; if (anim) cls(s, 'in');
+  s.querySelector('.cta').onclick = () => { sfx.tap(); fn(); }; }
+const goMod = m => { location.href = m === 'explore' ? 'explore/' : M[m].url; };
+function tapIsle(m, b) { if (busy) return; sfx.tap(); cls(b, 'hop'); const i = D.st.findIndex(t => t.m === m);
+  if (m === 'explore' && !D.open) { bear.giggle(); sfx.soft(); return toast(`走完今天的 ${D.plan.length} 站，门就开了`); }
+  if (m === 'explore' && D.left <= 0) { sfx.soft(); return toast('今天的博物馆时间用完啦，明天再来'); }
+  if (D.st[i].ok) bear.wave(1); setTimeout(() => goMod(m), 260); }
 
-  const es = SP.exploreState(), leftMin = Math.ceil(es.remain / 60);
-  const museumBtn = es.remain > 0 ? `<a class="go all" href="explore/" style="text-decoration:none">🔭 去探索博物馆玩（还能玩 ${leftMin} 分钟）</a>`
-    : `<p class="muted" style="text-align:center;margin-top:8px">🔭 今天的博物馆时间用完啦，明天再来～</p>`;
-  const tasks = plan.map(m => {
-    const done = rec.done.includes(m), sec = SP.seconds(m), mins = Math.round(sec / 60), goal = Math.min(set.mins[m], set.cap);
-    const st = done ? '✅ 完成' : m === next ? '▶ 开始' : mins ? '▶ 继续' : '待完成';
-    return `<a class="task ${done ? 'done' : m === next ? 'next' : ''}" href="${M[m].url}" style="--c:${M[m].color}">
-      <div class="ic">${M[m].icon}</div>
-      <div style="flex:1;min-width:0"><div class="nm">${M[m].name}</div>
-        <div class="steps">${SP.steps(m).map(x => `<span class="sp ${x.ok ? 'ok' : ''}">${x.ok ? '✓' : '○'} ${x.t}</span>`).join('')}</div>
-        <div class="ht">${mins ? `今天已经学了 ${mins} 分钟${done ? '' : '，还没学完'} · ` : ''}建议 ${goal} 分钟</div></div>
-      <div class="st">${st}</div></a>`;
-  }).join('');
-
-  // 今天没排的科目说清楚，免得以为漏学了（做完上面排好的几项，博物馆就会开放）
-  const off = SP.PLAN.filter(m => !plan.includes(m)).map(m => [m, SP.nextDay(m)]).filter(x => x[1]);
-  const offToday = off.length ? `<p class="muted" style="margin-top:12px;text-align:center">今天没有安排：${off.map(([m, n]) =>
-    `${M[m].icon} ${M[m].name}（下次 ${n === SP.shift(d, 1) ? '明天' : '周' + WEEK[SP.parse(n).getDay()]}）`).join('、')}</p>` : '';
-
-  const week = [];
-  const mon = SP.shift(d, -((dt.getDay() + 6) % 7));
-  for (let i = 0; i < 7; i++) {
-    const day = SP.shift(mon, i), future = day > d;
-    week.push(`<div class="d ${day === d ? 'today' : ''}"><small>周${WEEK[SP.parse(day).getDay()]}</small><b>${future ? '<span style="opacity:.25">○</span>' : STAMP[SP.dayState(day)]}</b></div>`);
-  }
-
-  $('#app').innerHTML = `
-    <div class="top"><div class="mascot">🐻</div>
-      <div><h1>学习乐园</h1><p>${greet}${allDone ? '今天的任务全部完成啦！' : '一起完成今天的计划吧～'}</p></div>
-      <div class="fire">🔥 ${streak} 天</div><button class="cloud" id="cloudBtn" style="display:none">☁️</button></div>
-
-    <div class="card">
-      <div class="plan-h"><b>📅 今天的学习计划</b><span>${dt.getMonth() + 1}月${dt.getDate()}日 周${WEEK[dt.getDay()]}</span></div>
-      ${plan.length ? `<div class="ring">${plan.map(m => `<i class="${rec.done.includes(m) ? 'on' : ''}"></i>`).join('')}</div>${tasks}
-        ${allDone ? `<div class="stamp"><span class="s">⭐</span><div style="font-weight:900;margin-top:4px">今天盖章啦！明天继续加油 💪</div></div>${museumBtn}`
-          : `<button class="go" id="go">▶ 开始：${M[next].icon} ${M[next].name}</button>`}`
-        : `<div class="stamp"><span class="s">😴</span><div style="font-weight:900">今天是休息日，好好玩吧！</div></div>${museumBtn}`}
-      ${offToday}
-    </div>
-
-    <div class="card">
-      <div class="sec-h"><span>🗓️ 本周打卡</span><button id="calBtn">打卡日历 ›</button></div>
-      <div class="week">${week.join('')}</div>
-      <p class="muted" style="margin-top:8px;text-align:center">⭐ 全部完成　🌗 完成一部分　😴 休息日</p>
-    </div>
-
-    <div class="card">
-      <div class="sec-h"><span>🎈 自由选择</span></div>
-      <div class="grid">${SP.ORDER.map(m => `<a class="mod" href="${m === 'english' ? 'english/' : M[m].url}" style="--accent:${M[m].color}">
-        <div class="icon">${M[m].icon}</div><h2>${M[m].name}</h2>${m === 'explore' ? `<div class="lk">${!es.unlocked ? '🔒 完成计划后开放' : es.remain > 0 ? `还能玩 ${leftMin} 分钟` : '今天时间用完啦'}</div>` : ''}</a>`).join('')}</div>
-    </div>
-    <div class="parent"><button id="parentBtn">⚙️ 家长：学习计划设置 · 学习报告</button></div>`;
-  if ($('#go')) $('#go').onclick = () => location.href = M[next].url;
-  $('#calBtn').onclick = () => calendar(d.slice(0, 7));
-  $('#parentBtn').onclick = () => window.CloudSync ? CloudSync.gate(parentSheet) : parentSheet();   // 设置了家长密码的账号要先输密码
-  $('#cloudBtn').onclick = () => window.CloudSync && CloudSync.open();
+function hud() {
+  const d = D.d, mon = SP.shift(d, -((D.dt.getDay() + 6) % 7));
+  $('#wk').innerHTML = Array.from({ length: 7 }, (_, i) => { const day = SP.shift(mon, i); return `<span class="${day === d ? 'td' : ''}" ${day === d ? 'id="td"' : ''}>${stamp(day > d ? (SP.planFor(day).length ? 'none' : 'rest') : SP.dayState(day) === 'pre' ? 'none' : SP.dayState(day))}${WEEK[(i + 1) % 7]}</span>`; }).join('') + `<b>连续 ${SP.streak()} 天</b>`;
+  const T = Math.round(3 * (D.plan.length ? D.doneN / D.plan.length : 1));
+  const items = [['house', '今天', planSheet, ''], ...['hanzi', 'math', 'english', 'pinyin'].map(m => [IMG[m], M[m].name, () => { location.href = m === 'english' ? 'english/' : M[m].url; }, D.plan.includes(m) ? 'inp' : '']),
+    [D.open ? 'museum1' : 'museum0', '博物馆', () => { location.href = 'explore/'; }, ''], ['tree' + T, '成长树', grow, '']];
+  const sig = items.map(x => x[0] + x[3]).join(); if ($('#dock').dataset.k !== sig) { $('#dock').dataset.k = sig;
+    $('#dock').innerHTML = items.map(x => `<button class="${x[3]}"><img src="${art(x[0])}" alt="">${x[1]}</button>`).join(''); $$('#dock button').forEach((b, i) => b.onclick = () => { sfx.tap(); items[i][2](); }); }
   cloudLabel();
-  if (allDone && !sessionStorage.getItem('stamped_' + d)) { sessionStorage.setItem('stamped_' + d, 1); confetti(); SP.cheer(1200); }
+}
+/* 今天的计划：每一项有哪几步、学了多久、今天没排的科目什么时候再学 */
+function planSheet() {
+  const d = D.d, set = SP.data.settings, off = SP.PLAN.filter(m => !D.plan.includes(m)).map(m => [m, SP.nextDay(m)]).filter(x => x[1]);
+  sheet(`${D.dt.getMonth() + 1}月${D.dt.getDate()}日 周${WEEK[D.dt.getDay()]} · 今天的计划`, (D.plan.map((m, i) => { const done = D.rec.done.includes(m), mins = Math.round(SP.seconds(m) / 60);
+    return `<a class="task ${done ? 'done' : i === D.now ? 'next' : ''}" href="${M[m].url}"><div class="ic"><img src="${art(IMG[m])}" alt=""></div><div style="flex:1;min-width:0"><div class="nm">${M[m].name}</div>
+      <div class="steps">${SP.steps(m).map(x => `<span class="sp ${x.ok ? 'ok' : ''}">${x.ok ? '✓ ' : ''}${esc(x.t)}</span>`).join('')}</div>
+      <div class="ht">${mins ? `今天已经学了 ${mins} 分钟${done ? '' : '，还没学完'} · ` : ''}建议 ${Math.min(set.mins[m], set.cap)} 分钟</div></div><div class="st">${done ? '完成' : i === D.now ? '开始' : '待完成'}</div></a>`; }).join('') || '<p class="muted" style="text-align:center;font-size:1.05rem;padding:14px">今天是休息日，好好玩吧！</p>')
+    + (off.length ? `<p class="muted" style="margin-top:12px;text-align:center">今天没有安排：${off.map(([m, n]) => `${M[m].name}（下次 ${n === SP.shift(d, 1) ? '明天' : '周' + WEEK[SP.parse(n).getDay()]}）`).join('、')}</p>` : ''));
+}
+/* 成长树：今天走完几站，树就长多大；下面是一直以来的积累 */
+function grow() {
+  let stars = 0, cards = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^(hanzi_island|math_kingdom|phonics_daily|pinyin_planet|museum_\w+|travel)_v\d/.test(k)) continue; const o = readJ(k);
+    if (typeof o.stars === 'number') stars += o.stars; if (/^museum_/.test(k) && o.read && typeof o.read === 'object') cards += Object.keys(o.read).length; }
+  const full = Object.keys(SP.data.days).filter(d => SP.dayState(d) === 'full').length, hz = Object.keys(readJ('hanzi_island_v1').srs || {}).length, en = readJ('phonics_daily_v1').cur || 0;
+  const T = Math.round(3 * (D.plan.length ? D.doneN / D.plan.length : 1));
+  const m = sheet('我的成长树', `<div class="grow"><img src="${art('tree' + T)}" alt=""><p class="muted" style="font-size:1rem">${D.all ? '今天的小树长满果子啦！' : `今天走完 ${D.doneN} / ${D.plan.length} 站，每走完一站，小树就长大一点`}</p></div>
+    <div class="stats"><div><b>${stars}</b><span>颗星星</span></div><div><b>${hz}</b><span>个认识的字</span></div><div><b>${en}</b><span>节英语课</span></div><div><b>${cards}</b><span>张知识卡</span></div><div><b>${full}</b><span>天全部完成</span></div><div><b>${SP.streak()}</b><span>天连续打卡</span></div></div>
+    <button class="link-btn" id="gc" style="width:100%;padding:14px;font-size:1rem">看打卡日历</button>`);
+  m.querySelector('#gc').onclick = () => { m.remove(); calendar(D.d.slice(0, 7)); };
 }
 
 function sheet(title, html) {
@@ -188,10 +257,10 @@ function calendar(ym) {
     const ds = `${y}-${String(mo).padStart(2, '0')}-${String(i).padStart(2, '0')}`, fut = ds > d0;
     const st = fut ? '' : SP.dayState(ds); if (st === 'full') full++;
     const t = P.time[ds]; if (t) secs += Object.values(t).reduce((a, b) => a + b, 0);
-    cells += `<div class="c ${ds === d0 ? 't' : ''}">${i}<b>${fut ? '' : STAMP[st]}</b></div>`;
+    cells += `<div class="c ${ds === d0 ? 't' : ''}">${i}${fut ? '' : stamp(st)}</div>`;
   }
-  const m = sheet(`📆 ${y}年${mo}月 打卡日历`, `
-    <div class="stats"><div><b>🔥 ${SP.streak()}</b><span>连续打卡(天)</span></div><div><b>⭐ ${full}</b><span>本月全部完成</span></div>
+  const m = sheet(`${y}年${mo}月 打卡日历`, `
+    <div class="stats"><div><b>${SP.streak()}</b><span>连续打卡(天)</span></div><div><b>${full}</b><span>本月全部完成</span></div>
       <div><b>${Math.round(secs / 60)}</b><span>本月学习(分钟)</span></div></div>
     <div class="cal">${cells}</div>
     <div style="display:flex;gap:10px;margin-top:14px"><button class="link-btn" id="pm" style="flex:1;padding:10px">‹ 上个月</button>
@@ -216,10 +285,10 @@ function cloudLabel() {
   const b = $('#cloudBtn'); if (!b || !window.CloudSync) return; const st = CloudSync.state();
   b.style.display = st.enabled ? '' : 'none';
   const who = String(st.nickname || st.username || '已同步').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  b.innerHTML = !st.email ? '☁️<span class="t"> 登录同步</span>' : (st.avatar || '☁️') + '<span class="t"> ' + who + '</span>' + (st.err ? ' ⚠️' : ' ✓');
-  b.className = 'cloud' + (st.email ? (st.err ? ' bad' : ' ok') : '');
+  b.innerHTML = !st.email ? '登录<span class="t">同步</span>' : `${st.avatar || ''}<span class="t"> ${who}</span>${st.err ? ' !' : ' ✓'}`;
+  b.className = 'gl' + (st.email ? (st.err ? ' bad' : ' ok') : '');
 }
-addEventListener('cloudsync', cloudLabel);
+addEventListener('cloudsync', () => { cloudLabel(); if (D && !busy) render(); });
 function parentSheet() {
   const P = SP.data, set = P.settings, d = SP.today();
   const mon = SP.shift(d, -((SP.parse(d).getDay() + 6) % 7));
@@ -232,6 +301,7 @@ function parentSheet() {
     ${window.CloudSync && CloudSync.state().enabled ? `<div class="card"><div class="sec-h"><span>☁️ 账号 · 多设备同步</span></div>
       <p class="muted">${(st => st.email ? '已登录 ' + (st.username || st.email).replace(/</g, '&lt;') + '，电脑和手机的进度会自动保持一致。' + (st.legacy ? '<br>🆕 可以换成用户名登录了：点下面的按钮设置。' : '') : '还没登录。一个孩子一个账号，在电脑和手机上用同一个用户名登录，学习进度就会自动同步。')(CloudSync.state())}</p>
       <button class="link-btn" id="cloudSet" style="margin-top:8px;width:100%;padding:12px">${CloudSync.state().email ? '账号资料 / 同步状态 / 切换账号' : '注册 / 登录账号'}</button></div>` : ''}
+    ${window.CloudSync && CloudSync.isAdmin() ? '<div class="card"><div class="sec-h"><span>网站访问统计</span></div><p class="muted">只有管理员账号能看到这一项。</p><button class="link-btn" id="visBtn" style="margin-top:8px;width:100%;padding:12px">查看访问统计</button></div>' : ''}
     <div class="card"><div class="sec-h"><span>📊 本周学习报告</span></div>
       <p class="muted">本周全部完成 <b>${wdays}</b> 天 · 连续打卡 <b>${SP.streak()}</b> 天</p>
       ${SP.ORDER.map(k => `<div class="row"><div class="l">${M[k].icon} ${M[k].name}</div><div class="bar"><i style="width:${(wsec[k] || 0) / maxS * 100}%;background:${M[k].color}"></i></div>
@@ -259,6 +329,7 @@ function parentSheet() {
       </table>`}
       <p class="muted" style="margin-top:6px">图标依次是：${SP.PLAN.map(k => M[k].icon + ' ' + M[k].name).join('、')}。探索博物馆不排进计划，是完成当天学习后的奖励时间。</p>
     </div>
+    <div class="card" id="bkCard"></div>
     <div class="card"><div class="sec-h"><span>📆 单独调整某一天</span></div>
       <p class="muted">出门、生病或想加练时，点日期单独安排那一天（带 ✎ 的是调整过的）。整个月都可以提前排好。</p>
       <div id="dayCal"></div>
@@ -270,6 +341,9 @@ function parentSheet() {
         ${[15, 20].map(n => `<button data-cap="${n}" class="${set.cap === n ? 'on' : ''}">${n} 分钟</button>`).join('')}</div></div>
       <div class="row" style="border:none"><div class="l">🔭 博物馆</div><div class="seg" style="flex:1">
         ${[15, 20, 30].map(n => `<button data-ecap="${n}" class="${set.exploreCap === n ? 'on' : ''}">${n} 分钟</button>`).join('')}</div></div>
+      <div class="row" style="border:none"><div class="l">全天合计</div><div class="seg" style="flex:1">
+        ${[45, 60, 90, 999].map(n => `<button data-dcap="${n}" class="${set.dayCap === n ? 'on' : ''}">${n > 900 ? '不限' : n + ' 分钟'}</button>`).join('')}</div></div>
+      <p class="muted">今天一共用了 ${Math.round(SP.total() / 60)} 分钟。全天合计把学习和博物馆加在一起：当天的科目没做完不会打断；学完后博物馆最多玩到合计上限，但至少留 10 分钟。</p>
       <p class="muted">到"计划时长"会提醒收尾，到"上限"会提示休息（家长可按住按钮再加 5 分钟）。博物馆到时间会自动回到首页，孩子自己不能延长。</p>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="link-btn" id="exPreview" style="flex:1;padding:12px">👀 预览博物馆</button>
         <a class="link-btn" href="explore/catalog.html" style="flex:1;padding:12px;text-align:center;text-decoration:none">📋 内容总览</a></div>
@@ -282,6 +356,8 @@ function parentSheet() {
       <button class="link-btn" id="reset" style="margin-top:10px;width:100%;padding:12px">恢复默认计划</button>
     </div>`);
   const reopen = () => { m.remove(); parentSheet(); };
+  if (m.querySelector('#visBtn')) m.querySelector('#visBtn').onclick = () => { m.remove(); visitSheet(); };
+  backupCard(m.querySelector('#bkCard'));
   if (m.querySelector('#cloudSet')) m.querySelector('#cloudSet').onclick = () => { m.remove(); CloudSync.open(); };
   m.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
     const w = b.dataset.w, k = b.dataset.k, a = set.week[w];
@@ -292,6 +368,7 @@ function parentSheet() {
   m.querySelectorAll('[data-cap]').forEach(b => b.onclick = () => { set.cap = +b.dataset.cap; SP.save(); reopen(); });
   m.querySelector('#exPreview').onclick = () => { try { Object.keys(sessionStorage).filter(k => k.startsWith('pv:')).forEach(k => sessionStorage.removeItem(k)); sessionStorage.setItem('sp_preview', '1'); } catch (e) {} location.href = 'explore/'; };
   m.querySelector('#exReset').onclick = () => { if (!confirm('重置今天的博物馆吗？已用时间清零，并恢复为完成今天的学习后才能开放。')) return; SP.resetExploreToday(); reopen(); };
+  m.querySelectorAll('[data-dcap]').forEach(b => b.onclick = () => { set.dayCap = +b.dataset.dcap; SP.save(); reopen(); });
   m.querySelectorAll('[data-ecap]').forEach(b => b.onclick = () => { set.exploreCap = +b.dataset.ecap; SP.save(); reopen(); });
   m.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { set.mode = b.dataset.mode; SP.save(); reopen(); });
   m.querySelectorAll('[data-daily]').forEach(b => b.onclick = () => { const k = b.dataset.daily, a = set.daily;
@@ -338,14 +415,68 @@ function dayEdit(ds, after) {
   document.body.appendChild(ed); draw();
 }
 
-function confetti() {
-  const cols = ['#FF9F43', '#3FB27F', '#7B61FF', '#4D96FF', '#FF6B9D'];
-  for (let i = 0; i < 40; i++) { const e = document.createElement('div');
-    e.style.cssText = `position:fixed;top:-12px;left:${Math.random() * 100}vw;width:10px;height:10px;z-index:300;pointer-events:none;background:${cols[i % 5]};border-radius:${Math.random() > .5 ? '50%' : '2px'};transition:transform ${1.6 + Math.random()}s ease-in,opacity 2.2s;`;
-    document.body.appendChild(e);
-    requestAnimationFrame(() => { e.style.transform = `translateY(${100 + Math.random() * 15}vh) rotate(${Math.random() * 720}deg)`; e.style.opacity = '0'; });
-    setTimeout(() => e.remove(), 2600); }
+/* 管理员：网站访问统计（最近 30 天） */
+async function visitSheet() {
+  const m = sheet('网站访问统计', '<div id="vs"><p class="muted">正在读取…</p></div>'), el = m.querySelector('#vs');
+  let R; try { R = await CloudSync.stats(); } catch (e) { el.innerHTML = `<div class="card"><p>${esc(e.message)}</p></div>`; return; }
+  const days = Array.from({ length: 30 }, (_, i) => SP.shift(R.today, i - 29)), by = {};
+  R.rows.forEach(([d, k, n, c]) => { const x = by[d] = by[d] || { view: 0, dev: 0, new: 0, page: {}, device: {} };
+    if (k === 'page') { x.view += c; x.page[n] = c; } else if (k === 'device') { x.dev += c; x.device[n] = c; } else if (k === 'new') x.new += c; });
+  const g = d => by[d] || { view: 0, dev: 0, new: 0, page: {}, device: {} }, md = d => +d.slice(5, 7) + '月' + +d.slice(8) + '日';
+  const sum = f => days.reduce((n, d) => n + (f(g(d)) || 0), 0), t = g(R.today), y = g(SP.shift(R.today, -1));
+  const rows = (kind, names) => { const v = names.map(([k, n]) => [n, sum(x => x[kind][k])]), top = Math.max(1, ...v.map(x => x[1]));
+    return v.map(([n, c]) => `<div class="row"><div class="l">${n}</div><div class="bar"><i style="width:${c / top * 100}%;background:#C4650F"></i></div><div class="muted" style="min-width:44px;text-align:right">${c}</div></div>`).join(''); };
+  el.innerHTML = `<div class="stats"><div><b>${t.view}</b><span>今天浏览（昨天 ${y.view}）</span></div><div><b>${t.dev}</b><span>今天访客（昨天 ${y.dev}）</span></div><div><b>${R.users}</b><span>注册账号</span></div></div>
+    <div class="card"><div class="sec-h"><span>最近 30 天</span></div><div class="seg"><button data-v="view" class="on">浏览次数</button><button data-v="dev">访客</button></div>
+      <p id="vsRead" style="font-weight:800;margin:12px 0 6px;min-height:1.5em"></p><div class="vs-ch"></div><div class="vs-ax muted"><span>${md(days[0])}</span><span>${md(days[15])}</span><span>今天</span></div>
+      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">看每天的数字</summary><table class="vs-t"><tr><th>日期</th><th>浏览</th><th>访客</th><th>新访客</th></tr>${days.slice().reverse().map(d => { const x = g(d); return `<tr><td>${md(d)}</td><td>${x.view}</td><td>${x.dev}</td><td>${x.new}</td></tr>`; }).join('')}</table></details></div>
+    <div class="card"><div class="sec-h"><span>看了哪里（浏览次数）</span></div>${rows('page', [['home', '首页'], ...SP.ORDER.map(k => [k, M[k].name])])}</div>
+    <div class="card"><div class="sec-h"><span>用什么设备（访客）</span></div>${rows('device', [['phone', '手机'], ['tablet', '平板'], ['pc', '电脑']])}</div>
+    <p class="muted">${R.since ? `从 ${md(R.since)}开始统计。` : '还没有数据。'}访客按浏览器算：同一个人用手机和电脑会算两个，你自己打开也会算。只记每天的合计，不记录是谁。</p>`;
+  const draw = k => { const top = Math.max(1, ...days.map(d => g(d)[k])), read = d => { el.querySelector('#vsRead').textContent = `${d === R.today ? '今天' : md(d)}：${g(d)[k]} ${k === 'view' ? '次浏览' : '个访客'}`; };
+    el.querySelector('.vs-ch').innerHTML = days.map(d => `<button data-d="${d}" aria-label="${md(d)} ${g(d)[k]}"><i style="height:${g(d)[k] / top * 100}%"></i></button>`).join('');
+    el.querySelectorAll('[data-d]').forEach(b => { b.onmouseenter = b.onfocus = b.onclick = () => { read(b.dataset.d); el.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === b)); }; }); read(R.today); el.querySelector(`[data-d="${R.today}"]`).classList.add('on'); };
+  el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); draw(b.dataset.v); }); draw('view');
 }
+/* 家长区：进度备份 */
+function backupCard(el) {
+  const PB = window.ProgressBackup; if (!PB) { el.remove(); return; }
+  const line = b => { const i = PB.info(b); return `${new Date(i.at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · ${i.stars} 颗星 · ${i.chars} 个字 · 英语 ${i.english} 课 · 打卡 ${i.days} 天`; };
+  const row = (k, t, b) => b ? `<p class="muted" style="margin-top:8px"><b>${t}</b><br>${line(b)}</p><div style="display:flex;gap:8px;margin-top:6px"><button class="link-btn" data-bk="${k}" style="flex:1;padding:12px">恢复到这一份</button><button class="link-btn" data-dl="${k}" style="flex:1;padding:12px">下载</button></div>` : '';
+  const pre = PB.read('pre'), undo = PB.read('undo');
+  el.innerHTML = `<div class="sec-h"><span>进度备份</span></div>
+    <p class="muted">换成新的学习规则之前，会自动把原来的进度存一份在这台设备上。清理浏览器数据会把它一起清掉，建议下载一份留着。</p>
+    ${row('pre', '更新前的进度', pre) || `<p class="muted" style="margin-top:8px"><b>${PB.failed() ? '更新前的进度没有存成功：这台设备的存储空间不够。' : '这台设备更新前没有旧进度，不需要备份。'}</b></p>`}
+    ${row('undo', '上一次恢复之前的进度', undo)}
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="link-btn" id="bkNow" style="flex:1;padding:12px">下载现在的进度</button><button class="link-btn" id="bkFile" style="flex:1;padding:12px">从文件恢复</button></div>
+    <input type="file" id="bkIn" accept=".json,application/json" style="display:none"><p id="bkMsg" style="margin-top:8px;font-weight:700"></p>`;
+  const q = s => el.querySelector(s), say = t => { q('#bkMsg').textContent = t; }, of = { pre, undo };
+  const back = async b => {
+    const other = b.uid && PB.uid() && b.uid !== PB.uid() ? '注意：这份备份来自另一个账号！\n\n' : '';
+    if (!confirm(`${other}现在的进度：\n${line(PB.now())}\n\n恢复成：\n${line(b)}\n\n备份之后学的内容和打卡会消失${PB.uid() ? '，其他设备也会一起换回去。请先关掉其他设备上的学习乐园' : ''}。\n确定恢复吗？`)) return;
+    el.querySelectorAll('button').forEach(x => { x.disabled = true; }); say('正在恢复，请不要关掉页面…');
+    try { const r = await PB.restore(b); try { sessionStorage.removeItem('sky_n_' + SP.today()); } catch (e) {}
+      say(r.synced ? '恢复好了，马上刷新页面…' : '这台设备恢复好了，但还没传到云端。请保持联网，先不要用其他设备学习'); setTimeout(() => location.reload(), r.synced ? 1200 : 5000); }
+    catch (e) { say(e.message || '没有恢复成功'); el.querySelectorAll('button').forEach(x => { x.disabled = false; }); } };
+  el.querySelectorAll('[data-bk]').forEach(x => x.onclick = () => back(of[x.dataset.bk]));
+  el.querySelectorAll('[data-dl]').forEach(x => x.onclick = () => PB.download(of[x.dataset.dl]));
+  q('#bkNow').onclick = () => PB.download(PB.now()); q('#bkFile').onclick = () => q('#bkIn').click();
+  q('#bkIn').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let b = null; try { b = JSON.parse(await f.text()); } catch (x) {}
+    if (!PB.valid(b)) return say('这不是学习乐园的备份文件'); back(b); };
+}
+/* ---------- 场景 ---------- */
+const TM = ['day', 'eve', 'ngt']; let ti = (h => h >= 6 && h < 17 ? 0 : h >= 17 && h < 19 ? 1 : 2)(new Date().getHours());
+const sky = () => { $('#w').dataset.t = TM[ti]; };
+$('#sun').onclick = () => { ti = (ti + 1) % 3; sky(); sfx.tap(); };
+$('#cls').innerHTML = [[8, 15, 95, -20], [22, 11, 130, -85], [4, 20, 160, -60], [34, 9, 120, -100]].map(c => `<div class="cl" style="top:${c[0]}%;width:${c[1]}vw;animation-duration:${c[2]}s;animation-delay:${c[3]}s"><img src="${art('cloud')}" alt=""></div>`).join('');
+$('.sea').innerHTML = [[-4, 40, 0], [22, 46, -14], [52, 42, -4], [74, 44, -12]].map(c => `<img src="${art('cloud')}" alt="" style="left:${c[0]}%;width:${c[1]}%;bottom:${c[2]}%">`).join('');
+$('#stars').innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.abs(Math.sin(i * 12.9898) * 43758.5) % 100}%;top:${Math.abs(Math.sin(i * 78.233 + 1) * 24634.6) % 62}%;animation-delay:${-i * .37}s"></i>`).join('');
+const icoS = () => { $('#snd').innerHTML = `<svg viewBox="0 0 24 24" fill="#5A4430"><path d="M3 9v6h4l6 5V4L7 9z"/>${snd ? '<path d="M16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="#5A4430" stroke-width="2.200" stroke-linecap="round"/>' : '<path d="M16.500 9l5 6M21.500 9l-5 6" stroke="#5A4430" stroke-width="2.400" stroke-linecap="round"/>'}</svg>`; };
+$('#snd').onclick = () => { snd = !snd; try { localStorage.setItem('sync_snd', snd ? '1' : '0'); } catch (e) {} icoS(); sfx.tap(); };
+$('#wk').onclick = () => calendar(SP.today().slice(0, 7));
+$('#parentBtn').onclick = () => window.CloudSync ? CloudSync.gate(parentSheet) : parentSheet();   // 设置了家长密码的账号要先输密码
+$('#cloudBtn').onclick = () => window.CloudSync && CloudSync.open();
+sky(); icoS(); addEventListener('resize', () => render());
 render();
 // 从模块返回（含 iOS 返回缓存）时刷新状态
 window.addEventListener('pageshow', render);

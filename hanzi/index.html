@@ -7,6 +7,9 @@
 <title>小小识字岛</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏝️</text></svg>">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -73,36 +76,26 @@
   if (st > 1) document.getElementById('streak-line').textContent = `已经连续学习 ${st} 天啦，真棒！🔥`;
 
   const done = Store.todayDone();
-  const due = SRS.dueList();
-  const todayLog = Store.todayLog();
-  const newLeft = Math.max(0, s.settings.newPerDay - todayLog.new.length);
-  const newChars = SRS.newList(newLeft);
+  const dueN = SRS.reviewQueue().length, todayLog = Store.todayLog(), learnLeft = !done.learn;
 
   // 一键主按钮：有复习先复习，再学新字，全完成则引向游戏
   const btn = document.getElementById('main-btn');
   const icon = document.getElementById('main-icon');
   const title = document.getElementById('main-title');
   const desc = document.getElementById('main-desc');
-  const dueN = Math.min(due.length, s.settings.reviewCap);
-  if (due.length) {
+  if (dueN && !done.review) {
     btn.href = 'review.html?flow=1';
-    desc.textContent = newChars.length
-      ? `先复习 ${dueN} 个字，再学 ${newChars.length} 个新字`
-      : `复习 ${dueN} 个字`;
-  } else if (newChars.length) {
+    desc.textContent = learnLeft ? `先复习 ${dueN} 个字，再当认字小侦探` : `复习 ${dueN} 个字`;
+  } else if (learnLeft) {
     btn.href = 'learn.html?flow=1';
-    desc.textContent = `今天学 ${newChars.length} 个新字：${newChars.join('、')}`;
-  } else if (todayLog.new.length && !done.learn) {
-    btn.href = 'learn.html?flow=1';
-    icon.textContent = '🎯';
-    title.textContent = '还差一步：新字小测验';
-    desc.textContent = `测一测今天的新字：${todayLog.new.join('、')}`;
+    const more = (todayLog.todo || []).length;
+    desc.textContent = more ? `接着学：${todayLog.todo.join('、')}` : todayLog.new.length ? `还差小测验：${todayLog.new.join('、')}` : '认字小侦探：先看看会不会，不会的才学';
   } else if (!done.read) {
     btn.href = 'read.html';
     icon.textContent = '📖';
     title.textContent = '还差一步：每日一读';
     desc.textContent = '用认识的字读一首儿歌';
-  } else if (newLeft === 0 || !SRS.newList(1).length) {
+  } else {
     btn.href = 'games.html';
     icon.textContent = '🎉';
     title.textContent = '今天都完成啦！';

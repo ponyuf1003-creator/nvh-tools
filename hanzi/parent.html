@@ -6,6 +6,9 @@
 <title>家长中心 · 小小识字岛</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap" style="max-width:720px">
@@ -26,11 +29,18 @@
       <div class="stat"><div class="n" id="st-weak">0</div><div class="l">薄弱字（错2次以上）</div></div>
     </div>
     <div id="weak-list" class="muted" style="margin-top:10px"></div>
+    <div id="effect" class="muted" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h3 class="section">👨‍👩‍👧 亲子认字墙</h3>
+    <p class="muted">一屏 12 个字，孩子读给你听，你点出不认识的。认识的字不再占用每天的时间，之后会隔几周抽查。随时可以停，下次接着来。</p>
+    <button class="btn" style="margin-top:12px" onclick="location.href='wall.html'">开始认字墙</button>
   </div>
 
   <div class="card">
     <h3 class="section">🛠️ 设置</h3>
-    <label class="field">每天学几个新字（建议 3-5 个）</label>
+    <label class="field">每天最多学几个不会的字（建议 3-5 个；会先考一考，会的字直接跳过）</label>
     <input type="number" id="set-new" min="1" max="10">
     <label class="field">每天最多复习几个字</label>
     <input type="number" id="set-cap" min="5" max="60">
@@ -73,10 +83,10 @@ async function init() {
   await AppData.load();
   refreshStats();
   const s = Store.load();
-  document.getElementById('set-new').value = s.settings.newPerDay;
+  document.getElementById('set-new').value = s.settings.teach;
   document.getElementById('set-cap').value = s.settings.reviewCap;
   document.getElementById('set-rate').value = String(s.settings.speechRate || 0.6);
-  renderGrid();
+  renderGrid(); renderEffect();
 }
 
 function refreshStats() {
@@ -94,7 +104,7 @@ function refreshStats() {
 
 function saveSettings() {
   const s = Store.load();
-  s.settings.newPerDay = Math.max(1, Math.min(10, +document.getElementById('set-new').value || 3));
+  s.settings.teach = Math.max(1, Math.min(10, +document.getElementById('set-new').value || 5));
   s.settings.reviewCap = Math.max(5, Math.min(60, +document.getElementById('set-cap').value || 20));
   s.settings.speechRate = +document.getElementById('set-rate').value || 0.6;
   Store.save();
@@ -124,6 +134,15 @@ function importData(input) {
     } catch (e) { toast('文件格式不对，导入失败'); }
   };
   r.readAsText(f);
+}
+
+// 近 4 周的学习效果
+function renderEffect() {
+  const s = Store.load(), from = Store.addDays(Store.today(), -28), t = { n: 0, ok: 0, easy: 0, d7: 0, d7ok: 0 };
+  Object.keys(s.log).filter(d => d >= from && s.log[d].r).forEach(d => Object.keys(t).forEach(k => t[k] += s.log[d].r[k] || 0));
+  const pc = (a, b) => Math.round(a / b * 100) + '%';
+  document.getElementById('effect').innerHTML = t.n ? `📈 近 4 周复习 ${t.n} 次，一次就对 ${pc(t.ok, t.n)}；其中从没错过的老字占 ${pc(t.easy, t.n)}（越低越好，希望不超过 30%）。`
+    + (t.d7 ? `学会 7 天后还记得 ${pc(t.d7ok, t.d7)}（希望 80% 以上）。` : '') : '';
 }
 
 /* 字表格子 */

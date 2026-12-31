@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<script src="../common/backup.js"></script>
 <script src="../common/preview.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -85,6 +86,8 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .cbtn { display:block; width:100%; border:none; border-radius:18px; padding:15px; font-size:1.1rem; font-weight:800; color:#fff; background:#3E6FE0; box-shadow:0 5px 0 #2C52B3; cursor:pointer; font-family:inherit; }
 .cbtn.ghost { background:#E6ECFA; color:#2C52B3; box-shadow:0 5px 0 #CCD7F2; margin-top:12px; }
 </style>
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -98,6 +101,7 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
   <div id="stage"></div>
 </div>
 <script src="quizbank.js"></script>
+<script src="mem.js"></script>
 <script>
 const B = window.MUSEUM_BANK, $ = s => document.querySelector(s), stage = () => $('#stage');
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
@@ -109,6 +113,7 @@ const say = (k, onEnd) => { const n = ++sayN; let fired = false;
   const end = () => { if (fired || n !== sayN) return; fired = true; if (onEnd) onEnd(); };
   try { AUD.onended = end; AUD.onerror = end; AUD.src = 'audio/' + encodeURIComponent(k) + '.m4a'; const p = AUD.play(); if (p && p.catch) p.catch(end); } catch (e) { end(); }
   if (onEnd) setTimeout(end, 15000); };
+say.stop = () => { sayN++; try { AUD.pause(); } catch (e) {} };
 function museumDay(kind) { try { const t = ymd(new Date()); let m = read('museum_day_v1'); if (m.date !== t) m = { date: t, cards: 0, quiz: false };
   if (kind === 'card') m.cards++; else m.quiz = true; localStorage.setItem('museum_day_v1', JSON.stringify(m)); } catch (e) {} }
 
@@ -208,9 +213,35 @@ function levelUpCheck(L) {
 
 function challenge(rc) {
   const pool = []; B.forEach(h => h.quiz.forEach(q => { if (rc.has(q.card)) pool.push(Object.assign({ hall: h }, q)); }));
-  const qs = shuffle(pool).slice(0, 10); let i = 0, right = 0;
+  // 一半给以前答错过的卡，其余随机
+  const bad = new Set(MM.wrong()), a = shuffle(pool.filter(q => bad.has(q.card))).slice(0, 5);
+  runQuiz(shuffle(a.concat(shuffle(pool.filter(q => !a.includes(q))).slice(0, 10 - a.length))));
+}
+/* 进馆小回忆：每天第一次进馆 3 题 —— 上一次看的卡、大约一周前看的卡、以前答错的卡。答错只回看那张卡，做完就进馆 */
+function recallCards(rc) {
+  const m = MM.get(), t = MM.today(), n = x => Date.parse(x + 'T00:00:00') / 864e5, has = {}; B.forEach(h => h.quiz.forEach(q => { has[q.card] = 1; }));
+  const out = [], ok = id => rc.has(id) && has[id] && !out.some(x => x.id === id), add = (id, kind) => { if (id && ok(id) && out.length < 3) out.push({ id, kind }); };
+  const dated = Object.keys(m.r).filter(id => rc.has(id) && m.r[id] < t), last = dated.map(id => m.r[id]).sort().pop();
+  add(shuffle(dated.filter(id => m.r[id] === last && ok(id)))[0], 'last');
+  add(shuffle(dated.filter(id => n(t) - n(m.r[id]) >= 5 && ok(id))).sort((a, b) => Math.abs(n(t) - n(m.r[a]) - 7) - Math.abs(n(t) - n(m.r[b]) - 7))[0], 'week');
+  add(MM.wrong().find(id => ok(id) && MM.get().w[id]._u < new Date().setHours(0, 0, 0, 0)), 'wrong');
+  shuffle([...rc].filter(id => !m.r[id] || m.r[id] < t)).forEach(id => add(id, 'old'));
+  return out;
+}
+function start() {
+  const rc = readCards(); if (MM.get().d === MM.today() || rc.size < 3) return home();
+  const cs = recallCards(rc); if (cs.length < 3) return home();
+  home();   // 先算好等级、提示等，再换成问题
+  $('#sub').textContent = '进馆小回忆';
+  stage().innerHTML = `<div class="qcard" style="text-align:center;padding:30px 16px"><div style="font-size:4rem">🎟️</div>
+    <h2 style="margin:10px 0">小馆长的 3 个问题</h2><p style="color:#6B7690;margin-bottom:18px">看看以前读过的知识还记得吗？答完就能进馆啦</p><button class="cbtn" id="rgo">开始 →</button></div>`;
+  $('#rgo').onclick = () => { const qs = cs.map(c => { const l = B.flatMap(h => h.quiz.filter(q => q.card === c.id).map(q => Object.assign({ hall: h, kind: c.kind }, q))); return shuffle(l)[0]; });
+    runQuiz(qs, () => { MM.did(); home(); }); };
+}
+function runQuiz(qs, after) {
+  let i = 0, right = 0;
   const step = () => {
-    if (i >= qs.length) return finish();
+    if (i >= qs.length) return after ? after() : finish();
     const q = qs[i], opts = shuffle(q.opts); let lock = false, first = true, reading = false;
     const showIcon = q.opts.every(o => o[1]);   // 只有部分选项带图标时一律不显示，避免图标"泄露"答案
     stage().innerHTML = `<div class="qbar"><i style="width:${i / qs.length * 100}%"></i></div>
@@ -230,6 +261,8 @@ function challenge(rc) {
     $('#spk').onclick = readAll; setTimeout(readAll, 300);
     els.forEach(el => el.onclick = () => {
       if (lock || reading) return; const o = opts[+el.dataset.k];
+      if (first) { MM.answer(q.card, !!o[2]); if (q.kind === 'week') MM.old(!!o[2]); }
+      if (after && !o[2]) { lock = true; el.classList.add('wrong'); i++; return setTimeout(() => lookBack(q, opts.find(x => x[2]), step), 700); }
       if (o[2]) { lock = true; if (first) right++; el.classList.add('right'); say(o[0]); i++; setTimeout(step, 1100); }
       else { first = false; el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 450); }
     });
@@ -241,15 +274,23 @@ function challenge(rc) {
     localStorage.setItem('museum_week_v1', JSON.stringify({ week: w, done: true, best }));
     museumDay('quiz');
     stage().innerHTML = `<div class="qcard" style="text-align:center;padding:30px 16px"><div style="font-size:4rem">${right >= 8 ? '🏆' : '💪'}</div>
-      <h2 style="margin:10px 0">答对 ${right} / ${qs.length} 题！</h2><p style="color:#6B7690;margin-bottom:18px">${right >= 8 ? '记得真牢，你是知识小博士！' : '答错的知识卡，再去展厅读一读吧～'}</p>
+      <h2 style="margin:10px 0">答对 ${right} / ${qs.length} 题！</h2><p style="color:#6B7690;margin-bottom:18px">${right >= 8 ? '记得真牢，你是知识小博士！' : '答错的知识卡，下次进馆会再问你一次～'}</p>
       <button class="cbtn" id="again">再挑战一次 🔁</button><button class="cbtn ghost" id="back2">回到博物馆</button></div>`;
     $('#again').onclick = () => challenge(readCards()); $('#back2').onclick = home;
   };
   step();
 }
+// 答错了：回看这张卡（听讲解），看完接着答
+function lookBack(q, right, next) {
+  const c = q.hall.cards.find(x => x.id === q.card) || {};
+  stage().innerHTML = `<div class="qcard" style="text-align:center"><div style="font-size:4rem">${c.emoji || '📖'}</div><div class="qt">${c.title || ''}</div>
+    <p style="color:#6B7690;margin:8px 0 14px">${q.q}<br><b style="font-size:1.2rem;color:#2F8F57">${right[1] || ''} ${right[0]}</b></p>
+    <button class="spk" id="spk">🔊</button><button class="cbtn" id="lbok" style="margin-top:14px">记住啦，继续 →</button></div>`;
+  const hear = () => say(q.card + '-narr'); $('#spk').onclick = hear; hear(); $('#lbok').onclick = () => { say.stop(); next(); };
+}
 function toast(msg) { let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
   el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2000); }
-home();
+start();
 </script>
 <script src="../common/plan.js" data-module="explore"></script>
 </body>

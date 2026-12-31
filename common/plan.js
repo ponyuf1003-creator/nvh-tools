@@ -29,6 +29,7 @@
     mins: { hanzi: 15, pinyin: 15, math: 15, english: 15 },
     cap: 20,                       // 单项上限（分钟），家长可按住按钮再加 5 分钟
     exploreCap: 30,                // 探索博物馆每天上限（分钟），到点自动退出，不能延长
+    dayCap: 60,                    // 全天合计上限（分钟，学习 + 博物馆），999 = 不限
   };
   const clone = o => JSON.parse(JSON.stringify(o));
 
@@ -54,6 +55,7 @@
     s.mins = Object.assign({}, DEFAULT.mins, s.mins || {});
     s.cap = s.cap || DEFAULT.cap;
     s.exploreCap = Math.min(30, s.exploreCap || DEFAULT.exploreCap);
+    s.dayCap = s.dayCap || DEFAULT.dayCap;
     P.settings = s;
     P.time = P.time || {};      // date -> {mod: 秒}
     P.manual = P.manual || {};  // date -> {mod: true}  家长手动打卡
@@ -113,20 +115,21 @@
     d = d || today();
     if (mod === 'hanzi') {
       const s = read('hanzi_island_v1'), x = (s && s.done && s.done[d]) || {};
-      const due = Math.min(srsDue(s), (s && s.settings && s.settings.reviewCap) || 20), nn = (s && s.settings && s.settings.newPerDay) || 3,
-        got = ((s && s.log && s.log[d] && s.log[d].new) || []).length;
+      const cap = (s && s.settings && s.settings.reviewCap) || 20, all = srsDue(s), L = (s && s.log && s.log[d]) || {}, got = (L.new || []).length,
+        spot = Object.keys((s && s.srs) || {}).filter(c => s.srs[c].k && s.srs[c].chk && s.srs[c].chk <= today()).length,
+        sp = Math.min(spot, Math.max(2, Math.min(5, cap - all))), due = Math.min(all, cap - sp) + sp;                      // 和识字岛 SRS.reviewQueue 同一个算法
       return [{ t: x.review ? '复习' : due ? `复习 ${due} 个字` : '复习（今天没有）', ok: !!x.review || !due },
-              { t: `新学 ${nn} 个字` + (x.learn || !got ? '' : got >= nn ? '（还差小测验）' : `（已学 ${got} 个）`), ok: !!x.learn }, { t: '每日一读', ok: !!x.read }];
+              { t: x.learn ? (got ? `新学 ${got} 个字` : '认字小侦探') : (L.todo || []).length ? `新学：还有 ${L.todo.length} 个字` : got ? '新学：还差小测验' : '认字小侦探：先考再学', ok: !!x.learn }, { t: '每日一读', ok: !!x.read }];
     }
     // 英语、数学：和模块里「每日一课」的环节一一对应 —— 先复习学过的，再学今天的新内容
     if (mod === 'english') {
       const ph = read('phonics_daily_v1'), pd = !!(ph && ph.done && ph.done[d]), sty = englishStory(d), tail = sty ? [{ t: '听故事：' + sty.zh, ok: sty.done }] : [];
-      if (!ph || !ph.label) return [{ t: '复习 5 个学过的单词', ok: pd }, { t: '新学：拼读第一课', ok: pd }];
+      if (!ph || !ph.label) return [{ t: '热身：复习学过的发音', ok: pd }, { t: '新学：拼读第一课', ok: pd }];
       if (pd) return [{ t: '复习学过的单词', ok: true }, { t: '今天的拼读课', ok: true }].concat(tail);
       const m = ph.nextMode || (ph.day === 2 ? 'practice' : 'learn');
       if (m === 'all') return [{ t: '复习 10 个学过的单词', ok: false }].concat(tail);
       const mid = !!(ph.prog && ph.prog.d === d && ph.prog.mode === m && ph.prog.step > 0);   // 热身复习做完了，后面的课还没做完
-      return [{ t: '复习 5 个学过的单词', ok: mid },
+      return [{ t: '热身：复习学过的发音', ok: mid },
               { t: (m === 'practice' ? '练一练：' : m === 'review' ? '单元复习：' : '新学：') + ph.label + (mid ? '（做到一半）' : ''), ok: false }].concat(tail);
     }
     if (mod === 'math') {
@@ -158,6 +161,8 @@
     return DETECT[mod] ? DETECT[mod](date) : false;
   }
   const seconds = (mod, date) => { load(); const t = P.time[date || today()]; return t && t[mod] || 0; };
+
+  const total = date => { load(); const t = P.time[date || today()] || {}; return Object.keys(t).reduce((n, k) => n + (t[k] || 0), 0); };   // 全天合计秒数
 
   /* ---------- 有针对性的"今天学什么"（兼容旧调用） ---------- */
   const hint = mod => steps(mod).map(x => x.t).join(' · ');
@@ -203,8 +208,10 @@
   const exploreOpened = () => { load(); const f = P.flags[today()] || {}; return later(f.exploreOpenAt || f.exploreOpen, f.exploreLockAt); };
   function exploreState() {
     load(); const d = today(), plan = planFor(d), left = plan.filter(m => !isDone(m, d));
-    const opened = exploreOpened(), capS = P.settings.exploreCap * 60, used = seconds('explore');
-    return { unlocked: !left.length || opened, opened, todo: left, used, cap: capS, remain: Math.max(0, capS - used) };
+    const opened = exploreOpened(), full = P.settings.exploreCap * 60, used = seconds('explore');
+    // 全天合计快到上限时，博物馆时间跟着缩短；但学完了总能玩一会儿，至少留 10 分钟
+    const remain = Math.max(0, Math.min(full - used, Math.max(P.settings.dayCap * 60 - total(), Math.min(600, full) - used)));
+    return { unlocked: !left.length || opened, opened, todo: left, used, cap: used + remain, remain };
   }
   // 家长：重置今天的博物馆 → 时间清零，并取消"今天直接开放"，恢复为完成当天学习后才开放
   function resetExploreToday() { load(); const d = today(); if (P.time[d]) P.time[d].explore = 0; P.flags[d] = P.flags[d] || {}; P.flags[d].exploreLockAt = Date.now(); save(); }
@@ -238,7 +245,7 @@
   }
   const voice = (key, delay) => setTimeout(() => playUrl(base + 'voice/' + key + '.m4a'), delay || 0);
 
-  window.StudyPlan = { MODS, ORDER, PLAN, DEFAULT, load, save, today, shift, parse, planFor, isCustom, setDay, isDone, seconds, hint,
+  window.StudyPlan = { MODS, ORDER, PLAN, DEFAULT, load, save, today, shift, parse, planFor, isCustom, setDay, isDone, seconds, total, hint,
                        steps, englishStory, isManual, nextDay, syncToday, dayState, streak, setManual, setHint, addSeconds, cheer, voice, CHEER_N,
                        exploreState, openExploreToday, resetExploreToday, reload: () => load(true), get data() { return load(); } };
 
@@ -248,7 +255,7 @@
   const isExplore = me === 'explore';
   if (isExplore && window.SP_PREVIEW) return;   // 家长预览：不上锁、不计时（见 common/preview.js）
 
-  const css = `
+  let css = `
   .sp-chip{position:fixed;left:12px;bottom:12px;z-index:400;background:rgba(43,42,68,.86);color:#fff;border-radius:999px;
     padding:7px 13px;font:700 13px -apple-system,"PingFang SC",sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.18);cursor:pointer;user-select:none}
   .sp-chip.warn{background:#F5A623}.sp-chip.over{background:#E05555}
@@ -267,11 +274,26 @@
   .sp-toast span{flex:1;min-width:0;line-height:1.4}
   .sp-toast button{border:none;background:#fff;color:#2A8A5F;border-radius:999px;padding:7px 12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap}
   .sp-toast button.ghost{background:rgba(255,255,255,.25);color:#fff}`;
+  // 天空岛画风：弹窗和提示用立体图，不用表情
+  const ART = { '🔒': 'museum0', '🌙': 'bear', '⏱️': 'bear', hanzi: 'palm', math: 'castle', english: 'owl', pinyin: 'rocket' }, sky = !!window.SkyArt;
+  const pic = (k, e) => sky && ART[k] ? `<img src="${SkyArt(ART[k])}" alt="">` : e;
+  if (sky) css += `
+  .sp-chip,.sp-box,.sp-toast{font-family:"Yuanti SC","PingFang SC",sans-serif}
+  .sp-chip{background:rgba(255,255,255,.82);color:#3B2A1E;box-shadow:inset 0 1.5px 0 #fff,0 6px 16px rgba(50,80,130,.2)}.sp-chip.warn{background:#FFD27A}.sp-chip.over{background:#FFC9BC;color:#8A2A1A}
+  .sp-mask{background:rgba(40,60,110,.45)}.sp-mask.solid{background:linear-gradient(#58B4EE,#A9DDF8 60%,#FFF1DC)}
+  .sp-box{max-width:420px;border-radius:34px;color:#3B2A1E;background:linear-gradient(#FFFEFA,#FFF3DC);box-shadow:inset 0 2px 0 #fff,inset 0 -6px 0 #F1D9AE,0 20px 44px rgba(40,60,110,.3)}
+  .sp-box .big{font-size:0}.sp-box .big img{width:170px;height:170px;object-fit:contain;display:block;margin:0 auto}.sp-box p{color:#6B5238}
+  .sp-btn{color:#4A2200;border-radius:24px;background:linear-gradient(#FFD27A,#FF9E30);box-shadow:inset 0 3px 0 #FFEBC0,0 6px 0 #D8761A}.sp-btn:active{transform:translateY(5px);box-shadow:inset 0 3px 0 #FFEBC0,0 1px 0 #D8761A}.sp-sub{color:#7E6043}
+  .sp-todo span{display:inline-flex;align-items:center;gap:5px}.sp-todo img{width:34px;height:34px;object-fit:contain}
+  .sp-toast{color:#123F1C;background:linear-gradient(#D8F6C2,#9BDF85);box-shadow:inset 0 2px 0 #F1FDE8,0 10px 24px rgba(40,90,40,.28)}.sp-toast button{color:#1F5E22}.sp-toast button.ghost{color:#123F1C;background:rgba(255,255,255,.45)}.sp-toast img{width:30px;height:30px;object-fit:contain;vertical-align:middle}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   const fmt = s => pad(Math.floor(s / 60)) + ':' + pad(s % 60);
   let chip = null, extra = 0, capShown = false, graceShown = false, planShown = false, warnShown = false, locked = false;
-  const capOf = () => { load(); return isExplore ? P.settings.exploreCap * 60 : (P.settings.cap * 60) + extra; };
+  const capOf = () => { load(); return isExplore ? exploreState().cap : (P.settings.cap * 60) + extra; };
+  // 全天合计到上限：今天排的科目没做完不打断；刚做完时先让孩子看完庆祝、去下一项
+  let dayExtra = 0, doneAt = 0;
+  const dayOver = () => total() >= P.settings.dayCap * 60 + dayExtra && Date.now() - doneAt > 60000;
   const planOf = () => { load(); return Math.min(P.settings.mins[me] || 15, P.settings.cap) * 60; };
   const inPlan = () => planFor(today()).includes(me);
   const goHome = () => { location.href = '../'; };
@@ -284,17 +306,17 @@
       chip.onclick = () => {
         const s = seconds(me), m = Math.round(s / 60);
         alertBox('⏱️', `今天${MODS[me].name}${isExplore ? '已玩' : '已学'} ${m} 分钟`,
-          isExplore ? `每天最多 ${P.settings.exploreCap} 分钟，时间到了会自动回到首页。`
+          isExplore ? `今天最多 ${Math.round(capOf() / 60)} 分钟，时间到了会自动回到首页。`
             : `${inPlan() ? `计划 ${planOf() / 60} 分钟，` : ''}最多 ${P.settings.cap} 分钟。<br>学一会儿记得看看远处，休息眼睛哦。`, '继续', null);
       };
     }
     const s = seconds(me);
-    chip.textContent = isExplore ? `⏱ ${fmt(s)} / ${fmt(capOf())}` : `⏱ ${fmt(s)}${inPlan() ? ' / ' + fmt(planOf()) : ''}`;
+    chip.textContent = isExplore ? `${fmt(s)} / ${fmt(capOf())}` : `${fmt(s)}${inPlan() ? ' / ' + fmt(planOf()) : ''}`;
     chip.className = 'sp-chip' + (s >= capOf() ? ' over' : (isExplore ? s >= capOf() - 300 : s >= planOf()) ? ' warn' : '');
   }
   function alertBox(icon, title, text, btn, onBtn, withParent, solid) {
     const m = document.createElement('div'); m.className = 'sp-mask' + (solid ? ' solid' : '');
-    m.innerHTML = `<div class="sp-box"><div class="big">${icon}</div><h3>${title}</h3><p>${text}</p>
+    m.innerHTML = `<div class="sp-box"><div class="big">${pic(icon, icon)}</div><h3>${title}</h3><p>${text}</p>
       <button class="sp-btn">${btn}</button>${withParent ? `<button class="sp-sub">${withParent}</button>` : ''}</div>`;
     document.body.appendChild(m);
     m.querySelector('.sp-btn').onclick = () => { m.remove(); if (onBtn) onBtn(); };
@@ -310,7 +332,7 @@
   }
   function toast(html, btns, ms) {
     const t = document.createElement('div'); t.className = 'sp-toast';
-    t.innerHTML = `<span>${html}</span>` + (btns || []).map((b, i) => `<button class="${b.ghost ? 'ghost' : ''}" data-i="${i}">${b.label}</button>`).join('');
+    t.innerHTML = `<span>${sky ? html.replace(/^(✅|🎉|⏰)\s*/, '') : html}</span>` + (btns || []).map((b, i) => `<button class="${b.ghost ? 'ghost' : ''}" data-i="${i}">${b.label}</button>`).join('');
     document.body.appendChild(t);
     t.querySelectorAll('button').forEach(b => b.onclick = () => { t.remove(); btns[+b.dataset.i].fn(); });
     const timer = setTimeout(() => t.remove(), ms || 9000);
@@ -324,7 +346,7 @@
     if (next) {
       voice('next_' + next, 2500);
       let n = 12, go = true;
-      const t = toast(`✅ ${MODS[me].name}完成啦！<b id="sp-cd">${n}</b> 秒后去 ${MODS[next].icon} ${MODS[next].name}`,
+      const t = toast(`✅ ${MODS[me].name}完成啦！<b id="sp-cd">${n}</b> 秒后去 ${pic(next, MODS[next].icon)} ${MODS[next].name}`,
         [{ label: '现在就去', fn: () => goMod(next) }, { label: '等一下', ghost: true, fn: () => { go = false; } }], 60000);
       const iv = setInterval(() => {
         if (!go || !document.body.contains(t)) { clearInterval(iv); return; }
@@ -333,7 +355,7 @@
       }, 1000);
     } else {
       voice('all_done', 2500);
-      toast('🎉 今天的学习全部完成啦！可以去探索博物馆玩一会儿', [{ label: '回去盖章 ✨', fn: goHome }], 15000);
+      toast('🎉 今天的学习全部完成啦！可以去探索博物馆玩一会儿', [{ label: '回去看看', fn: goHome }], 15000);
     }
   }
 
@@ -341,7 +363,7 @@
   function exploreLock(es) {
     if (lockBox) lockBox.remove();
     locked = true;
-    const todo = es.todo.map(m => `<span>${MODS[m].icon} ${MODS[m].name}</span>`).join('');
+    const todo = es.todo.map(m => `<span>${pic(m, MODS[m].icon)} ${MODS[m].name}</span>`).join('');
     const m = alertBox('🔒', '先完成今天的学习，再来博物馆玩哦', `今天还差：</p><div class="sp-todo">${todo}</div><p style="margin:0">`,
       '去完成今天的学习', () => goMod(es.todo[0]), '家长：按住 2 秒，今天直接开放', true);
     lockBox = m;
@@ -365,7 +387,7 @@
   }
   function exploreTimeUp() {
     locked = true;
-    alertBox('🌙', '今天的博物馆时间到啦！', `已经玩了 ${P.settings.exploreCap} 分钟，眼睛要休息一下啦。<br>明天再来探索吧～`, '回到学习乐园', goHome, null, true);
+    alertBox('🌙', '今天的博物馆时间到啦！', `已经玩了 ${Math.round(seconds('explore') / 60)} 分钟，眼睛要休息一下啦。<br>明天再来探索吧～`, '回到学习乐园', goHome, null, true);
     voice('explore_timeup', 300);
     setTimeout(goHome, 10000);
   }
@@ -404,18 +426,18 @@
     const pending = inPlan() && DETECT[me] && !DETECT[me](today());
     if (!capShown && s >= capOf() && pending && s < capOf() + 600) {
       if (!graceShown) { graceShown = true; toast(`⏰ ${MODS[me].name}的时间快到啦，把今天这一课做完就休息哦～`); }
-    } else if (!capShown && s >= capOf()) {
+    } else if (!capShown && (s >= capOf() || (!pending && dayOver()))) {
       capShown = true;
-      const m = alertBox('🌙', `今天的${MODS[me].name}时间到啦！`, '已经学了很久，眼睛要休息一下啦。<br>去远处看看绿色的东西吧 👀', '回到学习乐园', goHome,
+      const m = alertBox('🌙', s >= capOf() ? `今天的${MODS[me].name}时间到啦！` : '今天的学习时间到啦！', '已经学了很久，眼睛要休息一下啦。<br>去远处看看绿色的东西吧', '回到学习乐园', goHome,
         '家长：按住 2 秒，再学 5 分钟');
       const sub = m.querySelector('.sp-sub');
-      holdButton(sub, sub.textContent, () => { extra += 5 * 60; capShown = false; m.remove(); render(); });
+      holdButton(sub, sub.textContent, () => { extra += 5 * 60; dayExtra = Math.max(0, total() - P.settings.dayCap * 60) + 5 * 60; capShown = false; m.remove(); render(); });
     }
     // 任务完成：每天每个模块提示一次，并衔接下一项
     load(); const d = today(); P.flags[d] = P.flags[d] || {};
     if (inPlan() && !P.flags[d][me] && DETECT[me] && DETECT[me](d)) {
       P.flags[d][me] = true; save(); syncToday();
-      transition();
+      doneAt = Date.now(); transition();
     }
   }, TICK * 1000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

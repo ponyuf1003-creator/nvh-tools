@@ -225,10 +225,10 @@ function genStat() {
 /* ============ 互动题：拨钟、付钱、七巧板 ============ */
 function interResult(ok, el) {   // ok=true 完成；ok=false 一次错误
   load();
-  if (ok) { lock = true; sfx(true); right++; if (!curQ.marked && SMAP[curQ.sk]) S.mastery[curQ.sk] = (S.mastery[curQ.sk] || 0) + 1; save();
+  if (ok) { lock = true; sfx(true); right++; settle(!curQ.marked && !curQ.usedHint); save();
     document.getElementById('fb').innerHTML = `<span style="color:var(--green-d)">${curQ.marked ? '改对啦！👍' : '答对啦！🎉'}</span>`;
     qIdx++; const my = nav; setTimeout(() => { if (my === nav) renderQ(); }, 1100); }
-  else { sfx(false); if (!curQ.marked) { curQ.marked = true; if (SMAP[curQ.sk]) S.wrongQ.push({ sk: curQ.sk, due: tomorrow() }); save(); }
+  else { sfx(false); markWrong();
     if (el) { el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 450); } }
 }
 const head = (tag) => `<div class="pbar"><i style="width:${qIdx / session.length * 100}%"></i></div><div class="card"><div class="stage-tag">${curQ.stage || ''} · ${tag}</div><div class="q-title">${curQ.title}</div>`;

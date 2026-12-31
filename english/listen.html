@@ -44,6 +44,9 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .btn:disabled { opacity:.4; } .btn.ghost { background:#EFEAF9; color:var(--purple); box-shadow:0 5px 0 #D9CCF4; }
 @keyframes shake { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
 </style>
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -130,6 +133,15 @@ function listen() {
   $('#next').onclick = () => { step = 1; pick(); };
 }
 
+// 故事里做错的句子：把其中学过的拼读词记进拼读课的错词（最多 2 个），下一次英语课先考
+function missLine(l) { try {
+  const K = 'phonics_daily_v1', P = JSON.parse(localStorage.getItem(K)); if (!P || !P.cur) return;
+  const known = {}; window.PHONICS_COURSE.lessons.slice(0, P.cur).forEach(x => x.words.forEach(w => { known[w[0].toLowerCase()] = w[0]; }));
+  const d = new Date(); d.setDate(d.getDate() + 1); P.redo = P.redo || {};
+  shuffle([...new Set(words(l.en).map(w => known[w.toLowerCase().replace(/[^a-z']/g, '')]).filter(Boolean))]).slice(0, 2).forEach(w => { P.redo[w] = { st: 1, due: ymd(d), _u: Date.now() }; });
+  localStorage.setItem(K, JSON.stringify(P));
+} catch (e) {} }
+
 // 2. 听句子选图：3 张图里选一张
 function pick() {
   const items = shuffle(sc.lines).slice(0, Math.min(5, sc.lines.length)); let i = 0;
@@ -143,7 +155,7 @@ function pick() {
     $('#spk').onclick = hear;
     els.forEach(e => e.onclick = () => { if (lock) return;
       if (e.dataset.k === l.k) { lock = true; e.classList.add('right'); ok(); total++; if (first) score++; i++; setTimeout(one, 900); }
-      else { first = false; e.classList.add('wrong'); bad(); setTimeout(() => e.classList.remove('wrong'), 450); setTimeout(hear, 500); } });
+      else { if (first) missLine(l); first = false; e.classList.add('wrong'); bad(); setTimeout(() => e.classList.remove('wrong'), 450); setTimeout(hear, 500); } });
     if (i === 0) play('ui_pick', () => setTimeout(hear, 300)); else setTimeout(hear, 300);
   };
   one();
@@ -164,7 +176,7 @@ function truth() {
     $('#spk').onclick = hear;
     els.forEach(e => e.onclick = () => { if (lock) return;
       if ((e.dataset.v === '1') === yes) { lock = true; e.classList.add('right'); ok(); total++; if (first) score++; i++; setTimeout(one, 900); }
-      else { first = false; e.classList.add('wrong'); bad(); setTimeout(() => e.classList.remove('wrong'), 450); setTimeout(hear, 500); } });
+      else { if (first) missLine(l); first = false; e.classList.add('wrong'); bad(); setTimeout(() => e.classList.remove('wrong'), 450); setTimeout(hear, 500); } });
     if (i === 0) play('ui_tf', () => setTimeout(hear, 300)); else setTimeout(hear, 300);
   };
   one();
@@ -180,14 +192,15 @@ function arrange() {
     $('#stage').innerHTML = `<div class="card"><p class="muted">排一排 · 第 ${i + 1} / ${items.length} 句</p><div class="big" style="font-size:3rem">${l.pic}</div>
       <div class="slots" id="slots"></div><div class="tiles">${tiles.map((t, k) => `<button data-k="${k}">${t.w}</button>`).join('')}</div>
       <button class="speaker" id="spk">🔊</button></div>`;
-    $('#spk').onclick = () => play(l.k);
+    const hear = () => { if (pos < ws.length) play(l.k); };   // 排完以后不再重读，否则会打断进入下一句
+    $('#spk').onclick = hear;
     document.querySelectorAll('.tiles button').forEach(b => b.onclick = () => {
       const t = tiles[+b.dataset.k]; if (b.disabled) return;
       if (t.w.toLowerCase() === ws[pos].toLowerCase()) { b.disabled = true; const s = document.createElement('span'); s.textContent = t.w; $('#slots').appendChild(s); pos++; tone(660, .08);
         if (pos >= ws.length) { ok(); total++; if (first) score++; i++; play(l.k, () => setTimeout(one, 600)); } }
       else { first = false; b.classList.add('wrong'); bad(); setTimeout(() => b.classList.remove('wrong'), 400); }
     });
-    if (i === 0) play('ui_order', () => setTimeout(() => play(l.k), 300)); else setTimeout(() => play(l.k), 300);
+    if (i === 0) play('ui_order', () => setTimeout(hear, 300)); else setTimeout(hear, 300);
   };
   one();
 }

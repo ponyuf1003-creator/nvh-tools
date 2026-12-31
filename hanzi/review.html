@@ -6,6 +6,9 @@
 <title>复习字卡 · 小小识字岛</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔔</text></svg>">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../common/sky.css">
+<script src="../common/backup.js"></script>
+<script src="../common/sky.js" data-skin></script>
 </head>
 <body>
 <div class="wrap">
@@ -22,16 +25,17 @@
 </div>
 
 <script src="data/chars.js"></script>
+<script src="data/similar.js"></script>
 <script src="js/core.js"></script>
+<script src="js/ask.js"></script>
 <script>
-let queue = [], total = 0, wrongOnce = new Set(), rightCount = 0, lock = false;
+let queue = [], total = 0, wrongOnce = new Set(), rightCount = 0;
 const FLOW = new URLSearchParams(location.search).has('flow');   // 一键学习流程：复习完自动接学新字
 
 async function init() {
   await AppData.load();
   document.getElementById('stars').textContent = Store.load().stars;
-  const cap = Store.load().settings.reviewCap;
-  queue = shuffle(SRS.dueList()).slice(0, cap);
+  queue = SRS.reviewQueue();
   total = queue.length;
   if (!total) return renderEmpty();
   renderCard();
@@ -53,62 +57,26 @@ function updateBar() {
   document.getElementById('qbar').style.width = ((total - queue.length) / total * 100) + '%';
 }
 
-/* 每张卡：听音选字 */
+/* 题型轮换：听音选字 → 看字选音 → 选字填词；抽查和「可能本来就认识」的字用看字选音（和学的时候不一样的题） */
+const KINDS = ['hear', 'read', 'fill', 'hear', 'read', 'fill'];
 function renderCard() {
-  lock = false;
   updateBar();
   if (!queue.length) return renderDone();
-  const c = queue[0];
-  const pool = AppData.chars.map(x => x.c);
-  // 干扰项优先来自其他待复习字，更有挑战
-  const others = queue.slice(1).filter(x => x !== c);
-  let distract = sample(others, 3, [c]);
-  if (distract.length < 3) distract = distract.concat(sample(pool, 3 - distract.length, [c, ...distract]));
-  const opts = shuffle([c, ...distract]);
-  document.getElementById('stage').innerHTML = `
-    <div class="card">
-      <div style="text-align:center;font-weight:800;font-size:1.1rem">哪个字在说话？👂</div>
-      <button class="speaker" onclick="Speech.speak('${c}')">🔊</button>
-      <div class="opt-grid">
-        ${opts.map(o => `<div class="opt" onclick="pick(this,'${o}','${c}')">${o}</div>`).join('')}
-      </div>
-      <div id="feedback" style="text-align:center;margin-top:14px;min-height:2.2rem"></div>
-    </div>`;
-  setTimeout(() => Speech.speak(c), 250);
-}
-
-function pick(el, picked, answer) {
-  if (lock) return;
-  const e = AppData.map[answer];
-  if (picked === answer) {
-    lock = true;
-    el.classList.add('right');
-    rightCount++;
-    if (!wrongOnce.has(answer)) SRS.onReview(answer, true);
-    Store.todayLog().rev++;
-    Store.save();
-    // 强化：展示词语并朗读
-    const word = e.w && e.w[0] ? e.w[0] : answer;
-    document.getElementById('feedback').innerHTML =
-      `<span style="font-family:var(--hanzi-font);font-size:1.3rem;font-weight:700">${e.e || '✅'} ${word}</span>`;
-    Speech.speak(word);
-    queue.shift();
-    setTimeout(renderCard, 1300);
-  } else {
-    lock = true;
-    el.classList.add('wrong');
-    if (!wrongOnce.has(answer)) {
-      wrongOnce.add(answer);
-      SRS.onReview(answer, false);   // 只记一次错误
+  const c = queue[0], e = SRS.entry(c), again = wrongOnce.has(c), spot = !!e.k;
+  const kind = again ? 'hear' : spot || SRS.maybeKnown(c) ? 'read' : KINDS[e.lv] || 'hear';
+  askChar(document.getElementById('stage'), kind, c, { tag: again ? '再试一次' : `第 ${Math.min(total, total - queue.length + 1)} / ${total} 个` }, res => {
+    const ok = res === 'ok', L = Store.todayLog();
+    if (!again) {
+      L.r = L.r || { n: 0, ok: 0, easy: 0, d7: 0, d7ok: 0 };          // 给家长看效果用：复习几个、一次就对几个、其中从没错过的老字几个
+      L.r.n++; if (ok) { L.r.ok++; rightCount++; if (!spot && !e.n && !e.wrong) L.r.easy++; }
+      if (!spot && e.n && e.lv === 4) { L.r.d7++; if (ok) L.r.d7ok++; }  // 学会后隔了 7 天的字
+      SRS.onReview(c, ok);
     }
-    queue.push(answer);              // 排到队尾，答对为止
+    if (ok) L.rev++;
     queue.shift();
-    total++;
-    document.getElementById('feedback').innerHTML =
-      `<span style="color:#FF6B6B;font-weight:700">再想想～正确的是「${answer}」哦</span>`;
-    Speech.speak(answer);
-    setTimeout(renderCard, 1600);
-  }
+    if (!ok) { wrongOnce.add(c); queue.push(c); total++; }               // 排到队尾，答对为止
+    Store.save(); renderCard();
+  });
 }
 
 function renderDone() {
@@ -117,7 +85,7 @@ function renderDone() {
   if (!done.review) { done.review = true; Store.addStar(1); }
   Store.save();
   confetti();
-  const nextBtn = FLOW && SRS.newList(1).length
+  const nextBtn = FLOW && !done.learn
     ? `<button class="btn" onclick="location.href='learn.html?flow=1'">继续：学新字 🌱</button>
        <button class="btn ghost" onclick="location.href='index.html'">先休息，回家 🏠</button>`
     : `<button class="btn" onclick="location.href='learn.html'">去学新字 🌱</button>

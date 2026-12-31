@@ -225,6 +225,7 @@ function load() { if (S) return S;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!S) S = {};
   S.mastery = S.mastery || {}; S.wrongQ = S.wrongQ || []; S.stars = S.stars || 0; S.done = S.done || {}; S.seen = S.seen || {};
+  S.lv = S.lv || {}; S.ck = S.ck || {};      // lv：正在练的关卡每题对错 {h:[[日期,1|0]]}；ck：过关后的抽查 {s:第几次, due}
   return S; }
 // S.plan：现在学到哪一关，门户「今天的学习计划」直接用它，和这里的今日一课永远是同一关
 function save() {
@@ -237,6 +238,34 @@ const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); retur
 function curSkillIdx() { load();
   for (let i = 0; i < SKILLS.length; i++) if ((S.mastery[SKILLS[i].id] || 0) < SKILLS[i].need) return i;
   return SKILLS.length - 1; }
+
+/* ============ 过关规则 ============
+ * mastery 够 need = 过关（和以前一样，以前过的关都算数）；没过关时 mastery 只当进度条用，不再靠累计题数过关。
+ * 过关：练满 3 天、15 题，最近 15 题对 13 题（看过提示的不算对）
+ * 跳关：第一天 6 题全对，第二天头 4 题也全对
+ * 过关后第 2、7、21 天各抽查 2 题；练满 6 天还没过 = 卡住了，重看方法、换小一点的数 */
+const addDay = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+const CK = [2, 7, 21], WIN = 15, OKN = 13;
+const lvOf = id => { const L = S.lv[id] = S.lv[id] || { h: [] }; L.h = L.h || []; return L; };
+const lvDays = id => [...new Set(((S.lv[id] || {}).h || []).map(x => x[0]))].sort();
+const isPass = id => (S.mastery[id] || 0) >= SMAP[id].need;
+const isFresh = id => !lvDays(id).some(d => d !== today());               // 新关卡的第一天
+const isStuck = id => !isPass(id) && lvDays(id).length >= 6;
+function skipOK(id) { const h = S.lv[id].h, ds = lvDays(id); if (ds.length < 2) return false;
+  const a = h.filter(x => x[0] === ds[0]), b = h.filter(x => x[0] === ds[1]);
+  return a.length >= 6 && a.every(x => x[1]) && b.length >= 4 && b.slice(0, 4).every(x => x[1]); }
+function record(id, ok) {                                                  // 只记正在练的这一关
+  const L = lvOf(id), sk = SMAP[id]; L.h.push([today(), ok ? 1 : 0]); L.h = L.h.slice(-60); L._u = Date.now();
+  if (isPass(id)) return;
+  const w = L.h.slice(-WIN), good = w.filter(x => x[1]).length, jump = skipOK(id);
+  if (jump || (w.length >= WIN && lvDays(id).length >= 3 && good >= OKN)) {
+    S.mastery[id] = sk.need; L.pass = today(); if (jump) L.jump = 1;
+    S.ck[id] = { s: 0, due: addDay(CK[0]), _u: Date.now() }; }
+  else S.mastery[id] = Math.max(Math.min(S.mastery[id] || 0, sk.need - 1), Math.min(sk.need - 1, Math.floor(sk.need * good / OKN)));
+}
+const jsonable = q => { try { const t = JSON.stringify(q); return !Object.values(q).some(v => typeof v === 'function') && t.length < 3000 ? JSON.parse(t) : null; } catch (e) { return null; } };
+const ansOf = q => typeof q.ans === 'number' ? q.ans : 0;
+const easyGen = sk => { const c = Array.from({ length: 4 }, () => sk.gen()); return c.sort((a, b) => ansOf(a) - ansOf(b))[0]; };
 
 /* ============ 特效 ============ */
 function sfx(ok) { try { const ctx = sfx._c || (sfx._c = new (window.AudioContext || window.webkitAudioContext)());
@@ -293,7 +322,7 @@ function home() {
       <div class="sec">第一阶段 · 10 以内</div>${rows(1)}
       <div class="sec">第二阶段 · 20 以内（一年级重点）</div>${rows(2)}
       <div class="sec">第三阶段 · 100 以内与图形</div>${rows(3)}</div>
-    <p class="muted" style="text-align:center">练熟一关自动开下一关 · 做错的题明天会再出现</p>
+    <p class="muted" style="text-align:center">练熟一关自动开下一关 · 已经会的连着两天全对就能跳过去</p>
     <p style="text-align:center;margin-top:14px"><button class="hintbtn" id="parent" style="background:none;color:#A9B6AC">⚙️ 家长：调整进度</button></p>`;
   document.getElementById('hero').onclick = startSession;
   document.getElementById('parent').onclick = parentPanel;
@@ -308,35 +337,44 @@ function fluReport() {
     <div class="fchart">${h.map(x => `<div title="${x.d}"><i style="height:${x.n / mx * 100}%"></i><b>${x.n}</b><small>${x.d.slice(5)}</small></div>`).join('')}</div>
     ${err.length ? `<p class="muted" style="margin-top:8px">常错的算式：<b style="color:#E8620C">${err.map(e => e[0].replace(/([+−])/, ' $1 ')).join('　')}</b></p>` : ''}</div>`;
 }
+function stuckNote() {
+  const id = SKILLS[curSkillIdx()].id, L = S.lv[id], st = S.st || {}, c = st.c7;
+  const a = isStuck(id) ? `<p style="background:#FFF1DE;border-radius:14px;padding:12px;margin-bottom:10px;font-weight:700">「${SMAP[id].name}」已经练了 ${lvDays(id).length} 天还没过关。最近 15 题对了 ${L.h.slice(-WIN).filter(x => x[1]).length} 题（要对 13 题）。可以陪孩子用小棒或豆子摆一摆，网站会重讲方法、换小一点的数。</p>` : '';
+  return a + (c ? `<p class="muted" style="margin-bottom:10px">📈 过关 7 天后抽查：${c[0]} 题对 ${c[1]} 题（希望 85% 以上）</p>` : '');
+}
 function parentPanel() {
   load(); nav++;
   stage().innerHTML = `<div class="card"><div style="font-weight:900;font-size:1.1rem">⚙️ 调整进度</div>
     <p class="muted" style="margin:6px 0 10px">孩子已经会的关卡可以直接标记"已掌握"，练习会从下一关开始。已掌握的关卡仍会在练习中少量出现，用来巩固。</p>
-    ${fluReport()}
+    ${stuckNote()}${fluReport()}
     <button class="btn" id="skip10" style="margin-bottom:12px">✅ 已会 10 以内加减法 → 从"认识11~20"开始</button>
     <button class="btn" id="skip20" style="margin-bottom:12px">✅ 20 以内也学完了 → 从第三阶段开始</button>
     ${SKILLS.map(sk => { const ok = (S.mastery[sk.id] || 0) >= sk.need;
       return `<div class="skill-row"><div class="ic">${sk.ic}</div><div class="nm">${sk.name}<small>${sk.sub}</small></div>
         <div class="seg"><button data-id="${sk.id}" data-v="1" class="${ok ? 'on' : ''}">已掌握</button><button data-id="${sk.id}" data-v="0" class="${ok ? '' : 'on'}">练习中</button></div></div>`; }).join('')}
     <button class="btn ghost" id="back" style="margin-top:14px">返回</button></div>`;
-  const setM = (id, v) => { S.mastery[id] = v ? SMAP[id].need : Math.min(S.mastery[id] || 0, SMAP[id].need - 1); };
+  const setM = (id, v) => { S.mastery[id] = v ? SMAP[id].need : Math.min(S.mastery[id] || 0, SMAP[id].need - 1); if (!v) S.lv[id] = { h: [], _u: Date.now() }; };
   document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { setM(b.dataset.id, b.dataset.v === '1'); save(); parentPanel(); });
   document.getElementById('skip20').onclick = () => { SKILLS.filter(s => s.st < 3).forEach(s => setM(s.id, true)); save(); home(); };
   document.getElementById('skip10').onclick = () => { SKILLS.filter(s => s.st === 1).forEach(s => setM(s.id, true)); save(); home(); };
   document.getElementById('back').onclick = home;
 }
 
-let dueTaken = 0, daySkill = '';
+let daySkill = '', sessSkill = '';
+/* 8 道练习：错题最多 3 道（隔天考原题，隔周考同类题）→ 过关抽查 2 道（没有就从学过的关卡里随机）→ 其余是正在练的关卡（新关卡第一天保证 6 道） */
 function buildSession() {
   load();
-  const t = today(), qs = [], due = S.wrongQ.filter(w => w.due <= t);
-  due.slice(0, 3).forEach(w => { if (SMAP[w.sk]) qs.push(SMAP[w.sk].gen()); });
-  dueTaken = Math.min(3, due.length);   // 做完这一课才划掉错题，中途退出的下次还在
-  const ci = curSkillIdx();
-  while (qs.length < N_PER_DAY - 2) qs.push(SKILLS[ci].gen());
-  // 已掌握的关卡做巩固（优先同阶段）
-  const mastered = SKILLS.slice(0, ci), near = mastered.filter(s => s.st === SKILLS[ci].st);
-  while (qs.length < N_PER_DAY) { const pool = near.length && Math.random() < .7 ? near : mastered; qs.push((pool.length ? pick(pool) : SKILLS[ci]).gen()); }
+  const t = today(), ci = curSkillIdx(), cur = SKILLS[ci], fresh = isFresh(cur.id) && !isPass(cur.id), stuck = isStuck(cur.id), qs = [];
+  const due = S.wrongQ.filter(w => w.due <= t && SMAP[w.sk]).slice(0, fresh ? 2 : 3);
+  due.forEach(w => { const q = w.q && !w.wk ? JSON.parse(JSON.stringify(w.q)) : SMAP[w.sk].gen(); if (!q.rows && Array.isArray(q.opts)) q.opts = shuffle(q.opts); q._w = w; q.sk = w.sk; qs.push(q); });
+  const extra = fresh ? Math.max(0, 2 - due.length) : 2;
+  const ck = Object.keys(S.ck).filter(id => SMAP[id] && S.ck[id].due && S.ck[id].due <= t).sort((a, b) => S.ck[a].due < S.ck[b].due ? -1 : 1)[0];
+  const mastered = SKILLS.slice(0, ci), near = mastered.filter(s => s.st === cur.st);
+  for (let i = 0; i < extra; i++) {
+    if (ck) { qs.push({ ...SMAP[ck].gen(), sk: ck, _ck: ck }); continue; }
+    const pool = near.length && Math.random() < .7 ? near : mastered; qs.push((pool.length ? pick(pool) : cur).gen());
+  }
+  while (qs.length < N_PER_DAY) qs.push({ ...(stuck ? easyGen(cur) : cur.gen()), sk: cur.id, _cur: 1 });
   return shuffle(qs);
 }
 // 今日一课 = 凑十热身 + 动手凑十 + 练习
@@ -354,9 +392,10 @@ function buildDay() {
 }
 function startSession() {
   const cur = SKILLS[curSkillIdx()];
-  daySkill = cur.name;
+  daySkill = cur.name; sessSkill = cur.id;
+  const stuckDay = isStuck(cur.id) && lvDays(cur.id).length % 3 === 0 && !lvDays(cur.id).includes(today());   // 卡住了：每练 3 天重看一次方法
   const go = () => { session = buildDay(); qIdx = 0; right = 0; renderQ(); };
-  const lesson = () => { if (cur.method && !load().seen[cur.method]) showMethod(cur.method, go); else go(); };
+  const lesson = () => { if (cur.method && (stuckDay || (!load().seen[cur.method] && !isFresh(cur.id)))) showMethod(cur.method, go); else go(); };   // 新关卡第一天先试做，做错两题马上讲方法
   if (curSkillIdx() >= FLU_FROM() && !startSession.fluDone && !((S.flu && S.flu.hist) || []).some(h => h.d === today())) { startSession.fluDone = true; fluency(lesson); } else lesson();
 }
 
@@ -379,17 +418,40 @@ function renderQ() {
   document.querySelectorAll('.opt').forEach(el => el.onclick = () => pickOpt(el, +el.dataset.i));
   if (curQ.hint) document.getElementById('hb').onclick = () => { document.getElementById('hbox').innerHTML = `<div class="hintbox">${curQ.hint}</div>`; curQ.usedHint = true; };
 }
+// 一道题做完（第一次就对、没看提示才算对）：记到关卡、抽查或错题上
+function settle(ok) {
+  if (curQ._done) return; curQ._done = true;
+  if (curQ._cur) record(curQ.sk, ok);
+  if (curQ._ck) (S.ckDay = S.ckDay && S.ckDay.d === today() && S.ckDay.id === curQ._ck ? S.ckDay : { d: today(), id: curQ._ck, r: [] }).r.push(ok ? 1 : 0);
+  if (curQ._w) { const w = S.wrongQ.find(x => x.sk === curQ._w.sk && x.due === curQ._w.due && !!x.wk === !!curQ._w.wk && JSON.stringify(x.q) === JSON.stringify(curQ._w.q));
+    if (w) { if (!ok) { w.due = tomorrow(); delete w.wk; } else if (w.wk) S.wrongQ = S.wrongQ.filter(x => x !== w); else { w.wk = 1; w.due = addDay(7); delete w.q; } } }
+}
+// 第一次答错：记下原题，明天再考（错题本身又错了就不重复记，settle 里会把它推到明天）
+function markWrong() {
+  if (curQ.marked) return; const q = jsonable(curQ); curQ.marked = true;
+  if (SMAP[curQ.sk] && !curQ._w) { if (q) ['_cur', '_ck', '_w', '_done', 'stage', 'usedHint', 'marked'].forEach(k => delete q[k]);
+    S.wrongQ.push(q ? { sk: curQ.sk, due: tomorrow(), q } : { sk: curQ.sk, due: tomorrow() }); S.wrongQ = S.wrongQ.slice(-30); }
+  save();
+}
+// 抽查两题都对 → 排下一次（2 → 7 → 21 天）；有错 → 两天后再查，错题会自己回来，不退关
+function settleCheck() {
+  const c = S.ckDay; if (!c || c.done || c.d !== today()) return; c.done = 1;
+  const k = S.ck[c.id]; if (!k) return; const all = c.r.every(x => x);
+  S.st = S.st || {}; const key = 'c' + CK[Math.min(k.s, 2)], a = S.st[key] || [0, 0]; S.st[key] = [a[0] + c.r.length, a[1] + c.r.filter(x => x).length];
+  if (all) k.s++; k.due = k.s > 2 ? '' : addDay(all ? CK[k.s] : 2); k._u = Date.now();
+}
 function pickOpt(el, i) {
   if (lock) return;
   const ok = curQ.rows ? i === curQ.ans : curQ.opts[i] === curQ.ans;
   if (ok) {
     lock = true; el.classList.add('right'); sfx(true); right++;
-    load(); if (!curQ.marked && SMAP[curQ.sk]) S.mastery[curQ.sk] = (S.mastery[curQ.sk] || 0) + 1; save();
+    load(); settle(!curQ.marked && !curQ.usedHint); save();
     document.getElementById('fb').innerHTML = `<span style="color:var(--green-d)">${curQ.marked ? '改对啦！👍' : '答对啦！🎉'}</span>`;
-    qIdx++; const my = nav; setTimeout(() => { if (my === nav) renderQ(); }, 900);
+    qIdx++; const my = nav, m = (SMAP[sessSkill] || {}).method, bad = session.filter(q => q._cur && q.marked).length;
+    setTimeout(() => { if (my !== nav) return; if (bad >= 2 && m && !load().seen[m]) showMethod(m, renderQ); else renderQ(); }, 900);
   } else {
     el.classList.add('wrong'); sfx(false); load();
-    if (!curQ.marked) { curQ.marked = true; if (SMAP[curQ.sk]) S.wrongQ.push({ sk: curQ.sk, due: tomorrow() }); save(); }
+    markWrong();
     document.getElementById('fb').innerHTML = `<span style="color:var(--red)">再想想～${curQ.hint ? '可以点"提示"看看方法' : '数一数再点'} 👆</span>`;
     if (curQ.hint && !curQ.usedHint) { const hb = document.getElementById('hbox'); if (hb) hb.innerHTML = `<div class="hintbox">${curQ.hint}</div>`; curQ.usedHint = true; }
     setTimeout(() => el.classList.remove('wrong'), 500);
@@ -421,13 +483,14 @@ function sfxTick() { try { const ctx = sfx._c || (sfx._c = new (window.AudioCont
 function sessionDone() {
   if (window.StudyPlan) StudyPlan.cheer();
   load(); let starMsg = '';
-  S.wrongQ = S.wrongQ.filter(w => !(w.due <= today() && dueTaken-- > 0)); dueTaken = 0;
+  settleCheck();
+  const up = sessSkill && isPass(sessSkill) && (S.lv[sessSkill] || {}).pass === today() && !S.lv[sessSkill].told; if (up) S.lv[sessSkill].told = 1;
   if (!S.done[today()]) { S.done[today()] = true; S.last = { d: today(), name: daySkill }; S.stars++; starMsg = '得到一颗星星！'; }
   save(); document.getElementById('stars').textContent = S.stars;
   coinBurst(stage(), 3); confetti();
   const pct = Math.round(right / session.length * 100);
   stage().innerHTML = `<div class="card celebrate"><div class="big">${pct >= 90 ? '🏆' : '💪'}</div>
-    <h2>今日一课完成！${starMsg}</h2><p>${pct >= 90 ? '你是数学小天才！' : '做错的题明天会再考你哦'}</p>
+    <h2>${up ? `「${SMAP[sessSkill].name}」过关啦！` : '今日一课完成！'}${starMsg}</h2><p>${pct >= 90 ? '你是数学小天才！' : '做错的题明天会再考你哦'}</p>
     <button class="btn" id="again">再来一轮 🔁</button><button class="btn ghost" id="toHome">回到王国 🏰</button></div>`;
   document.getElementById('again').onclick = startSession; document.getElementById('toHome').onclick = home;
 }

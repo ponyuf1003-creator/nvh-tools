@@ -1,6 +1,6 @@
 /* 识字题：听音选字 hear / 看字选音 read / 选字填词 fill
  * 干扰项用长得像的字（data/similar.js），任何两个选项都不同音，避免一道题有两个正确答案。
- * askChar(box, 题型, 字, {tag}, 回调(结果))：结果 'ok' | 'no'（选错）| 'dk'（我不认识）。只报第一次的结果。 */
+ * askChar(box, 题型, 字, {tag}, 回调(结果))：结果 'ok' | 'no'（选错）| 'dk'（我不认识，或者答对了但说是猜的）。只报第一次的结果。 */
 const pinyinOf = c => (AppData.map[c] || {}).p;
 function lookAlikes(c, n) {
   const out = [], used = new Set([pinyinOf(c)]);
@@ -31,7 +31,13 @@ function askChar(box, kind, c, o, cb) {
     if (kind === 'read') right.innerHTML = `<span style="font-size:1.3rem">${e.p}</span>`;
     q('#ask-fb').innerHTML = res === 'ok' ? `<span style="font-family:var(--hanzi-font);font-size:1.3rem;font-weight:700">${e.e || '✅'} ${w || c}</span>`
       : `<span style="color:#C2641A;font-weight:700">这个字是「${c}」${w ? '，' + w + '的' + c : ''}</span>`;
-    hear(); setTimeout(() => cb(res), res === 'ok' ? 1500 : 2600);
+    hear();
+    // 不自动翻页：猜对的可以说「我是猜的」，按不认识处理；答错的看清楚了再走
+    if (q('#ask-ok')) q('#ask-ok').remove();
+    const dk = q('#ask-dk'), go = document.createElement('button'); let left = false;
+    const leave = r => { if (left) return; left = true; cb(r); };
+    go.className = 'btn'; go.id = 'ask-next'; go.textContent = '下一个'; go.style.marginTop = '16px'; go.onclick = () => leave(res); dk.before(go);
+    if (res === 'ok') { dk.id = 'ask-guess'; dk.textContent = '我是猜的'; dk.style.marginTop = '10px'; dk.onclick = () => leave('dk'); } else dk.remove();
   };
   if (kind === 'read') {
     let sel = null;

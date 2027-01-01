@@ -229,15 +229,19 @@ function load() { if (S) return S;
   return S; }
 // S.plan：现在学到哪一关，门户「今天的学习计划」直接用它，和这里的今日一课永远是同一关
 function save() {
-  const i = SKILLS.findIndex(s => (S.mastery[s.id] || 0) < s.need), ci = i < 0 ? SKILLS.length - 1 : i;
-  S.plan = { name: SKILLS[ci].name, flu: ci >= FLU_FROM(), build: ci >= SIDX('mk10') && ci < FLU_FROM() };
+  S.plan = planInfo();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const today = () => ymd(new Date());
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); };
+// 正在学的关卡：按顺序第一个没过的；20 以内还没练稳时，跳过要等的计算关（held，见 facts.js）
 function curSkillIdx() { load();
-  for (let i = 0; i < SKILLS.length; i++) if ((S.mastery[SKILLS[i].id] || 0) < SKILLS[i].need) return i;
-  return SKILLS.length - 1; }
+  const un = i => (S.mastery[SKILLS[i].id] || 0) < SKILLS[i].need, all = SKILLS.map((s, i) => i).filter(un);
+  const go = all.filter(i => !held(SKILLS[i].id));
+  return go.length ? go[0] : all.length ? all[0] : SKILLS.length - 1; }
+const waiting = () => { const sk = SKILLS[curSkillIdx()]; return held(sk.id) && !isPass(sk.id); };      // 只剩要等的关卡：先做学过的内容
+function planInfo() { const ci = curSkillIdx(), on = b20On();
+  return { name: waiting() ? '学过的内容' : SKILLS[ci].name, flu: on, fn: FN(), build: ci >= SIDX('mk10') && !on }; }
 
 /* ============ 过关规则 ============
  * mastery 够 need = 过关（和以前一样，以前过的关都算数）；没过关时 mastery 只当进度条用，不再靠累计题数过关。
@@ -250,10 +254,11 @@ const lvOf = id => { const L = S.lv[id] = S.lv[id] || { h: [] }; L.h = L.h || []
 const lvDays = id => [...new Set(((S.lv[id] || {}).h || []).map(x => x[0]))].sort();
 const isPass = id => (S.mastery[id] || 0) >= SMAP[id].need;
 const isFresh = id => !lvDays(id).some(d => d !== today());               // 新关卡的第一天
-const isStuck = id => !isPass(id) && lvDays(id).length >= 6;
+const isStuck = id => !isPass(id) && lvDays(id).length >= 6 && S.lv[id].h.length >= 18;
 function skipOK(id) { const h = S.lv[id].h, ds = lvDays(id); if (ds.length < 2) return false;
   const a = h.filter(x => x[0] === ds[0]), b = h.filter(x => x[0] === ds[1]);
-  return a.length >= 6 && a.every(x => x[1]) && b.length >= 4 && b.slice(0, 4).every(x => x[1]); }
+  const n = light() ? [4, 3] : [6, 4];      // 练稳 20 以内的阶段每天题少一些
+  return a.length >= n[0] && a.every(x => x[1]) && b.length >= n[1] && b.slice(0, n[1]).every(x => x[1]); }
 function record(id, ok) {                                                  // 只记正在练的这一关
   const L = lvOf(id), sk = SMAP[id]; L.h.push([today(), ok ? 1 : 0]); L.h = L.h.slice(-60); L._u = Date.now();
   if (isPass(id)) return;
@@ -301,19 +306,20 @@ function home() {
   document.getElementById('stars').textContent = S.stars;
   const ci = curSkillIdx(), cur = SKILLS[ci], doneToday = S.done[today()];
   save();
-  try { localStorage.setItem('plan_info_math', JSON.stringify({ name: cur.name, flu: ci >= FLU_FROM(), build: ci >= SIDX('mk10') && ci < FLU_FROM() })); } catch (e) {}
-  try { localStorage.setItem('plan_hint_math', `今日一课：${cur.name} · ${ci >= FLU_FROM() ? '口算挑战 + ' : '热身 + ' + (ci >= SIDX('mk10') ? '动手凑十 + ' : '')}${N_PER_DAY} 道练习`); } catch (e) {}
-  const flu = ci >= FLU_FROM() ? `<div class="card fbest">⚡ 一分钟口算挑战 · 最好成绩 <b>${(S.flu && S.flu.best) || 0}</b> 题${S.flu && S.flu.hist.length ? ` · 上次 ${S.flu.hist[S.flu.hist.length - 1].n} 题` : ''}</div>` : '';
+  try { localStorage.setItem('plan_info_math', JSON.stringify(planInfo())); } catch (e) {}
+  try { localStorage.setItem('plan_hint_math', `今日一课：${cur.name} · ${b20On() ? `口算 ${FN()} 题 + ` : '热身 + ' + (ci >= SIDX('mk10') ? '动手凑十 + ' : '')}${PRAC_N()} 道练习`); } catch (e) {}
+  const flu = b20Card();
   const hero = doneToday
     ? `<div class="btn-hero" style="background:linear-gradient(135deg,#6FCB88,#A8E6B8);box-shadow:0 6px 0 #4CA866" id="hero">
         <div class="icon">🎉</div><div><div class="t">今天练完啦！</div><div class="d">还想玩？点我再来一轮</div></div></div>`
-    : `<div class="btn-hero" id="hero"><div class="icon">▶️</div><div><div class="t">开始今日一课</div><div class="d">${cur.ic} ${cur.name}（${cur.sub}）· ${ci >= FLU_FROM() ? '口算挑战 + ' : '热身 + ' + (ci >= SIDX('mk10') ? '动手凑十 + ' : '')}${N_PER_DAY} 道练习</div></div></div>`;
-  const methods = SKILLS.filter((s, i) => s.method && i <= ci);
+    : `<div class="btn-hero" id="hero"><div class="icon">▶️</div><div><div class="t">开始今日一课</div><div class="d">${waiting() ? '复习学过的内容' : `${cur.ic} ${cur.name}（${cur.sub}）`}· ${b20On() ? `口算 ${FN()} 题 + ` : '热身 + ' + (ci >= SIDX('mk10') ? '动手凑十 + ' : '')}${PRAC_N()} 道练习</div></div></div>`;
+  const methods = SKILLS.filter((s, i) => s.method && i <= ci && (isPass(s.id) || !held(s.id)));
   const rows = st => SKILLS.map((sk, i) => {
     if (sk.st !== st) return '';
     const m = Math.min(S.mastery[sk.id] || 0, sk.need);
-    return `<div class="skill-row${i === ci ? ' now' : i > ci ? ' locked' : ''}">
-      <div class="ic">${m >= sk.need ? '✅' : sk.ic}</div><div class="nm">${sk.name}<small>${sk.sub}</small></div>
+    const wait = m < sk.need && held(sk.id);
+    return `<div class="skill-row${wait ? ' locked' : i === ci ? ' now' : i > ci ? ' locked' : ''}">
+      <div class="ic">${m >= sk.need ? '✅' : sk.ic}</div><div class="nm">${sk.name}<small>${wait ? '先把 20 以内练稳' : sk.sub}</small></div>
       <div class="sbar"><i style="width:${(m / sk.need * 100).toFixed(0)}%"></i></div></div>`; }).join('');
   stage().innerHTML = `${hero}${flu}
     ${methods.length ? `<div class="card" style="padding:14px 18px"><div style="font-weight:800;margin-bottom:8px">📖 方法讲解（随时可以再看）</div>
@@ -326,16 +332,21 @@ function home() {
     <p style="text-align:center;margin-top:14px"><button class="hintbtn" id="parent" style="background:none;color:#A9B6AC">⚙️ 家长：调整进度</button></p>`;
   document.getElementById('hero').onclick = startSession;
   document.getElementById('parent').onclick = parentPanel;
+  if (document.getElementById('fluGo')) document.getElementById('fluGo').onclick = () => fluency(home);
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => showMethod(b.dataset.m, home));
 }
 
 function fluReport() {
-  const F = S.flu; if (!F || !F.hist.length) return '<p class="muted" style="margin-bottom:10px">⚡ 一分钟口算挑战：学到"口算小达人"后每天开始，还没有成绩。</p>';
-  const h = F.hist.slice(-14), mx = Math.max(15, ...h.map(x => x.n)), err = Object.entries(F.err || {}).sort((a, b) => b[1] - a[1]).slice(0, 12);
-  return `<div class="card" style="background:#F7FBF8;box-shadow:none;padding:14px"><div style="font-weight:800">⚡ 一分钟口算挑战（目标：稳定 15 题以上）</div>
+  const F = S.flu, E0 = Object.entries((F && F.err) || {}).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const box = b20On() ? `<div class="card" style="background:#F7FBF8;box-shadow:none;padding:14px"><div style="font-weight:800">20 以内加减稳不稳</div>
+    <p class="muted">每类练 3 天以上、最近 20 题一次就对 18 题，才算练稳。四类都稳以前，整十数和两位数的加减先等着。</p>${b20Rows(true)}
+    ${E0.length ? `<p class="muted" style="margin-top:8px">还在反复练的算式：<b style="color:#B14F00">${E0.map(e => e[0].replace(/([+−])/, ' $1 ')).join('　')}</b></p>` : ''}</div>` : '';
+  if (!F || !(F.hist || []).length) return box;
+  const h = F.hist.slice(-14), mx = Math.max(15, ...h.map(x => x.n));
+  return box + `<div class="card" style="background:#F7FBF8;box-shadow:none;padding:14px"><div style="font-weight:800">⚡ 一分钟口算挑战（目标：稳定 15 题以上）</div>
     <p class="muted">最好 ${F.best} 题 · 最近 ${h.length} 次</p>
     <div class="fchart">${h.map(x => `<div title="${x.d}"><i style="height:${x.n / mx * 100}%"></i><b>${x.n}</b><small>${x.d.slice(5)}</small></div>`).join('')}</div>
-    ${err.length ? `<p class="muted" style="margin-top:8px">常错的算式：<b style="color:#E8620C">${err.map(e => e[0].replace(/([+−])/, ' $1 ')).join('　')}</b></p>` : ''}</div>`;
+</div>`;
 }
 function stuckNote() {
   const id = SKILLS[curSkillIdx()].id, L = S.lv[id], st = S.st || {}, c = st.c7;
@@ -353,7 +364,7 @@ function parentPanel() {
       return `<div class="skill-row"><div class="ic">${sk.ic}</div><div class="nm">${sk.name}<small>${sk.sub}</small></div>
         <div class="seg"><button data-id="${sk.id}" data-v="1" class="${ok ? 'on' : ''}">已掌握</button><button data-id="${sk.id}" data-v="0" class="${ok ? '' : 'on'}">练习中</button></div></div>`; }).join('')}
     <button class="btn ghost" id="back" style="margin-top:14px">返回</button></div>`;
-  const setM = (id, v) => { S.mastery[id] = v ? SMAP[id].need : Math.min(S.mastery[id] || 0, SMAP[id].need - 1); if (!v) S.lv[id] = { h: [], _u: Date.now() }; };
+  const setM = (id, v) => { S.mastery[id] = v ? SMAP[id].need : Math.min(S.mastery[id] || 0, SMAP[id].need - 1); if (!v) S.lv[id] = { h: [], _u: Date.now() }; if (id === 'mix20') setB20(v); };
   document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { setM(b.dataset.id, b.dataset.v === '1'); save(); parentPanel(); });
   document.getElementById('skip20').onclick = () => { SKILLS.filter(s => s.st < 3).forEach(s => setM(s.id, true)); save(); home(); };
   document.getElementById('skip10').onclick = () => { SKILLS.filter(s => s.st === 1).forEach(s => setM(s.id, true)); save(); home(); };
@@ -364,25 +375,26 @@ let daySkill = '', sessSkill = '';
 /* 8 道练习：错题最多 3 道（隔天考原题，隔周考同类题）→ 过关抽查 2 道（没有就从学过的关卡里随机）→ 其余是正在练的关卡（新关卡第一天保证 6 道） */
 function buildSession() {
   load();
-  const t = today(), ci = curSkillIdx(), cur = SKILLS[ci], fresh = isFresh(cur.id) && !isPass(cur.id), stuck = isStuck(cur.id), qs = [];
-  const due = S.wrongQ.filter(w => w.due <= t && SMAP[w.sk]).slice(0, fresh ? 2 : 3);
+  const t = today(), ci = curSkillIdx(), cur = SKILLS[ci], fresh = isFresh(cur.id) && !isPass(cur.id), stuck = isStuck(cur.id), qs = [], lt = light(), N = PRAC_N();
+  const due = S.wrongQ.filter(w => w.due <= t && SMAP[w.sk]).slice(0, lt ? 1 : fresh ? 2 : 3);
   due.forEach(w => { const q = w.q && !w.wk ? JSON.parse(JSON.stringify(w.q)) : SMAP[w.sk].gen(); if (!q.rows && Array.isArray(q.opts)) q.opts = shuffle(q.opts); q._w = w; q.sk = w.sk; qs.push(q); });
-  const extra = fresh ? Math.max(0, 2 - due.length) : 2;
+  const extra = lt ? (fresh ? 0 : 1) : fresh ? Math.max(0, 2 - due.length) : 2;
   const ck = Object.keys(S.ck).filter(id => SMAP[id] && S.ck[id].due && S.ck[id].due <= t).sort((a, b) => S.ck[a].due < S.ck[b].due ? -1 : 1)[0];
-  const mastered = SKILLS.slice(0, ci), near = mastered.filter(s => s.st === cur.st);
+  const mastered = (waiting() ? SKILLS : SKILLS.slice(0, ci)).filter(s => isPass(s.id)), near = mastered.filter(s => s.st === cur.st);
   for (let i = 0; i < extra; i++) {
     if (ck) { qs.push({ ...SMAP[ck].gen(), sk: ck, _ck: ck }); continue; }
     const pool = near.length && Math.random() < .7 ? near : mastered; qs.push((pool.length ? pick(pool) : cur).gen());
   }
-  while (qs.length < N_PER_DAY) qs.push({ ...(stuck ? easyGen(cur) : cur.gen()), sk: cur.id, _cur: 1 });
+  if (waiting()) { const P = mastered.filter(s => s.st === 3 || s.id === 'word20'); while (qs.length < N) { const g = pick(P.length ? P : mastered); qs.push({ ...g.gen(), sk: g.id }); } }
+  while (qs.length < N) qs.push({ ...(stuck ? easyGen(cur) : cur.gen()), sk: cur.id, _cur: 1 });
   return shuffle(qs);
 }
-// 今日一课 = 凑十热身 + 动手凑十 + 练习
+// 今日一课 = 凑十热身 + 动手凑十 + 练习；学到「口算小达人」以后 = 20 以内口算 + 练习
 const SIDX = id => SKILLS.findIndex(s => s.id === id);
-const FLU_FROM = () => SIDX('mix20');   // 学到"口算小达人"开始，每天先做一分钟口算挑战（代替热身）
+const FLU_FROM = () => SIDX('mix20');   // 学到"口算小达人"开始，每天先做 20 以内口算（代替热身，见 facts.js）
 function buildDay() {
   const ci = curSkillIdx(), warm = [], build = [];
-  if (ci >= FLU_FROM()) return buildSession().map(q => ({ ...q, stage: '练习' }));
+  if (b20On()) return buildSession().map(q => ({ ...q, stage: '练习' }));
   for (let i = 0; i < 4; i++) warm.push({ ...(ci >= SIDX('n20') ? genMk10() : genComp(ci >= SIDX('d10') ? 10 : 5)), stage: '热身' });
   if (ci >= SIDX('mk10')) {
     const n = ci <= SIDX('a20c') ? 3 : 2;
@@ -392,11 +404,11 @@ function buildDay() {
 }
 function startSession() {
   const cur = SKILLS[curSkillIdx()];
-  daySkill = cur.name; sessSkill = cur.id;
+  daySkill = planInfo().name; sessSkill = waiting() ? '' : cur.id;
   const stuckDay = isStuck(cur.id) && lvDays(cur.id).length % 3 === 0 && !lvDays(cur.id).includes(today());   // 卡住了：每练 3 天重看一次方法
   const go = () => { session = buildDay(); qIdx = 0; right = 0; renderQ(); };
   const lesson = () => { if (cur.method && (stuckDay || (!load().seen[cur.method] && !isFresh(cur.id)))) showMethod(cur.method, go); else go(); };   // 新关卡第一天先试做，做错两题马上讲方法
-  if (curSkillIdx() >= FLU_FROM() && !startSession.fluDone && !((S.flu && S.flu.hist) || []).some(h => h.d === today())) { startSession.fluDone = true; fluency(lesson); } else lesson();
+  if (b20On() && !factsDone()) practice(startSession); else lesson();      // 口算练完再算一次今天学哪一关（可能刚好练稳了）
 }
 
 const STAGE_AUDIO = { '热身': 'd_warm', '动手凑十': 'b_intro', '练习': 'd_practice' };

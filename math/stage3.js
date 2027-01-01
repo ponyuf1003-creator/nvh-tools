@@ -1,5 +1,5 @@
 /* 数学王国 · 第三阶段：100 以内与图形（对标一年级下册）
- * 每天：口算一分钟挑战（20 以内加减，自己输入答案）→ 今日一课
+ * 每天：20 以内口算（不限时，见 facts.js）→ 今日一课；一分钟挑战是练稳以后的奖励，想玩才玩
  * 本文件在 app.js 之前加载，只定义函数；用到的 rnd / pick / shuffle / vis / formula / load / save / say 等都在 app.js 里 */
 
 /* ============ 通用小工具 ============ */
@@ -341,7 +341,7 @@ function fluency(then) {
     S.flu.hist.push({ d: today(), n, w }); S.flu.hist = S.flu.hist.slice(-60); if (n > (S.flu.best || 0)) S.flu.best = n; save();
     stage().innerHTML = `<div class="card celebrate"><div class="big">${rec ? '🏆' : '⏰'}</div><h2>${rec ? '新纪录！' : '时间到！'}答对 ${n} 题</h2>
       <p>${w ? `做错 ${w} 题，明天它们会再出现：<br><b style="color:#E8620C">${[...new Set(wrongs)].slice(0, 4).join('　')}</b>` : '一题都没错，真棒！'}<br>最好成绩：${S.flu.best} 题</p>
-      <button class="btn" id="cont">开始今日一课 ➡️</button></div>`;
+      <button class="btn" id="cont">回到数学王国</button></div>`;
     if (rec) { confetti(); say('f_new'); } else say(first ? 'f_done' : 'f_end');
     document.getElementById('cont').onclick = then;
   }

@@ -140,6 +140,7 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .fq { text-align:center; font-size:3rem; font-weight:900; margin:16px 0 18px; letter-spacing:2px; } .fq .fa { display:inline-block; min-width:70px; border-bottom:4px solid #CFE3D4; color:var(--blue); }
 .fq.ok .fa { color:var(--green); border-color:var(--green); } .fq.bad .fa { color:var(--red); border-color:var(--red); }
 .fkeys { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; } .fkeys button { border:none; border-radius:16px; background:#F1F7F2; font-size:1.9rem; font-weight:900; padding:12px; cursor:pointer; font-family:inherit; box-shadow:0 4px 0 #D6E6DA; color:var(--ink); }
+.fkeys button.go { background:#FFB347; box-shadow:0 4px 0 #D8761A; color:#4A2200; }
 .fkeys button:active { transform:translateY(3px); box-shadow:0 1px 0 #D6E6DA; }
 .fchart { display:flex; gap:4px; align-items:flex-end; height:110px; margin-top:8px; } .fchart div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; }
 .fchart i { display:block; width:70%; background:#6FCB88; border-radius:4px 4px 0 0; } .fchart b { font-size:.7rem; } .fchart small { font-size:.55rem; color:var(--muted); }
@@ -159,6 +160,7 @@ body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 </div>
 
 <script src="stage3.js"></script>
+<script src="facts.js"></script>
 <script src="app.js"></script>
 <script src="../common/plan.js" data-module="math"></script>
 </body>

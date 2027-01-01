@@ -144,11 +144,18 @@ const SRS = {
       else { e.due = Store.addDays(t, this.INTERVALS[e.lv]); e.lv += 1; }
     } else {
       e.wrong = (e.wrong || 0) + 1;
-      e.lv = Math.max(0, e.lv - 1);
+      e.lv = e.lv ? 1 : 0;                              // 认错了：明天再考，之后按 2、4、7 天重新巩固
       e.due = Store.addDays(t, 1);
     }
     s.srs[c]._u = Date.now();
     Store.save();
+  },
+  /* 读文章时说「不认识」：学过的字明天重新复习，没学过的下次学新字时先学。返回 'srs' | 'unk' | ''（不在字表里） */
+  setUnknown(c) {
+    const s = Store.load(), e = s.srs[c];
+    if (e) s.srs[c] = { lv: 0, due: Store.addDays(Store.today(), 1), wrong: (e.wrong || 0) + 1, n: 1, _u: Date.now() };
+    else if (AppData.map[c]) { delete s.probe[c]; s.unk[c] = 1; } else return '';
+    Store.save(); return e ? 'srs' : 'unk';
   },
   /* 标记已认识/取消；chk：几天后抽查（不填就不抽查） */
   setKnown(c, known, chk) {

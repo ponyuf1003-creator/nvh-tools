@@ -135,9 +135,9 @@
     if (mod === 'math') {
       const s = read('math_kingdom_v1'), x = !!(s && s.done && s.done[d]), info = (s && s.plan) || read('plan_info_math');
       if (!info) return [{ t: localStorage.getItem('plan_hint_math') || '今日一课 + 练习', ok: x }];
-      const fluDone = !!(s && s.flu && (s.flu.hist || []).some(h => h.d === d));
+      const fluDone = !!(s && s.fp && s.fp.d === d && s.fp.done);
       const wrong = x ? 0 : ((s && s.wrongQ) || []).filter(w => w.due <= d).length;
-      const out = [{ t: info.flu ? '复习：一分钟口算' : info.build ? '复习：凑十热身' : '复习：热身', ok: x || (info.flu && fluDone) }];
+      const out = [{ t: info.flu ? `口算：20 以内 ${info.fn || 15} 题` : info.build ? '复习：凑十热身' : '复习：热身', ok: x || (info.flu && fluDone) }];
       if (wrong) out.push({ t: `复习：错题 ${Math.min(wrong, 3)} 道`, ok: false });
       out.push({ t: `新学：${x && s.last && s.last.d === d ? s.last.name : info.name}`, ok: x });   // 做完后显示今天学的那一关，不是下一关
       return out;
@@ -345,6 +345,10 @@
     const d = today(), next = planFor(d).find(m => m !== me && !isDone(m, d));
     if (next) {
       voice('next_' + next, 2500);
+      if (me === 'hanzi') {      // 识字不自动跳走：让孩子慢慢标记不认识的字，自己点了再去
+        toast(`✅ ${MODS[me].name}完成啦！下一站：${pic(next, MODS[next].icon)} ${MODS[next].name}`, [{ label: '去下一科', fn: () => goMod(next) }, { label: '等一下', ghost: true, fn: () => {} }], 600000);
+        return;
+      }
       let n = 12, go = true;
       const t = toast(`✅ ${MODS[me].name}完成啦！<b id="sp-cd">${n}</b> 秒后去 ${pic(next, MODS[next].icon)} ${MODS[next].name}`,
         [{ label: '现在就去', fn: () => goMod(next) }, { label: '等一下', ghost: true, fn: () => { go = false; } }], 60000);

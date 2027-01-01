@@ -54,7 +54,7 @@ const isHan = c => /[一-鿿]/.test(c);
 let cur = null, playTok = 0;
 const AUD = new Audio();
 
-function known(c) { return SRS.isLearned(c) || !!Store.load().probe[c]; }
+function known(c) { const e = SRS.entry(c); return e ? !(e.lv === 0 && e.wrong) : !!Store.load().probe[c]; }      // 刚说过不认识、还没复习回来的字也标拼音
 function coverage(r) {
   const cs = [...new Set(r.lines.join('').split('').filter(isHan))];
   const k = cs.filter(known).length;
@@ -103,13 +103,13 @@ function show(r) {
         <button data-m="all" class="${mode === 'all' ? 'on' : ''}">全部拼音</button>
         <button data-m="none" class="${mode === 'none' ? 'on' : ''}">不要拼音</button>
       </div>
-      <p class="muted" style="text-align:center;margin-top:8px">点一点不认识的字，可以听它的读音</p>
+      <div id="mark" class="muted" style="text-align:center;margin-top:10px;min-height:3rem">点一点不认识的字，可以听读音、做标记</div>
     </div>
     <div class="row2"><button class="btn blue" id="listen">🔊 听一听</button><button class="btn green" id="self">🙋 我来读</button></div>
     <div class="card" style="margin-top:16px"><div style="font-weight:800">📚 我的书架 <span class="muted">（已读 ${Object.keys(rd).length} / ${R.length}）</span></div>
       <div class="shelf">${R.map(x => { const c = coverage(x); return `<div class="book ${rd[x.id] ? 'read' : ''} ${x === r ? 'now' : ''}" data-id="${x.id}">
         <span class="e">${x.e}</span>${x.t}<small>${rd[x.id] ? '✅ 读过' : `认识 ${Math.round(c.pct * 100)}%`}</small></div>`; }).join('')}</div></div>`;
-  document.querySelectorAll('ruby[data-c]').forEach(el => el.onclick = () => { stop(); Speech.speak(el.dataset.c); });
+  document.querySelectorAll('ruby[data-c]').forEach(el => el.onclick = () => { stop(); Speech.speak(el.dataset.c); markBar(el.dataset.c); });
   document.querySelectorAll('#pym button').forEach(b => b.onclick = () => { s.settings.readPy = b.dataset.m; Store.save(); show(r); });
   document.querySelectorAll('.book').forEach(b => b.onclick = () => { show(R.find(x => x.id === b.dataset.id)); window.scrollTo(0, 0); });
   const hl = i => document.querySelectorAll('.pl').forEach((p, k) => p.classList.toggle('on', k === i));
@@ -124,6 +124,21 @@ function show(r) {
   };
 }
 
+// 点了一个字：可以标记「不认识」，点错了能撤销
+function markBar(c) {
+  const el = document.getElementById('mark'), s = Store.load(); if (!el) return;
+  const btn = (id, t) => `<button class="btn ghost" id="${id}" style="width:auto;display:inline-block;padding:10px 18px;margin:0 0 0 10px;font-size:1rem">${t}</button>`;
+  const paint = () => document.querySelectorAll('ruby[data-c]').forEach(x => { if (x.dataset.c === c) x.className = known(c) ? 'k p' : 'u'; });
+  const big = `<b style="font-family:var(--hanzi-font);font-size:1.6rem;vertical-align:middle">${c}</b>`;
+  if (!SRS.isLearned(c) && !AppData.map[c]) { el.innerHTML = `${big}　先听一听，记住它的读音`; return; }
+  if (s.unk[c]) { el.innerHTML = `${big}　已经记下啦，学新字时会先学它`; return; }
+  el.innerHTML = big + btn('mk', '我不认识这个字');
+  document.getElementById('mk').onclick = () => {
+    const keep = JSON.stringify([s.srs[c] || null, s.probe[c] || null]), to = SRS.setUnknown(c); paint();
+    el.innerHTML = `${big}　${to === 'srs' ? '记下啦，明天再复习' : '记下啦，学新字时会先学它'}` + btn('undo', '点错了');
+    document.getElementById('undo').onclick = () => { const [e, p] = JSON.parse(keep); delete s.unk[c]; if (e) s.srs[c] = { ...e, _u: Date.now() }; if (p) s.probe[c] = p; Store.save(); paint(); markBar(c); };
+  };
+}
 function question(r) {
   stop();
   const opts = shuffle(r.q.opts);

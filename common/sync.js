@@ -81,7 +81,29 @@
     if (typeof a === 'boolean' && typeof b === 'boolean') return a || b;          // 读过、拿到勋章、完成……有一边做过就算
     return aNewer ? a : b;                                                          // 其他（文字、列表、设置）按较新的一边
   }
-  function merge(l, r, lNewer) { try { return JSON.stringify(deep(JSON.parse(l), JSON.parse(r), lNewer)); } catch (e) { return lNewer ? l : r; } }
+  /* 设置（学习计划、每天几个字……）不能只看哪台设备的记录更新：新设备一打开就写了一份默认计划，
+   * 一直开着的旧页面每学一会儿也会写一次，都会显得"更新"，把家长改过的设置盖掉。
+   * 所以和上次同步时的设置（base）逐项比：哪边改过听哪边的，两边都改过才看时间。 */
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function three(l, r, b, lNewer) {
+    if (same(l, r) || same(r, b)) return l;
+    if (same(l, b)) return r;
+    if (!isObj(l) || !isObj(r)) return lNewer ? l : r;
+    const o = {}, B = isObj(b) ? b : {};
+    new Set(Object.keys(l).concat(Object.keys(r))).forEach(k => { const v = three(l[k], r[k], B[k], lNewer); if (v !== undefined) o[k] = v; });
+    return o;
+  }
+  const setOf = v => { if (!v || v.indexOf('"settings"') < 0) return null; try { const o = JSON.parse(v); return isObj(o) && isObj(o.settings) ? o.settings : null; } catch (e) { return null; } };
+  // base：上次同步时的设置；first：这台设备第一次登录这个账号，设置一律用账号里的
+  function merge(l, r, lNewer, base, first) {
+    try {
+      const a = JSON.parse(l), b = JSON.parse(r), o = deep(a, b, lNewer);
+      if (isObj(a) && isObj(b) && isObj(a.settings) && isObj(b.settings)) {
+        if (first) o.settings = b.settings; else if (base) o.settings = three(a.settings, b.settings, base, lNewer);
+      }
+      return JSON.stringify(o);
+    } catch (e) { return lNewer ? l : r; }
+  }
 
   /* ---------- 本机数据 ---------- */
   function localAll() {
@@ -113,6 +135,8 @@
         const row = rows && rows[0], R = (row && row.data && row.data.keys) || {}, ver = row ? row.ver : 0;
         if (window.ProgressBackup) ProgressBackup.fromCloud(R);      // 云端还是旧规则的进度：合并之前先在本机存一份
         const L = localAll(), out = {}, changed = []; let push = false;
+        // 刚升级、还没记过设置的设备：本机从上次同步后没动过，就拿现在的设置当作上次的
+        if (!meta.set) { meta.set = {}; if (!first) Object.keys(L).forEach(k => { const st = hash(L[k]) === meta.base[k] && setOf(L[k]); if (st) meta.set[k] = st; }); }
         new Set(Object.keys(L).concat(Object.keys(R))).forEach(k => {
           if (SKIP(k)) return;
           const l = k in L ? L[k] : null, re = R[k], r = re ? re.v : null, b = meta.base[k] || '-';
@@ -125,7 +149,7 @@
           else if (l === r) { v = l; t = Math.max(tl, tr); }
           else if (l == null) { v = r; t = tr; }        // 一边删了、一边还在学 → 保留有进度的一边
           else if (r == null) { v = l; t = tl; }
-          else { v = merge(l, r, tl >= tr); t = Math.max(tl, tr); }
+          else { v = merge(l, r, tl >= tr, meta.set[k], first); t = Math.max(tl, tr); }
           out[k] = { v, t };
           if (v !== r || !re) push = true;
           if (v !== l) changed.push(k);
@@ -145,8 +169,8 @@
         // 写回本机
         changed.forEach(k => { try { if (out[k].v == null) localStorage.removeItem(k); else localStorage.setItem(k, out[k].v); } catch (e) {} });
         const reload = changed.length > 0 && canReload();
-        meta.base = {}; meta.rt = {};
-        Object.keys(out).forEach(k => { meta.base[k] = hash(out[k].v); meta.rt[k] = out[k].t; delete meta.lc[k]; });
+        meta.base = {}; meta.rt = {}; meta.set = {};
+        Object.keys(out).forEach(k => { const st = setOf(out[k].v); if (st) meta.set[k] = st; meta.base[k] = hash(out[k].v); meta.rt[k] = out[k].t; delete meta.lc[k]; });
         meta.ver = nver; meta.last = Date.now(); err = ''; saveMeta();
         if (changed.length && !reload && window.StudyPlan) try { window.StudyPlan.load(true); } catch (e) {}
         return { applied: changed.length, pushed: push, reload };
